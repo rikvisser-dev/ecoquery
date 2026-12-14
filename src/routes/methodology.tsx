@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-
+import { ShareBar } from "#/components/share-bar";
 import { DATASET, record, SOURCE_COUNT } from "#/data";
 import {
 	DEFAULT_GRID,
@@ -14,9 +14,10 @@ import {
 	totalWhPerUnit,
 	WATER,
 } from "#/lib/impact";
+import { seo } from "#/lib/site";
 
 export const Route = createFileRoute("/methodology")({
-	head: () => ({ meta: [{ title: "Methodology · EcoQuery" }] }),
+	head: () => seo("methodology"),
 	component: Methodology,
 });
 
@@ -101,6 +102,7 @@ function Methodology() {
 					from {SOURCE_COUNT} documents. Treat every total on this site as an
 					order of magnitude.
 				</p>
+				<ShareBar page="methodology" className="mt-8" />
 			</header>
 
 			<Section n="01" title="Energy per use">

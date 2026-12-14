@@ -1,13 +1,13 @@
 @import "tailwindcss";
-@import "@fontsource-variable/climate-crisis/year.css";
+@import "@fontsource-variable/fraunces/opsz.css";
 @import "@fontsource-variable/bricolage-grotesque/standard.css";
 @import "@fontsource-variable/martian-mono/wdth.css";
 
 @theme {
   --font-sans: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Martian Mono Variable", ui-monospace, Menlo, monospace;
-  /* Climate Crisis melts as its YEAR axis runs from 1979 to 2050 */
-  --font-display: "Climate Crisis Variable", "Bricolage Grotesque Variable", sans-serif;
+  /* Fraunces: a soft old-style serif, set against the grotesque and the mono */
+  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
 
   /*
    * Colour. Five roles: paper and card for surfaces, ink for text and all
@@ -139,14 +139,15 @@
     letter-spacing: -0.015em;
   }
 
-  /* The hero headline and the one big statistic */
-  .melt {
+  /* The hero headline and the one big statistic. --weight lets the hero
+     grow heavier as the receipt grows. */
+  .headline {
     font-family: var(--font-display);
-    font-weight: 400;
-    font-variation-settings: "YEAR" var(--year, 1979);
-    line-height: 1.02;
-    letter-spacing: -0.01em;
-    transition: font-variation-settings 1.4s cubic-bezier(0.3, 0, 0.2, 1);
+    font-weight: var(--weight, 600);
+    font-optical-sizing: auto;
+    line-height: 1;
+    letter-spacing: -0.025em;
+    transition: font-weight 0.9s cubic-bezier(0.3, 0, 0.2, 1);
   }
 
   /* Big figures */

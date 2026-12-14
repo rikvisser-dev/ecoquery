@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-
 import { PixelIcon, type PixelIconName } from "#/components/pixel-icon";
 import { Receipt } from "#/components/receipt";
+import { ShareBar } from "#/components/share-bar";
 import {
 	comparison,
 	EQUIVALENTS,
@@ -11,18 +11,10 @@ import {
 	TRAINING,
 	totalWhPerUnit,
 } from "#/lib/impact";
+import { seo } from "#/lib/site";
 
 export const Route = createFileRoute("/reduce")({
-	head: () => ({
-		meta: [
-			{ title: "Using less · EcoQuery" },
-			{
-				name: "description",
-				content:
-					"Practical ways to use less energy with AI, ranked by how much they save.",
-			},
-		],
-	}),
+	head: () => seo("reduce"),
 	component: Reduce,
 });
 
@@ -98,6 +90,7 @@ function Reduce() {
 					These are ordered by how much each one saves, using the same estimates
 					as the rest of this site.
 				</p>
+				<ShareBar page="reduce" className="mt-8" />
 			</header>
 
 			<div className="grid gap-14 lg:grid-cols-[1.25fr_0.75fr]">
