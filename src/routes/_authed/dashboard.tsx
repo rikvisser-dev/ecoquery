@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { BarList, ColumnChart, StatStrip } from "#/components/charts";
 import { CountUp } from "#/components/count-up";
 import {
+	DEFAULT_GRID,
 	EQUIVALENTS,
 	energyRangeWh,
 	formatEnergy,
@@ -49,7 +50,7 @@ function leverTip(kind: string): string {
 		case "video":
 			return `One clip costs about ${Math.round(wh("video") / standard)} standard prompts. Storyboard with stills first.`;
 		case "text-standard":
-			return `Quick questions can go to a small or "mini" model, which uses about ${Math.round(standard / wh("text-short"))} times less.`;
+			return `Quick questions can go to a small or "mini" model. Answering takes about ${Math.round(standard / wh("text-short"))} times less, though the training share stays the same.`;
 		default:
 			return "You are already on the lightest option.";
 	}
@@ -142,7 +143,7 @@ function Dashboard() {
 					{
 						label: "Carbon footprint · kg CO₂e",
 						value: <CountUp value={total.co2g} format={formatKg} />,
-						hint: `Published range ${formatKg(co2(span.lowWh))} to ${formatKg(co2(span.highWh))} · ≈ ${rounded(total.co2g * EQUIVALENTS.carKmPerGCo2)} km by petrol car · ${GRIDS[settings.grid as GridKey]?.label ?? "World average"}`,
+						hint: `Published range ${formatKg(co2(span.lowWh))} to ${formatKg(co2(span.highWh))} · ≈ ${rounded(total.co2g * EQUIVALENTS.carKmPerGCo2)} km by petrol car · ${GRIDS[settings.grid as GridKey]?.label ?? GRIDS[DEFAULT_GRID].label}`,
 					},
 					{
 						label: "Energy",

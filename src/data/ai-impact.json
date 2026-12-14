@@ -3474,5 +3474,27 @@
 		"quote": "South Africa,ZAF,2025,699.29",
 		"verified": true,
 		"caveats": "CSV row."
+	},
+	{
+		"id": "grid-intensity-guidi-et-al-1",
+		"topic": "grid-intensity",
+		"metric": "Grid carbon intensity",
+		"subject": "United States data centres, energy-weighted, September 2023 to August 2024",
+		"value": 548,
+		"low": 369,
+		"high": 548,
+		"unit": "gCO2e/kWh",
+		"yearOfData": 2024,
+		"boundary": "Location-based carbon intensity of the electricity drawn by 2,132 US data centres, weighted by their energy use. low = the US national average the authors compare it with.",
+		"source": {
+			"title": "Environmental Burden of United States Data Centers in the Artificial Intelligence Era",
+			"publisher": "Guidi et al., Harvard T.H. Chan School of Public Health (arXiv 2411.09786)",
+			"type": "academic-preprint",
+			"url": "https://arxiv.org/html/2411.09786v1",
+			"published": "2024-11-14"
+		},
+		"quote": "was 548 grams of CO2e per kilowatt hour (kWh), approximately 48% higher than the US national average of 369 gCO2e / kWh",
+		"verified": true,
+		"caveats": "Preprint, not peer reviewed. US only. Consistent with OpenAI's own location-based figures for its US sites (0.15 g per 0.33 Wh median, 1.5 g per 2.9 Wh mean, i.e. about 455 to 517 g/kWh)."
 	}
 ]

@@ -4,27 +4,50 @@
  * Every number the site shows is computed here, and every coefficient here
  * points at records in the dataset (src/data/ai-impact.json) through `basis`.
  * Published figures disagree by an order of magnitude or more, so each
- * coefficient is a central figure with a low and a high, and the site shows
- * the range wherever it shows a total.
+ * coefficient has a low and a high, and the site shows the range wherever it
+ * shows a total.
  *
- * What the central figures do not include is listed in EXCLUDED below.
+ * Where sources disagree and there is no way to tell which is right, the
+ * headline figure is the upper end of the estimates for the typical case,
+ * not the middle. Company figures are the lowest published and cannot be
+ * checked from outside, and every boundary question (training, water for
+ * electricity, which grid) is settled by counting rather than leaving out.
+ * The single most extreme configuration is kept as `highWh`, not used as the
+ * headline.
+ *
+ * What the figures still do not include is listed in EXCLUDED below.
  */
 
 export type InteractionKind = keyof typeof INTERACTION_TYPES;
+
+/**
+ * Energy to pretrain the model, shared out over the queries it has served:
+ * OpenAI's figure for a recent flagship model. It is the only published
+ * per-query training figure, so it is used for every text kind. OpenAI
+ * advises against adding it to inference; this site adds it, because the
+ * training was done to serve these queries. It leaves out post-training and
+ * the experiments before the final run, which for BLOOM used more than the
+ * final run did. No comparable figure exists for image or video models.
+ */
+export const TRAINING = {
+	whPerPrompt: 2.43,
+	basis: "text-inference-openai-6",
+} as const;
 
 export const INTERACTION_TYPES = {
 	"text-short": {
 		label: "Short text prompt",
 		description: 'Quick question or rewrite with a small or "mini" model',
 		unit: "prompt",
-		whPerUnit: 0.1,
+		whPerUnit: 0.2,
 		lowWh: 0.03,
-		highWh: 0.2,
+		highWh: 0.83,
+		trainingWh: TRAINING.whPerPrompt,
 		rationale:
-			"Small open models measure 0.03 to 0.05 Wh per short answer; a small commercial model is estimated at 0.2 Wh.",
+			"Small open models measure 0.03 to 0.05 Wh per short answer; a small commercial model (GPT-4.1 nano) is estimated at 0.21 Wh, and 0.83 Wh for a long prompt. The commercial figure is used.",
 		basis: [
-			"text-inference-mit-technology-review-2",
 			"text-inference-jegham-et-al-arxiv-2505-6",
+			"text-inference-mit-technology-review-2",
 			"text-inference-luccioni-jernite-strubel-1",
 		],
 	},
@@ -32,19 +55,20 @@ export const INTERACTION_TYPES = {
 		label: "Standard chat prompt",
 		description: "A typical short exchange with a frontier chat model",
 		unit: "prompt",
-		whPerUnit: 0.3,
+		whPerUnit: 1,
 		lowWh: 0.16,
-		highWh: 1,
+		highWh: 3,
+		trainingWh: TRAINING.whPerPrompt,
 		rationale:
-			"Company medians (0.24 and 0.33 Wh) and independent estimates (0.3 to 0.42 Wh) agree for a typical short answer. This is a median: OpenAI's average query uses 2.9 Wh, because long tasks dominate.",
+			"Company medians are 0.24 and 0.33 Wh. Independent estimates run from 0.3 Wh (GPT-4o) to 0.95 Wh (Claude 3.7 Sonnet) for a short answer, and an aggregate of 134 published estimates spans 0.16 to 0.99 Wh. The upper end is used. A medium-length prompt to the same model is estimated at 3 Wh.",
 		basis: [
-			"text-inference-openai-1",
-			"text-inference-google-1",
-			"text-inference-epoch-ai-1",
-			"text-inference-oviedo-et-al-arxiv-2509-1",
-			"text-inference-jegham-et-al-arxiv-2505-1",
 			"text-inference-jegham-et-al-arxiv-2505-5",
 			"text-inference-abderaouf-bahi-arxiv-261-1",
+			"text-inference-jegham-et-al-arxiv-2505-1",
+			"text-inference-oviedo-et-al-arxiv-2509-1",
+			"text-inference-epoch-ai-1",
+			"text-inference-openai-1",
+			"text-inference-google-1",
 		],
 	},
 	"text-reasoning": {
@@ -52,18 +76,18 @@ export const INTERACTION_TYPES = {
 		description:
 			'Long documents, "thinking" modes, coding agents or deep research steps',
 		unit: "prompt",
-		whPerUnit: 4,
+		whPerUnit: 12,
 		lowWh: 2,
 		highWh: 30,
+		trainingWh: TRAINING.whPerPrompt,
 		rationale:
-			"Modelled medians are 3.9 and 4.7 Wh; OpenAI's 90th-percentile query is 2.7 Wh. Reasoning models on long prompts are estimated at 12 to 29 Wh.",
+			"Modelled medians for reasoning queries are 3.9 and 4.7 Wh; a widely used commercial reasoning model (o3) on a long prompt is estimated at 12.2 Wh, and DeepSeek-R1 on its own service at 19 to 29 Wh. The commercial figure is used. A whole coding-agent task is put at 150 Wh, many prompts' worth.",
 		basis: [
-			"text-inference-oviedo-et-al-arxiv-2509-2",
-			"text-inference-abderaouf-bahi-arxiv-261-2",
-			"text-inference-openai-2",
-			"text-inference-openai-3",
 			"text-inference-jegham-et-al-arxiv-2505-3",
 			"text-inference-jegham-et-al-arxiv-2505-4",
+			"text-inference-oviedo-et-al-arxiv-2509-2",
+			"text-inference-abderaouf-bahi-arxiv-261-2",
+			"text-inference-abderaouf-bahi-arxiv-261-3",
 			"text-inference-epoch-ai-2",
 		],
 	},
@@ -71,36 +95,37 @@ export const INTERACTION_TYPES = {
 		label: "Image generation",
 		description: "One generated image",
 		unit: "image",
-		whPerUnit: 1.5,
+		whPerUnit: 2.9,
 		lowWh: 0.3,
 		highWh: 11.5,
+		trainingWh: 0,
 		rationale:
-			"Measured open models: a median of 1.35 Wh and a mean of 2.9 Wh across models, 0.6 to 1.2 Wh for one recent model with overhead, 11.5 Wh for the least efficient. Commercial tools publish nothing.",
+			"Measured open models: a mean of 2.9 Wh and a median of 1.35 Wh across models, 0.6 to 1.2 Wh for one recent model with overhead, 11.5 Wh for the least efficient. The mean is used. Commercial tools publish nothing.",
 		basis: [
-			"image-generation-acm-facct-2024-2",
 			"image-generation-acm-facct-2024-1",
+			"image-generation-acm-facct-2024-2",
 			"image-generation-acm-facct-2024-3",
 			"image-generation-mit-technology-review-2",
-			"image-generation-mit-technology-review-1",
 		],
 	},
 	video: {
 		label: "Video generation",
 		description: "One short generated clip, 5 to 12 seconds",
 		unit: "clip",
-		whPerUnit: 120,
+		whPerUnit: 420,
 		lowWh: 20,
 		highWh: 1300,
+		trainingWh: 0,
 		rationale:
-			"The least settled figure. Estimates for commercial tools run from about 30 Wh to over 400 Wh for the same 8-second clip, and 1,300 Wh for a longer HD one. Two measurements of the same open model differ 37-fold.",
+			"The least settled figure. An 8-second 720p clip from Sora 2 Pro is estimated at 315 to 534 Wh, and the heaviest open model measured uses 415 Wh; Veo 3 is put at about 30 Wh. The Sora and open-model figures agree and are used. A 12-second 1080p clip is estimated at 1,300 Wh.",
 		basis: [
-			"video-generation-abderaouf-bahi-arxiv-261-1",
-			"video-generation-arxiv-6",
 			"video-generation-arxiv-4",
-			"video-generation-arxiv-5",
-			"video-generation-arxiv-3",
 			"video-generation-arxiv-2",
+			"video-generation-arxiv-5",
+			"video-generation-arxiv-6",
+			"video-generation-abderaouf-bahi-arxiv-261-1",
 			"video-generation-mit-technology-review-2",
+			"video-generation-arxiv-3",
 		],
 	},
 } as const satisfies Record<
@@ -109,23 +134,34 @@ export const INTERACTION_TYPES = {
 		label: string;
 		description: string;
 		unit: string;
+		/** Answering one request, data-centre overhead included */
 		whPerUnit: number;
 		lowWh: number;
 		highWh: number;
+		/** Share of the energy used to train the model, per request */
+		trainingWh: number;
 		rationale: string;
 		basis: readonly string[];
 	}
 >;
 
+/** Energy per use with the training share added: the figure the site shows. */
+export function totalWhPerUnit(kind: string): number {
+	const type = typeOf(kind);
+	return type.whPerUnit + type.trainingWh;
+}
+
 /**
  * The average query, as opposed to the typical (median) one. OpenAI's mean
  * across ChatGPT and Codex in July 2026: text, image and audio requests,
  * including the long coding and agent tasks that use most of the energy.
- * This is the figure to multiply by when estimating what people actually use.
+ * A company self-report, and the only published mean. `totalWh` adds the
+ * training share.
  */
 export const AVERAGE_QUERY = {
 	label: "Average query",
 	whPerUnit: 2.9,
+	totalWh: 2.9 + TRAINING.whPerPrompt,
 	basis: "text-inference-openai-3",
 } as const;
 
@@ -133,10 +169,13 @@ export const AVERAGE_QUERY = {
 export const IMPORT_KIND: InteractionKind = "text-standard";
 
 /**
- * Grid carbon intensity, gCO2e per kWh: the 2025 world average (Ember).
+ * Default grid carbon intensity, gCO2e per kWh: the grids US data centres
+ * actually draw on (Guidi et al.), where most chatbot traffic is served.
  * Location-based: no credit for a company's renewable-energy certificates.
+ * Higher than the world average (458) and the US average; OpenAI's own
+ * location-based figures for its US sites work out at 455 to 517.
  */
-export const GRID_G_CO2_PER_KWH = 458;
+export const GRID_G_CO2_PER_KWH = 548;
 
 /**
  * Carbon assumptions a user can pick. What matters is the grid feeding the
@@ -144,15 +183,21 @@ export const GRID_G_CO2_PER_KWH = 458;
  * "your country". All are 2025 averages from Ember.
  */
 export const GRIDS = {
+	usDataCentres: {
+		label: "US data-centre grids",
+		note: "The default. The grids US data centres draw on, 48% dirtier than the US average.",
+		gPerKwh: GRID_G_CO2_PER_KWH,
+		basis: "grid-intensity-guidi-et-al-1",
+	},
 	world: {
 		label: "World average",
-		note: "The default. The global electricity mix in 2025.",
-		gPerKwh: GRID_G_CO2_PER_KWH,
+		note: "The global electricity mix in 2025.",
+		gPerKwh: 458,
 		basis: "grid-intensity-ember-1",
 	},
 	us: {
 		label: "United States average",
-		note: "Where about 45% of data-centre electricity is used.",
+		note: "The whole US mix, cleaner than the grids its data centres use.",
 		gPerKwh: 384,
 		basis: "grid-intensity-ember-2",
 	},
@@ -178,6 +223,8 @@ export const GRIDS = {
 
 export type GridKey = keyof typeof GRIDS;
 
+export const DEFAULT_GRID: GridKey = "usDataCentres";
+
 export function gridIntensity(grid: string | null | undefined): number {
 	return GRIDS[grid as GridKey]?.gPerKwh ?? GRID_G_CO2_PER_KWH;
 }
@@ -185,20 +232,21 @@ export function gridIntensity(grid: string | null | undefined): number {
 /**
  * Water consumed per kWh, in litres, in two parts.
  *
- * On-site: cooling at the data centre. The US average (LBNL). Companies
- * report 0.19 to 1.15, on bases that are not comparable.
+ * On-site: cooling at the data centre. Google's fleet average, the highest
+ * of the published figures and one of few on a consumption basis. The US
+ * average across all data centres is 0.36 (LBNL); Li et al. use 0.55.
  *
- * Electricity: water consumed generating the power. A US figure its authors
- * call conservative (Li et al.); other sources give 2.18 to 4.52. Company
- * per-prompt figures leave this part out, though it is the larger one.
+ * Electricity: water consumed generating the power, for the places US data
+ * centres actually are (LBNL). Older US averages give 2.18 and 3.14. Company
+ * per-prompt figures mostly leave this part out, though it is the larger one.
  */
 export const WATER = {
-	onsiteLPerKwh: 0.36,
-	onsiteRange: [0.19, 1.15],
-	onsiteBasis: "water-lawrence-berkeley-nation-4",
-	electricityLPerKwh: 3.14,
+	onsiteLPerKwh: 1.15,
+	onsiteRange: [0.27, 1.15],
+	onsiteBasis: "water-google-2",
+	electricityLPerKwh: 4.52,
 	electricityRange: [2.18, 4.52],
-	electricityBasis: "water-arxiv-5",
+	electricityBasis: "water-lawrence-berkeley-nation-5",
 } as const;
 
 export interface Impact {
@@ -216,17 +264,24 @@ function typeOf(kind: string) {
 	return type;
 }
 
+/** Energy for some usage, training share included. */
 export function estimateEnergyWh(kind: string, count: number): number {
-	return typeOf(kind).whPerUnit * count;
+	return totalWhPerUnit(kind) * count;
 }
 
-/** Low and high energy for the same usage, from the published spread. */
+/**
+ * Low and high energy for the same usage, from the published spread. Both
+ * include the training share: there is only the one figure for it.
+ */
 export function energyRangeWh(
 	kind: string,
 	count: number,
 ): { lowWh: number; highWh: number } {
 	const type = typeOf(kind);
-	return { lowWh: type.lowWh * count, highWh: type.highWh * count };
+	return {
+		lowWh: (type.lowWh + type.trainingWh) * count,
+		highWh: (type.highWh + type.trainingWh) * count,
+	};
 }
 
 export function impactFromEnergy(
@@ -249,15 +304,15 @@ export function impactFromEnergy(
  */
 export const EXCLUDED = [
 	{
-		title: "Training the model",
-		figure: "2.43 Wh",
-		text: "per query is what OpenAI attributes to pretraining one recent flagship model, spread over the queries served so far. That is seven times its 0.33 Wh median for answering one.",
-		basis: "text-inference-openai-6",
+		title: "Building the model, not just training it",
+		figure: "2.5×",
+		text: "is how much the whole BLOOM project emitted, trial models and experiments included, compared with its final training run alone. The training share counted here covers one model's final pretraining only.",
+		basis: "training-jmlr-1",
 	},
 	{
 		title: "Making the hardware",
-		figure: "≈ 10%",
-		text: "of an AI chip's lifetime emissions come from making it rather than running it, by Google's count for its own chips, and about half where the electricity is clean. An independent study of one model's training put manufacturing at 22%.",
+		figure: "10–22%",
+		text: "of an AI system's lifetime emissions come from making the chips and servers rather than running them: 10% by Google's count for its own chips on grid power, 22% in an independent study of one model's training.",
 		basis: "hardware-arxiv-2502-01671-1",
 	},
 	{

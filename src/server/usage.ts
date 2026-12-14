@@ -1,10 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "#/db";
 import { chatImport, usageEntry, userSettings } from "#/db/schema";
-import { estimateEnergyWh, GRIDS, INTERACTION_TYPES } from "#/lib/impact";
+import {
+	DEFAULT_GRID,
+	estimateEnergyWh,
+	GRIDS,
+	INTERACTION_TYPES,
+	totalWhPerUnit,
+} from "#/lib/impact";
 import { requireUser } from "./auth";
 
 const kindSchema = z.enum(
@@ -17,6 +23,20 @@ const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
  * binds up to 11 values, so 8 rows per insert stays safely under the limit.
  */
 const ROWS_PER_INSERT = 8;
+
+/**
+ * Energy for a row, worked out from its count with the current model rather
+ * than read from the stored `energy_wh`, so revised figures apply to past
+ * usage too. The coefficients are numbers from our own code, not user input.
+ */
+const energyWh = sql<number>`(${usageEntry.count} * case ${usageEntry.kind} ${sql.raw(
+	Object.keys(INTERACTION_TYPES)
+		.map((k) => `when '${k}' then ${totalWhPerUnit(k)}`)
+		.join(" "),
+)} else 0 end)`;
+
+/** A usage row, with its energy from the current model. */
+const entryColumns = { ...getTableColumns(usageEntry), energyWh };
 
 function chunk<T>(items: T[], size: number): T[][] {
 	const out: T[][] = [];
@@ -36,7 +56,7 @@ export const getDashboard = createServerFn({ method: "GET" })
 		const [totals, byMonth, byKind, byTool, recent, imports] = await db.batch([
 			db
 				.select({
-					energyWh: sql<number>`coalesce(sum(${usageEntry.energyWh}), 0)`,
+					energyWh: sql<number>`coalesce(sum(${energyWh}), 0)`,
 					count: sql<number>`coalesce(sum(${usageEntry.count}), 0)`,
 				})
 				.from(usageEntry)
@@ -44,7 +64,7 @@ export const getDashboard = createServerFn({ method: "GET" })
 			db
 				.select({
 					month,
-					energyWh: sql<number>`sum(${usageEntry.energyWh})`,
+					energyWh: sql<number>`sum(${energyWh})`,
 					count: sql<number>`sum(${usageEntry.count})`,
 				})
 				.from(usageEntry)
@@ -54,7 +74,7 @@ export const getDashboard = createServerFn({ method: "GET" })
 			db
 				.select({
 					kind: usageEntry.kind,
-					energyWh: sql<number>`sum(${usageEntry.energyWh})`,
+					energyWh: sql<number>`sum(${energyWh})`,
 					count: sql<number>`sum(${usageEntry.count})`,
 				})
 				.from(usageEntry)
@@ -63,14 +83,14 @@ export const getDashboard = createServerFn({ method: "GET" })
 			db
 				.select({
 					tool: usageEntry.tool,
-					energyWh: sql<number>`sum(${usageEntry.energyWh})`,
+					energyWh: sql<number>`sum(${energyWh})`,
 				})
 				.from(usageEntry)
 				.where(mine)
 				.groupBy(usageEntry.tool)
-				.orderBy(desc(sql`sum(${usageEntry.energyWh})`)),
+				.orderBy(desc(sql`sum(${energyWh})`)),
 			db
-				.select()
+				.select(entryColumns)
 				.from(usageEntry)
 				.where(and(mine, eq(usageEntry.source, "manual")))
 				.orderBy(desc(usageEntry.date), desc(usageEntry.id))
@@ -253,7 +273,7 @@ export const deleteImport = createServerFn({ method: "POST" })
 		]);
 	});
 
-const DEFAULT_SETTINGS = { grid: "world", monthlyBudgetWh: null } as {
+const DEFAULT_SETTINGS = { grid: DEFAULT_GRID, monthlyBudgetWh: null } as {
 	grid: string;
 	monthlyBudgetWh: number | null;
 };
@@ -306,7 +326,7 @@ export const getHistory = createServerFn({ method: "GET" })
 
 		const [entries, total, tools] = await db.batch([
 			db
-				.select()
+				.select(entryColumns)
 				.from(usageEntry)
 				.where(where)
 				.orderBy(desc(usageEntry.date), desc(usageEntry.id))
@@ -315,7 +335,7 @@ export const getHistory = createServerFn({ method: "GET" })
 			db
 				.select({
 					count: sql<number>`count(*)`,
-					energyWh: sql<number>`coalesce(sum(${usageEntry.energyWh}), 0)`,
+					energyWh: sql<number>`coalesce(sum(${energyWh}), 0)`,
 				})
 				.from(usageEntry)
 				.where(where),
@@ -348,7 +368,7 @@ export const exportMyData = createServerFn({ method: "GET" })
 					tool: usageEntry.tool,
 					kind: usageEntry.kind,
 					count: usageEntry.count,
-					energyWh: usageEntry.energyWh,
+					energyWh,
 					note: usageEntry.note,
 				})
 				.from(usageEntry)

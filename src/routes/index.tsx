@@ -18,6 +18,8 @@ import {
 	INTERACTION_TYPES,
 	type InteractionKind,
 	impactFromEnergy,
+	TRAINING,
+	totalWhPerUnit,
 } from "#/lib/impact";
 import { seo } from "#/lib/site";
 
@@ -27,6 +29,8 @@ export const Route = createFileRoute("/")({
 });
 
 const STANDARD = INTERACTION_TYPES["text-standard"];
+/** A standard prompt with its training share, the figure the site counts. */
+const STANDARD_WH = totalWhPerUnit("text-standard");
 const PER_DAY = 20;
 
 /**
@@ -37,20 +41,20 @@ const PER_DAY = 20;
 const MODES = {
 	short: {
 		button: "A short question",
-		item: `1 × ${STANDARD.label.toLowerCase()}, the typical case`,
-		energyWh: STANDARD.whPerUnit,
+		item: `1 × ${STANDARD.label.toLowerCase()}, training share included`,
+		energyWh: STANDARD_WH,
 		weight: 300,
 	},
 	average: {
 		button: "Average query",
-		item: "1 × average ChatGPT or Codex query (OpenAI, July 2026)",
-		energyWh: AVERAGE_QUERY.whPerUnit,
+		item: "1 × average ChatGPT or Codex query (OpenAI, July 2026), training share included",
+		energyWh: AVERAGE_QUERY.totalWh,
 		weight: 600,
 	},
 	year: {
 		button: "A year of them",
 		item: `${PER_DAY} average queries a day, for 365 days`,
-		energyWh: AVERAGE_QUERY.whPerUnit * PER_DAY * 365,
+		energyWh: AVERAGE_QUERY.totalWh * PER_DAY * 365,
 		weight: 900,
 	},
 } as const;
@@ -84,11 +88,12 @@ function Home() {
 						<span className="block">planet?</span>
 					</h1>
 					<p className="mt-8 max-w-[34rem] text-lg">
-						The average ChatGPT query uses {AVERAGE_QUERY.whPerUnit} Wh, by
-						OpenAI's own count. The figure usually quoted, about{" "}
-						{STANDARD.whPerUnit} Wh, is one short question. Long chats,
-						reasoning and coding agents are where most of the energy goes, and
-						they are what the average is made of.{" "}
+						The average ChatGPT query uses {AVERAGE_QUERY.whPerUnit} Wh to
+						answer, by OpenAI's own count, and {TRAINING.whPerPrompt} Wh more as
+						its share of training the model. The figure usually quoted, about
+						0.3 Wh, is a company's median for one short question, and leaves
+						both out. Where published figures disagree, this site uses the
+						higher ones and shows the range.{" "}
 						<Link to="/data" className="link">
 							All {DATASET.length} figures
 						</Link>
@@ -170,14 +175,14 @@ function Home() {
 }
 
 function Tape() {
-	const per = impactFromEnergy(AVERAGE_QUERY.whPerUnit);
+	const per = impactFromEnergy(AVERAGE_QUERY.totalWh);
 	const items = [
-		["Average query", `≈ ${formatEnergy(per.energyWh)}`],
-		["A short one", `≈ ${formatEnergy(STANDARD.whPerUnit)}`],
+		["Average query", `≈ ${formatEnergy(per.energyWh)} with training`],
+		["A standard prompt", `≈ ${formatEnergy(STANDARD_WH)}`],
 		["Carbon", `≈ ${formatCo2(per.co2g)} per average query`],
 		["Water", `≈ ${formatWater(per.waterMl)} per average query`],
 		["Data centres", "≈ 1.5% of world electricity"],
-		["×2", "by 2030"],
+		["×2", "by 2030, up to ×4 by 2035"],
 		["", "Estimates, not measurements"],
 	];
 	// Repeated so the strip can loop seamlessly at -50%.
@@ -205,8 +210,11 @@ function Scale() {
 		InteractionKind,
 		(typeof INTERACTION_TYPES)[InteractionKind],
 	][];
-	const base = INTERACTION_TYPES["text-short"].whPerUnit;
-	const max = Math.max(...types.map(([, t]) => t.whPerUnit));
+	// Answering only: the training share is a flat figure for text and unknown
+	// for images and video, so adding it would distort the comparison.
+	const per = (kind: InteractionKind) => INTERACTION_TYPES[kind].whPerUnit;
+	const base = per("text-short");
+	const max = Math.max(...types.map(([kind]) => per(kind)));
 
 	return (
 		<section className="border-t-2 py-20">
@@ -217,8 +225,10 @@ function Scale() {
 						prompts
 					</h2>
 					<p className="mt-6 max-w-[30rem] text-lg">
-						Energy per use, as multiples of a short text prompt. What you ask
-						for matters far more than how often you ask.
+						Energy to answer one request, as multiples of a short text prompt.
+						What you ask for matters far more than how often you ask. Text
+						prompts also carry {TRAINING.whPerPrompt} Wh each for training,
+						counted in every total on this site.
 					</p>
 				</div>
 
@@ -231,20 +241,20 @@ function Scale() {
 						>
 							<PixelIcon name={kind} size={44} className="max-w-full" />
 							<span className="numeral text-4xl sm:text-[52px]">
-								{Math.round(t.whPerUnit / base).toLocaleString()}×
+								{Math.round(per(kind) / base).toLocaleString()}×
 							</span>
 							<div className="min-w-0">
 								<div className="flex flex-wrap items-baseline justify-between gap-x-4 font-bold">
 									{t.label}
 									<span className="data font-normal whitespace-nowrap">
-										{formatEnergy(t.whPerUnit)} / {t.unit}
+										{formatEnergy(per(kind))} / {t.unit}
 									</span>
 								</div>
 								<div className="scale-bar dither-25 mt-2 h-3.5">
 									<div
 										style={
 											{
-												"--w": `${Math.max((t.whPerUnit / max) * 100, 0.6)}%`,
+												"--w": `${Math.max((per(kind) / max) * 100, 0.6)}%`,
 												"--i": i,
 											} as React.CSSProperties
 										}
@@ -272,14 +282,19 @@ function Share() {
 					</div>
 					<p className="mt-8 max-w-[30rem] text-lg">
 						of the world's electricity went to data centres in 2024, about 415
-						TWh. That is 3 of these 200 squares. Demand is projected to roughly
-						double by 2030, to around 945 TWh.
+						TWh. That is 3 of these 200 squares. The IEA's central case roughly
+						doubles that by 2030, to around 945 TWh, and its fastest-growth case
+						reaches 1,700 TWh by 2035. Emissions from that electricity are
+						projected to rise from 180 to 300 million tonnes a year even in the
+						central case.
 					</p>
 					<p className="mt-4 max-w-[30rem]">
 						Two things move the carbon and water behind a prompt more than
 						anything else: the grid the data centre runs on, and where its
 						cooling water comes from. A coal-heavy grid emits several times more
-						per prompt than a hydro or solar one.
+						per prompt than a hydro or solar one, and about 30% of data-centre
+						electricity still comes from coal. In the US, data centres draw on
+						grids 48% dirtier than the national average.
 					</p>
 					<p className="mt-4 max-w-[30rem]">
 						The world average hides where it lands. Data centres used 23% of
@@ -287,7 +302,7 @@ function Share() {
 						States' in 2023, projected to reach 6.7 to 12% by 2028.
 					</p>
 					<p className="caption mt-6">
-						Sources: IEA, Ireland CSO, US Department of Energy ·{" "}
+						Sources: IEA, Ireland CSO, US Department of Energy, Guidi et al. ·{" "}
 						<Link to="/data" className="link">
 							The dataset
 						</Link>
@@ -319,8 +334,8 @@ function LeftOut() {
 				What these numbers leave out
 			</h2>
 			<p className="mt-5 max-w-[34rem] text-lg">
-				A per-prompt figure covers answering one request. The rest of the
-				footprint sits outside it.
+				The figures here cover answering a request and a share of training the
+				model. The rest of the footprint still sits outside them.
 			</p>
 			<ul className="m-0 mt-10 grid list-none gap-x-10 p-0 md:grid-cols-2">
 				{EXCLUDED.map((x) => {
@@ -349,19 +364,19 @@ function LeftOut() {
 
 /** Everyday things, priced in standard chat prompts. */
 function Elsewhere() {
-	const perPrompt = impactFromEnergy(STANDARD.whPerUnit);
+	const perPrompt = impactFromEnergy(STANDARD_WH);
 	const rows = [
 		{
 			thing: "Boiling a litre of water",
-			prompts: EQUIVALENTS.kettleLitreWh / STANDARD.whPerUnit,
+			prompts: EQUIVALENTS.kettleLitreWh / STANDARD_WH,
 		},
 		{
 			thing: "Charging a phone from empty",
-			prompts: 1 / EQUIVALENTS.phoneChargesPerWh / STANDARD.whPerUnit,
+			prompts: 1 / EQUIVALENTS.phoneChargesPerWh / STANDARD_WH,
 		},
 		{
 			thing: "An hour of a 10 W LED bulb",
-			prompts: 1 / EQUIVALENTS.ledBulbHoursPerWh / STANDARD.whPerUnit,
+			prompts: 1 / EQUIVALENTS.ledBulbHoursPerWh / STANDARD_WH,
 		},
 		{
 			thing: "Driving 1 km in a petrol car",
@@ -376,7 +391,8 @@ function Elsewhere() {
 				The same energy, spent elsewhere
 			</h2>
 			<p className="mt-5 max-w-[30rem] text-lg">
-				Everyday things, priced in standard chat prompts.
+				Everyday things, priced in standard chat prompts with their share of
+				training.
 			</p>
 			<dl className="m-0 mt-10 grid border-b-2 sm:grid-cols-2 lg:grid-cols-4 lg:border-b-0">
 				{rows.map((r) => (
@@ -401,7 +417,7 @@ function Calculator() {
 	const [perDay, setPerDay] = useState(20);
 	const [kind, setKind] = useState<InteractionKind>("text-standard");
 	const type = INTERACTION_TYPES[kind];
-	const energyWh = type.whPerUnit * perDay * 365;
+	const energyWh = totalWhPerUnit(kind) * perDay * 365;
 
 	return (
 		<section id="estimate" className="border-t-2 py-20">

@@ -91,7 +91,7 @@ interface Card {
 	footnote: string;
 }
 
-const avg = impactFromEnergy(AVERAGE_QUERY.whPerUnit);
+const avg = impactFromEnergy(AVERAGE_QUERY.totalWh);
 const short = INTERACTION_TYPES["text-short"].whPerUnit;
 const reasoning = INTERACTION_TYPES["text-reasoning"].whPerUnit;
 /** Published low to high energy for one use, e.g. "0.03-0.2 Wh". */
@@ -113,8 +113,9 @@ const CARDS: Record<PageKey, Card> = {
 			["Carbon", `≈ ${formatCo2(avg.co2g)}`],
 			["Water", `≈ ${formatWater(avg.waterMl)}`],
 		],
-		// The average is a company self-report with no published range.
-		footnote: "Average: OpenAI's own count",
+		// The average is a company self-report with no published range, plus
+		// the amortised training share the home page also counts.
+		footnote: "OpenAI's count + training share",
 	},
 	data: {
 		kicker: "Open dataset",
