@@ -3,6 +3,7 @@ import {
 	formatEnergy,
 	INTERACTION_TYPES,
 	type InteractionKind,
+	totalWhPerUnit,
 } from "#/lib/impact";
 
 /** Radio list for choosing an interaction type, showing each one's energy. */
@@ -44,7 +45,7 @@ export function KindPicker({
 							</span>
 						</span>
 						<span className="shrink-0 text-[11px] tabular-nums">
-							{formatEnergy(t.whPerUnit)}
+							{formatEnergy(totalWhPerUnit(key))}
 						</span>
 					</label>
 				))}

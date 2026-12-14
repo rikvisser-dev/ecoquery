@@ -16,13 +16,16 @@ import {
 	gridIntensity,
 	INTERACTION_TYPES,
 	impactFromEnergy,
+	TRAINING,
 	WATER,
 } from "./impact";
 
 describe("estimateEnergyWh", () => {
-	it("multiplies the per-unit figure by the count", () => {
-		expect(estimateEnergyWh("text-standard", 10)).toBeCloseTo(3);
-		expect(estimateEnergyWh("video", 2)).toBe(240);
+	it("multiplies the per-unit figure, training share included, by the count", () => {
+		expect(estimateEnergyWh("text-standard", 10)).toBeCloseTo(
+			(1 + TRAINING.whPerPrompt) * 10,
+		);
+		expect(estimateEnergyWh("video", 2)).toBe(840);
 	});
 
 	it("rejects unknown kinds", () => {
@@ -31,11 +34,11 @@ describe("estimateEnergyWh", () => {
 });
 
 describe("impactFromEnergy", () => {
-	it("uses the world-average grid by default", () => {
+	it("uses the US data-centre grid by default", () => {
 		const impact = impactFromEnergy(1000);
-		expect(impact.co2g).toBe(GRIDS.world.gPerKwh);
-		expect(impact.waterOnsiteMl).toBeCloseTo(360);
-		expect(impact.waterMl).toBeCloseTo(3500);
+		expect(impact.co2g).toBe(GRIDS.usDataCentres.gPerKwh);
+		expect(impact.waterOnsiteMl).toBeCloseTo(1150);
+		expect(impact.waterMl).toBeCloseTo(5670);
 	});
 
 	it("scales carbon with the chosen grid but not water or energy", () => {
@@ -48,10 +51,10 @@ describe("impactFromEnergy", () => {
 });
 
 describe("gridIntensity", () => {
-	it("falls back to the world average for unknown or missing keys", () => {
+	it("falls back to the default grid for unknown or missing keys", () => {
 		expect(gridIntensity("eu")).toBe(GRIDS.eu.gPerKwh);
-		expect(gridIntensity("atlantis")).toBe(GRIDS.world.gPerKwh);
-		expect(gridIntensity(null)).toBe(GRIDS.world.gPerKwh);
+		expect(gridIntensity("atlantis")).toBe(GRIDS.usDataCentres.gPerKwh);
+		expect(gridIntensity(null)).toBe(GRIDS.usDataCentres.gPerKwh);
 	});
 });
 
@@ -93,8 +96,8 @@ describe("published ranges", () => {
 			expect(t.lowWh, kind).toBeLessThan(t.whPerUnit);
 			expect(t.highWh, kind).toBeGreaterThan(t.whPerUnit);
 			const r = energyRangeWh(kind, 10);
-			expect(r.lowWh).toBeCloseTo(t.lowWh * 10);
-			expect(r.highWh).toBeCloseTo(t.highWh * 10);
+			expect(r.lowWh).toBeCloseTo((t.lowWh + t.trainingWh) * 10);
+			expect(r.highWh).toBeCloseTo((t.highWh + t.trainingWh) * 10);
 		}
 	});
 });
@@ -107,6 +110,7 @@ describe("every coefficient cites the dataset", () => {
 		WATER.onsiteBasis,
 		WATER.electricityBasis,
 		AVERAGE_QUERY.basis,
+		TRAINING.basis,
 	];
 
 	it.each(ids)("%s exists", (id) => {
@@ -118,6 +122,7 @@ describe("every coefficient cites the dataset", () => {
 			expect(Math.round(record(g.basis).value ?? 0)).toBe(g.gPerKwh);
 		}
 		expect(record(AVERAGE_QUERY.basis).value).toBe(AVERAGE_QUERY.whPerUnit);
+		expect(record(TRAINING.basis).value).toBe(TRAINING.whPerPrompt);
 		expect(record(WATER.onsiteBasis).value).toBe(WATER.onsiteLPerKwh);
 		expect(record(WATER.electricityBasis).value).toBe(WATER.electricityLPerKwh);
 	});

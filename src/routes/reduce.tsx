@@ -8,6 +8,8 @@ import {
 	formatEnergy,
 	INTERACTION_TYPES,
 	impactFromEnergy,
+	TRAINING,
+	totalWhPerUnit,
 } from "#/lib/impact";
 
 export const Route = createFileRoute("/reduce")({
@@ -24,6 +26,11 @@ export const Route = createFileRoute("/reduce")({
 	component: Reduce,
 });
 
+/**
+ * Energy to answer one request. Comparisons use this: the training share is
+ * a flat figure for text and unknown for images and video, so it would
+ * distort them. Totals still include it.
+ */
 const wh = {
 	short: INTERACTION_TYPES["text-short"].whPerUnit,
 	standard: INTERACTION_TYPES["text-standard"].whPerUnit,
@@ -36,6 +43,8 @@ const times = (a: number, b: number) => Math.round(a / b).toLocaleString();
 /** Example: move 10 prompts a day from a reasoning model to a standard one. */
 const SWAPPED_PER_DAY = 10;
 const savedWh = (wh.reasoning - wh.standard) * SWAPPED_PER_DAY * 365;
+/** A year of 20 standard prompts a day, training share included. */
+const yearOfChat = totalWhPerUnit("text-standard") * 20 * 365;
 
 const TIPS: {
 	icon: PixelIconName;
@@ -65,7 +74,7 @@ const TIPS: {
 		icon: "text-short",
 		factor: `${times(wh.standard, wh.short)}×`,
 		title: "Use a small model for small jobs",
-		body: `Rewording a sentence or answering a quick fact is work for a "mini" model, which uses about ${times(wh.standard, wh.short)} times less than a frontier one.`,
+		body: `Rewording a sentence or answering a quick fact is work for a "mini" model, which takes about ${times(wh.standard, wh.short)} times less to answer than a frontier one. Each prompt still carries its ${TRAINING.whPerPrompt} Wh share of training, so the saving per prompt is smaller than that.`,
 	},
 	{
 		icon: "text-standard",
@@ -76,7 +85,6 @@ const TIPS: {
 ];
 
 function Reduce() {
-	const yearOfChat = wh.standard * 20 * 365;
 	const km = impactFromEnergy(yearOfChat).co2g * EQUIVALENTS.carKmPerGCo2;
 
 	return (
@@ -128,8 +136,10 @@ function Reduce() {
 					<p className="m-0">
 						A year of 20 standard chat prompts a day comes to about{" "}
 						<strong>{formatEnergy(yearOfChat)}</strong>, roughly the emissions
-						of driving <strong>{km.toFixed(1)} km</strong> in a petrol car. For
-						most people, chat is a small part of their footprint.
+						of driving <strong>{km.toFixed(0)} km</strong> in a petrol car,
+						counted at the upper end of published estimates. For most people,
+						chat is a small part of their personal footprint; the reasoning,
+						image and video figures above are where that changes.
 					</p>
 					<p className="m-0 text-ink-soft">
 						The large effects come from how AI is built and run at scale: where
