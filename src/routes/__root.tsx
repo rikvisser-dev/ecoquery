@@ -37,6 +37,8 @@ export const Route = createRootRoute({
 					"What a prompt costs in energy, carbon and water, and what your own usage adds up to.",
 			},
 			{ property: "og:type", content: "website" },
+			{ property: "og:site_name", content: "EcoQuery by RIVI software" },
+			{ name: "author", content: "RIVI software" },
 			{
 				name: "description",
 				content:
@@ -62,7 +64,7 @@ function RootLayout() {
 			</main>
 			<footer className="border-t-2">
 				<div className="page-wrap caption flex flex-wrap justify-between gap-x-8 gap-y-2 py-4 pb-12">
-					<span>EcoQuery · Estimates, not measurements</span>
+					<span>EcoQuery is operated by RIVI software · Estimates, not measurements</span>
 					<span className="flex flex-wrap gap-x-6 gap-y-2">
 						<Link to="/privacy" className="link">
 							Privacy

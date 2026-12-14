@@ -44,8 +44,10 @@ function Privacy() {
 					What this site stores
 				</h1>
 				<p className="mt-6 max-w-[38rem] text-[15px] text-ink-soft">
-					The public pages need no account and store nothing about you. If you
-					sign up to track your own usage, this is everything that is kept.
+					EcoQuery is operated by RIVI software, which is responsible for the
+					data described here. The public pages need no account and store
+					nothing about you. If you sign up to track your own usage, this is
+					everything that is kept.
 				</p>
 			</header>
 
