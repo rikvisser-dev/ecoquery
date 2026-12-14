@@ -37,7 +37,7 @@ function Record({ d }: { d: Datum }) {
 	return (
 		<li className="border-t-2">
 			<details className="group">
-				<summary className="grid cursor-pointer list-none grid-cols-1 gap-x-6 gap-y-1 py-4 marker:hidden sm:grid-cols-[1fr_auto] [&::-webkit-details-marker]:hidden">
+				<summary className="grid wrap-anywhere cursor-pointer list-none grid-cols-1 gap-x-6 gap-y-1 py-4 marker:hidden sm:grid-cols-[1fr_auto] [&::-webkit-details-marker]:hidden">
 					<span>
 						<span className="font-bold">{d.metric}</span>
 						<span className="text-ink-soft"> · {d.subject}</span>
@@ -64,7 +64,7 @@ function Record({ d }: { d: Datum }) {
 						</span>
 					</span>
 				</summary>
-				<div className="grid gap-5 pb-6 lg:grid-cols-[1fr_1fr]">
+				<div className="grid gap-5 pb-6 wrap-anywhere lg:grid-cols-[1fr_1fr]">
 					<blockquote className="m-0 border-l-4 pl-4">
 						<p className="m-0">“{d.quote}”</p>
 						<footer className="data mt-2">
