@@ -38,6 +38,7 @@ const NOT_STORED = [
 	"The text of your chats. Export files are read in your browser and only counts are sent.",
 	"Advertising trackers or cookies for analytics. This site loads no third-party scripts or fonts.",
 	"Payment details. There is nothing to pay for.",
+	"Anything from the share buttons. They are plain links: no social network hears about your visit unless you click one.",
 ];
 
 function Privacy() {

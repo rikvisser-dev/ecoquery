@@ -2,7 +2,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { authClient } from "#/lib/auth-client";
-import { formatEnergy, GRIDS, type GridKey } from "#/lib/impact";
+import { DEFAULT_GRID, formatEnergy, GRIDS, type GridKey } from "#/lib/impact";
 import { deleteMyUsage, exportMyData, saveSettings } from "#/server/usage";
 import { useSettings } from "../_authed";
 
@@ -123,7 +123,7 @@ function EstimateForm({
 	onSaved: () => void;
 }) {
 	const [grid, setGrid] = useState<GridKey>(
-		savedGrid in GRIDS ? savedGrid : "world",
+		savedGrid in GRIDS ? savedGrid : DEFAULT_GRID,
 	);
 	const [budgetText, setBudgetText] = useState(budget ? String(budget) : "");
 	const [status, setStatus] = useState<Status>(null);

@@ -33,7 +33,7 @@ The site runs on Cloudflare Workers with a D1 database (EU jurisdiction), manage
 
 ## The dataset
 
-`src/data/ai-impact.json` holds 158 published figures on AI's energy, carbon and water use, each with its source, the sentence it came from, what the source counted, and who published it (company self-reports are marked). It is served at `/data`, `/data.json` and `/data.csv`.
+`src/data/ai-impact.json` holds 159 published figures on AI's energy, carbon and water use, each with its source, the sentence it came from, what the source counted, and who published it (company self-reports are marked). It is served at `/data`, `/data.json` and `/data.csv`.
 
 The estimation model in `src/lib/impact.ts` cites dataset records by id through `basis` fields, and tests fail if a cited record is missing or a grid or water factor drifts from its source. To add or correct a figure, edit the JSON and run `npm test`.
 
@@ -56,7 +56,7 @@ npm run build
 | Server functions | `src/server/auth.ts` (`getSession`, `requireUser` middleware), `src/server/usage.ts` |
 | Estimation model | `src/lib/impact.ts`: every coefficient and source lives here |
 | Chat export parsing | `src/lib/chat-export.ts`: runs in the browser, only daily counts reach the server |
-| Design system | `src/styles.css`: carbon-copy palette (indigo ink on cream, canary and pink), Climate Crisis for the hero (it melts as the receipt grows), Bricolage Grotesque for text, Martian Mono for data. `src/components/receipt.tsx`, `src/components/pixel-icon.tsx` |
+| Design system | `src/styles.css`: carbon-copy palette (indigo ink on cream, canary and pink), Fraunces for the hero (it gets heavier as the receipt grows), Bricolage Grotesque for text, Martian Mono for data. `src/components/receipt.tsx`, `src/components/pixel-icon.tsx` |
 | Dithered illustrations | `src/lib/dither.ts` (Bayer dithering, noise), `src/components/dither-scene.tsx` (globe, data centre, wind turbines) |
 | Schema | `src/db/schema.ts`, migrations in `drizzle/` |
 | Cloudflare config | `cloudflare.config.ts` (domains, D1 binding `DB`, variables), `src/start.ts` (redirect to the canonical host) |

@@ -1,19 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-
+import { ShareBar } from "#/components/share-bar";
 import { DATASET, record, SOURCE_COUNT } from "#/data";
 import {
+	DEFAULT_GRID,
 	EXCLUDED,
 	formatCo2,
 	formatEnergy,
 	formatWater,
-	GRID_G_CO2_PER_KWH,
+	GRIDS,
 	INTERACTION_TYPES,
 	impactFromEnergy,
+	TRAINING,
+	totalWhPerUnit,
 	WATER,
 } from "#/lib/impact";
+import { seo } from "#/lib/site";
 
 export const Route = createFileRoute("/methodology")({
-	head: () => ({ meta: [{ title: "Methodology · EcoQuery" }] }),
+	head: () => seo("methodology"),
 	component: Methodology,
 });
 
@@ -76,8 +80,19 @@ function Methodology() {
 				<p className="mt-6 text-lg">
 					Published figures for the same thing differ tenfold or more, and the
 					lowest ones tend to come from the companies selling the product. So
-					each figure here is a central estimate with the published low and high
-					beside it, and each one names the sources it rests on.
+					each figure here has the published low and high beside it, and each
+					one names the sources it rests on.
+				</p>
+				<p className="mt-4 text-lg">
+					<strong>When unsure, the higher figure.</strong> Where sources
+					disagree and there is no way to tell which is right, the figure used
+					is the upper end of the estimates for the typical case, not the
+					middle. Where it is unclear whether something belongs in the footprint
+					(training, water for power stations, which grid), it is counted. The
+					single most extreme published case is shown as the high end of the
+					range rather than used as the headline. The totals here are therefore
+					deliberately on the high side, and higher than the companies' own
+					figures.
 				</p>
 				<p className="mt-4 text-ink-soft">
 					The estimates draw on{" "}
@@ -87,28 +102,34 @@ function Methodology() {
 					from {SOURCE_COUNT} documents. Treat every total on this site as an
 					order of magnitude.
 				</p>
+				<ShareBar page="methodology" className="mt-8" />
 			</header>
 
 			<Section n="01" title="Energy per use">
 				<ul className="m-0 list-none p-0">
 					{Object.entries(INTERACTION_TYPES).map(([kind, t]) => {
-						const mid = impactFromEnergy(t.whPerUnit);
+						const total = totalWhPerUnit(kind);
+						const mid = impactFromEnergy(total);
 						return (
 							<li key={kind} className="border-b-2 py-5 first:pt-0">
 								<div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
 									<h3 className="m-0 text-lg font-bold">{t.label}</h3>
 									<div className="flex items-baseline gap-3">
 										<span className="numeral text-3xl">
-											{formatEnergy(t.whPerUnit)}
+											{formatEnergy(total)}
 										</span>
 										<span className="data">
-											range {formatEnergy(t.lowWh)} to {formatEnergy(t.highWh)}
+											{t.trainingWh > 0
+												? `${formatEnergy(t.whPerUnit)} to answer + ${formatEnergy(t.trainingWh)} training · `
+												: ""}
+											answering ranges {formatEnergy(t.lowWh)} to{" "}
+											{formatEnergy(t.highWh)}
 										</span>
 									</div>
 								</div>
 								<p className="mt-2 max-w-[44rem]">{t.rationale}</p>
 								<p className="data mt-1">
-									At the central figure: {formatCo2(mid.co2g)},{" "}
+									At the figure used: {formatCo2(mid.co2g)},{" "}
 									{formatWater(mid.waterMl)} of water per {t.unit}.
 								</p>
 								<p className="mt-1">
@@ -120,18 +141,48 @@ function Methodology() {
 				</ul>
 			</Section>
 
-			<Section n="02" title="Carbon and water">
+			<Section n="02" title="Training">
+				<p className="m-0 max-w-[44rem]">
+					Every text prompt carries <strong>{TRAINING.whPerPrompt} Wh</strong>{" "}
+					as its share of the energy used to pretrain the model: OpenAI's figure
+					for a recent flagship model, spread over the queries it had served by
+					October 2026. It is the only published per-query figure, and a company
+					self-report. OpenAI advises against adding it to the cost of
+					answering; this site adds it, because the model was trained to serve
+					those queries. It will fall as a model serves more queries, but it
+					leaves out post-training and the experiments that come before a final
+					run, which for one open model emitted more than the run itself. No
+					comparable figure exists for image or video models, so none is added
+					there.
+				</p>
+				<p className="mt-2">
+					<Basis ids={[TRAINING.basis, "training-jmlr-1"]} />
+				</p>
+			</Section>
+
+			<Section n="03" title="Carbon and water">
 				<dl className="m-0 grid gap-8 sm:grid-cols-2">
 					<div>
-						<dt className="numeral text-5xl">{GRID_G_CO2_PER_KWH} g</dt>
+						<dt className="numeral text-5xl">
+							{GRIDS[DEFAULT_GRID].gPerKwh} g
+						</dt>
 						<dd className="m-0 mt-3">
-							CO₂e per kWh, the world average grid in 2025. This is
+							CO₂e per kWh, the grids US data centres draw on, where most
+							chatbot traffic is served. That is 48% above the US average and
+							above the world average of {GRIDS.world.gPerKwh} g; OpenAI's own
+							figures for its US sites work out at 455 to 517 g. This is
 							location-based: it counts the electricity actually drawn, with no
 							credit for certificates a company buys. Signed-in users can pick
 							another grid.
 						</dd>
 						<dd className="m-0 mt-2">
-							<Basis ids={["grid-intensity-ember-1"]} />
+							<Basis
+								ids={[
+									"grid-intensity-guidi-et-al-1",
+									"grid-intensity-ember-1",
+									"text-inference-openai-5",
+								]}
+							/>
 						</dd>
 					</div>
 					<div>
@@ -141,24 +192,31 @@ function Methodology() {
 						<dd className="m-0 mt-3">
 							of water per kWh, in two parts:{" "}
 							<strong>{WATER.onsiteLPerKwh} L</strong> for cooling at the data
-							centre (companies report {WATER.onsiteRange[0]} to{" "}
-							{WATER.onsiteRange[1]}) and{" "}
-							<strong>{WATER.electricityLPerKwh} L</strong> consumed generating
-							the electricity (sources give {WATER.electricityRange[0]} to{" "}
-							{WATER.electricityRange[1]}). Company per-prompt figures count
-							only the first part.
+							centre, Google's fleet average and the highest a company reports
+							(others report from {WATER.onsiteRange[0]}; the US average is
+							0.36), and <strong>{WATER.electricityLPerKwh} L</strong> consumed
+							generating the electricity, for the places US data centres are
+							(older US averages give {WATER.electricityRange[0]} to 3.14).
+							Company per-prompt figures mostly count only the first part.
 						</dd>
 						<dd className="m-0 mt-2">
-							<Basis ids={[WATER.onsiteBasis, WATER.electricityBasis]} />
+							<Basis
+								ids={[
+									WATER.onsiteBasis,
+									"water-lawrence-berkeley-nation-4",
+									WATER.electricityBasis,
+									"water-arxiv-5",
+								]}
+							/>
 						</dd>
 					</div>
 				</dl>
 			</Section>
 
-			<Section n="03" title="What is left out">
+			<Section n="04" title="What is still left out">
 				<p className="m-0 mb-6 max-w-[44rem]">
-					The figures above cover the electricity and water for answering a
-					request. They are not the whole footprint.
+					The figures above cover answering a request and a share of training.
+					They are still not the whole footprint.
 				</p>
 				<ul className="m-0 grid list-none gap-x-10 gap-y-7 p-0 sm:grid-cols-2">
 					{EXCLUDED.map((x) => (
@@ -176,18 +234,19 @@ function Methodology() {
 				</ul>
 			</Section>
 
-			<Section n="04" title="Chat exports">
+			<Section n="05" title="Chat exports">
 				<p className="m-0 max-w-[44rem]">
 					When you import a ChatGPT or Claude export, each assistant response is
-					counted as one standard chat prompt, and each generated image in a
-					ChatGPT export as one image. Exports do not say which model answered
-					or how long it worked, so long or reasoning-heavy conversations are
-					undercounted. The file is read in your browser; only daily counts are
-					sent, and monthly totals are kept.
+					counted as one standard chat prompt (
+					{formatEnergy(totalWhPerUnit("text-standard"))} with training), and
+					each generated image in a ChatGPT export as one image. Exports do not
+					say which model answered or how long it worked, so long or
+					reasoning-heavy conversations are undercounted. The file is read in
+					your browser; only daily counts are sent, and monthly totals are kept.
 				</p>
 			</Section>
 
-			<Section n="05" title="The dataset">
+			<Section n="06" title="The dataset">
 				<p className="m-0 max-w-[44rem]">
 					The dataset was compiled in December 2026 by reading each source and
 					recording the figure with the sentence it appears in, what the source

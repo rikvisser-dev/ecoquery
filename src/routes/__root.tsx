@@ -11,6 +11,7 @@ import { useEffect } from "react";
 
 import { SiteHeader } from "#/components/site-header";
 import { initAnalytics } from "#/lib/analytics";
+import { seo } from "#/lib/site";
 import { getSession } from "#/server/auth";
 import appCss from "../styles.css?url";
 
@@ -28,22 +29,8 @@ export const Route = createRootRoute({
 			{ charSet: "utf-8" },
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
 			{ name: "theme-color", content: "#f1efe4" },
-			{ title: "EcoQuery: the environmental cost of AI" },
-			{
-				property: "og:title",
-				content: "EcoQuery: the environmental cost of AI",
-			},
-			{
-				property: "og:description",
-				content:
-					"What a prompt costs in energy, carbon and water, and what your own usage adds up to.",
-			},
-			{ property: "og:type", content: "website" },
-			{
-				name: "description",
-				content:
-					"How much energy, carbon and water does AI use, and what does your own usage add up to?",
-			},
+			// Defaults for every page; public pages override them with their own.
+			...seo("home").meta,
 		],
 		links: [
 			{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
@@ -75,10 +62,6 @@ function RootLayout() {
 						<Link to="/methodology" className="link">
 							Assumptions and sources →
 						</Link>
-					</span>
-					<span className="w-full normal-case tracking-normal">
-						Headline set in Climate Crisis by Helsingin Sanomat, a typeface
-						drawn to melt as the years pass. Here it melts as the bill grows.
 					</span>
 				</div>
 			</footer>
