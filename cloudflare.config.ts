@@ -1,6 +1,9 @@
 import { bindings, defineConfig } from "cf/config";
 
-/** The one address the site is served from. Other attached domains redirect here (see src/start.ts). */
+/**
+ * The one address the site is served from. Other attached domains redirect here (see src/start.ts).
+ * Keep in step with SITE_URL in src/lib/site.ts: importing it here keeps it out of the worker bundle.
+ */
 const PRODUCTION_URL = "https://ecoquery.eu";
 
 export default defineConfig(({ mode }) => ({

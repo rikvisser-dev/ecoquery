@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-
 import { Globe, HillsScene, PlantScene } from "#/components/dither-scene";
 import { KindPicker } from "#/components/kind-picker";
 import { PixelIcon } from "#/components/pixel-icon";
 import { Receipt } from "#/components/receipt";
 import { Reveal } from "#/components/reveal";
+import { ShareBar } from "#/components/share-bar";
 import { DATASET, record } from "#/data";
 import {
 	AVERAGE_QUERY,
@@ -19,8 +19,12 @@ import {
 	type InteractionKind,
 	impactFromEnergy,
 } from "#/lib/impact";
+import { seo } from "#/lib/site";
 
-export const Route = createFileRoute("/")({ component: Home });
+export const Route = createFileRoute("/")({
+	head: () => seo("home"),
+	component: Home,
+});
 
 const STANDARD = INTERACTION_TYPES["text-standard"];
 const PER_DAY = 20;
@@ -134,6 +138,10 @@ function Home() {
 			<LeftOut />
 			<Elsewhere />
 			<Calculator />
+
+			<div className="page-wrap pt-16 pb-20">
+				<ShareBar page="home" />
+			</div>
 
 			<section className="border-t-2 bg-wash">
 				<div className="page-wrap grid items-end gap-8 pt-20 pb-12 lg:grid-cols-[1.2fr_0.8fr]">

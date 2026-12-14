@@ -1,0 +1,91 @@
+import { useEffect, useState } from "react";
+
+import { absoluteUrl, PAGES, type PageKey } from "#/lib/site";
+
+/**
+ * Share links for a public page. Plain links, no third-party scripts: nothing
+ * loads from those sites until someone clicks. The device's own share sheet
+ * is offered where the browser has one.
+ */
+export function ShareBar({
+	page,
+	className = "",
+}: {
+	page: PageKey;
+	className?: string;
+}) {
+	const { path, title, shareText } = PAGES[page];
+	const url = absoluteUrl(path);
+	const [canShare, setCanShare] = useState(false);
+	const [copied, setCopied] = useState(false);
+
+	// Checked after mount so the server and first client render agree.
+	useEffect(() => {
+		setCanShare(typeof navigator.share === "function");
+	}, []);
+
+	useEffect(() => {
+		if (!copied) return;
+		const timer = setTimeout(() => setCopied(false), 2000);
+		return () => clearTimeout(timer);
+	}, [copied]);
+
+	const u = encodeURIComponent(url);
+	const t = encodeURIComponent(shareText);
+	const links = [
+		["Bluesky", `https://bsky.app/intent/compose?text=${t}%20${u}`],
+		["LinkedIn", `https://www.linkedin.com/sharing/share-offsite/?url=${u}`],
+		["X", `https://x.com/intent/post?text=${t}&url=${u}`],
+		["WhatsApp", `https://wa.me/?text=${t}%20${u}`],
+		[
+			"Email",
+			`mailto:?subject=${encodeURIComponent(title)}&body=${t}%0A%0A${u}`,
+		],
+	] as const;
+
+	async function copy() {
+		try {
+			await navigator.clipboard.writeText(url);
+			setCopied(true);
+		} catch {
+			// Clipboard blocked (insecure origin or denied): fall back to a prompt.
+			window.prompt("Copy this link", url);
+		}
+	}
+
+	async function nativeShare() {
+		try {
+			await navigator.share({ title, text: shareText, url });
+		} catch {
+			// Dismissed by the user: nothing to do.
+		}
+	}
+
+	const item =
+		"data border-2 px-2.5 py-0.5 hover:bg-ink hover:text-paper cursor-pointer bg-transparent text-ink";
+
+	return (
+		<div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
+			<span className="caption mr-2">Share</span>
+			{canShare && (
+				<button type="button" className={item} onClick={nativeShare}>
+					Share…
+				</button>
+			)}
+			<button type="button" className={item} onClick={copy}>
+				<span aria-live="polite">{copied ? "Copied ✓" : "Copy link"}</span>
+			</button>
+			{links.map(([name, href]) => (
+				<a
+					key={name}
+					href={href}
+					className={item}
+					target={name === "Email" ? undefined : "_blank"}
+					rel="noopener noreferrer"
+				>
+					{name}
+				</a>
+			))}
+		</div>
+	);
+}
