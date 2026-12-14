@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-
+import { ShareBar } from "#/components/share-bar";
 import { DATASET, DATASET_COMPILED, SOURCE_COUNT } from "#/data";
 import {
 	type Datum,
@@ -11,18 +11,10 @@ import {
 	TOPICS,
 	type Topic,
 } from "#/data/schema";
+import { seo } from "#/lib/site";
 
 export const Route = createFileRoute("/data")({
-	head: () => ({
-		meta: [
-			{ title: "The dataset · EcoQuery" },
-			{
-				name: "description",
-				content:
-					"Published figures on the energy, carbon and water cost of AI, each with its source, exact wording and what it leaves out.",
-			},
-		],
-	}),
+	head: () => seo("data"),
 	component: DataPage,
 });
 
@@ -160,6 +152,7 @@ function DataPage() {
 						</a>
 						<span className="data">Compiled {DATASET_COMPILED}</span>
 					</div>
+					<ShareBar page="data" className="mt-6" />
 				</div>
 
 				<aside className="panel self-start p-6">
