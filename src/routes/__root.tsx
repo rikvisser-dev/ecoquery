@@ -7,8 +7,10 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { useEffect } from "react";
 
 import { SiteHeader } from "#/components/site-header";
+import { initAnalytics } from "#/lib/analytics";
 import { seo } from "#/lib/site";
 import { getSession } from "#/server/auth";
 import appCss from "../styles.css?url";
@@ -41,6 +43,9 @@ export const Route = createRootRoute({
 
 function RootLayout() {
 	const { session } = Route.useRouteContext();
+	useEffect(() => {
+		initAnalytics();
+	}, []);
 	return (
 		<div className="flex min-h-screen flex-col">
 			<SiteHeader user={session?.user ?? null} />

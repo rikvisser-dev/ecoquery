@@ -1,5 +1,7 @@
 import { createMiddleware, createStart } from "@tanstack/react-start";
 
+import { forwardToPostHog, POSTHOG_PROXY_PREFIX } from "#/server/posthog-proxy";
+
 /** The hostname the site is served from. */
 const CANONICAL_HOST = "ecoquery.eu";
 
@@ -24,6 +26,13 @@ const canonicalHost = createMiddleware().server(({ request, next }) => {
 	return next();
 });
 
+const posthogProxy = createMiddleware().server(async ({ request, next }) => {
+	if (new URL(request.url).pathname.startsWith(POSTHOG_PROXY_PREFIX)) {
+		throw await forwardToPostHog(request);
+	}
+	return next();
+});
+
 export const startInstance = createStart(() => ({
-	requestMiddleware: [canonicalHost],
+	requestMiddleware: [canonicalHost, posthogProxy],
 }));
