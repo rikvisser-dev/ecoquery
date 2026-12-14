@@ -405,8 +405,7 @@
   /* Receipt printer */
   .printer {
     position: relative;
-    width: 300px;
-    max-width: 100%;
+    width: min(300px, 100%);
   }
   .printer-slot {
     position: relative;
@@ -528,6 +527,8 @@
   /* Hero stage: globe behind the printer */
   .stage {
     position: relative;
+    /* the globe bleeds past the right edge on narrow screens; clip it so the page cannot scroll sideways */
+    overflow-x: clip;
     min-height: 540px;
   }
   .stage-globe {

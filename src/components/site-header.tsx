@@ -70,7 +70,7 @@ export function SiteHeader({ user }: Props) {
 					EcoQuery
 					<span aria-hidden className="blink ml-1 size-2 bg-stamp" />
 				</Link>
-				<nav className="order-3 flex w-full gap-6 sm:order-none sm:w-auto">
+				<nav className="order-3 flex w-full flex-wrap gap-x-5 gap-y-1 sm:order-none sm:w-auto sm:gap-6">
 					<NavLink to="/" exact>
 						The bill
 					</NavLink>
