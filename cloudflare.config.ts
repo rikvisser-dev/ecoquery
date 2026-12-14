@@ -28,6 +28,17 @@ export default defineConfig(({ mode }) => ({
 			EMAIL: bindings.sendEmail({
 				allowedSenderAddresses: ["no-reply@ecoquery.eu"],
 			}),
+			// Per-IP cap on every request that reaches the Worker (src/server/rate-limit.ts).
+			// Counted per Cloudflare location, so it stops floods, not careful abuse.
+			REQUEST_LIMITER: bindings.rateLimit({
+				namespace: "4101",
+				simple: { limit: 300, period: 60 },
+			}),
+			// Per-user cap on dashboard writes: logging, imports, deletes, settings.
+			WRITE_LIMITER: bindings.rateLimit({
+				namespace: "4102",
+				simple: { limit: 30, period: 60 },
+			}),
 			// Set with `cf workers secrets`; locally it comes from .dev.vars.
 			BETTER_AUTH_SECRET: bindings.secret(),
 		},

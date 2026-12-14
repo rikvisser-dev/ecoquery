@@ -22,7 +22,11 @@ The site runs on Cloudflare Workers with a D1 database (EU jurisdiction), manage
 - **Database changes:** edit `src/db/schema.ts`, run `npm run db:generate`, then `npm run db:migrate:local` and `npm run db:migrate:remote`.
 - **Secret:** `BETTER_AUTH_SECRET` is stored on the Worker. Deploys keep it. To rotate it: `npx cf workers secrets update BETTER_AUTH_SECRET --script-name ecoquery` (this signs everyone out).
 - **Email:** password-reset links are sent from `no-reply@ecoquery.eu` through Cloudflare Email Service (the `EMAIL` binding). In local development the email is written to `.cloudflare/tmp/email/` and its path is printed in the dev server log.
-- **Rate limiting:** Better Auth counts attempts per IP address in the `rate_limit` table: 10 sign-ins a minute, 5 sign-ups a minute, 3 reset requests per 5 minutes (`src/lib/auth.ts`).
+- **Rate limiting:**
+  - Sign-in and account endpoints: Better Auth counts attempts per IP address in the `rate_limit` table: 10 sign-ins a minute, 5 sign-ups a minute, 3 reset requests per 5 minutes (`src/lib/auth.ts`).
+  - Every request: 300 a minute per IP address, answered with `429` past that (`REQUEST_LIMITER`).
+  - Dashboard writes (logging, imports, deletes, settings): 30 a minute per user (`WRITE_LIMITER`).
+  - The last two use Cloudflare's rate-limit bindings (`cloudflare.config.ts`, `src/server/rate-limit.ts`). They count per Cloudflare location, cost no database writes, and only apply when the `cf-connecting-ip` header is present, so local requests aren't counted by IP.
 - **`BETTER_AUTH_URL`** is set in `cloudflare.config.ts`: localhost in development, the production address otherwise.
 
 ### D1 notes

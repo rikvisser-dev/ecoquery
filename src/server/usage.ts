@@ -12,6 +12,7 @@ import {
 	totalWhPerUnit,
 } from "#/lib/impact";
 import { requireUser } from "./auth";
+import { limitWrites } from "./rate-limit";
 
 const kindSchema = z.enum(
 	Object.keys(INTERACTION_TYPES) as [keyof typeof INTERACTION_TYPES],
@@ -116,7 +117,7 @@ export const getImports = createServerFn({ method: "GET" })
 	);
 
 export const addManualEntry = createServerFn({ method: "POST" })
-	.middleware([requireUser])
+	.middleware([limitWrites])
 	.validator(
 		z.object({
 			date: dateSchema,
@@ -140,7 +141,7 @@ export const addManualEntry = createServerFn({ method: "POST" })
 	});
 
 export const deleteEntry = createServerFn({ method: "POST" })
-	.middleware([requireUser])
+	.middleware([limitWrites])
 	.validator(z.object({ id: z.number().int() }))
 	.handler(async ({ context, data }) => {
 		await db
@@ -172,7 +173,7 @@ const importSchema = z.object({
  * in a single D1 batch, which is atomic.
  */
 export const saveImport = createServerFn({ method: "POST" })
-	.middleware([requireUser])
+	.middleware([limitWrites])
 	.validator(importSchema)
 	.handler(async ({ context, data }) => {
 		const { userId } = context;
@@ -250,7 +251,7 @@ export const saveImport = createServerFn({ method: "POST" })
 	});
 
 export const deleteImport = createServerFn({ method: "POST" })
-	.middleware([requireUser])
+	.middleware([limitWrites])
 	.validator(z.object({ id: z.string().uuid() }))
 	.handler(async ({ context, data }) => {
 		await db.batch([
@@ -292,7 +293,7 @@ export const getSettings = createServerFn({ method: "GET" })
 	});
 
 export const saveSettings = createServerFn({ method: "POST" })
-	.middleware([requireUser])
+	.middleware([limitWrites])
 	.validator(
 		z.object({
 			grid: z.enum(Object.keys(GRIDS) as [keyof typeof GRIDS]),
@@ -398,7 +399,7 @@ export const exportMyData = createServerFn({ method: "GET" })
 
 /** Removes all usage data but keeps the account. */
 export const deleteMyUsage = createServerFn({ method: "POST" })
-	.middleware([requireUser])
+	.middleware([limitWrites])
 	.handler(async ({ context }) => {
 		await db.batch([
 			db.delete(usageEntry).where(eq(usageEntry.userId, context.userId)),
