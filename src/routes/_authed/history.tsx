@@ -1,0 +1,159 @@
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { Trash2 } from "lucide-react";
+import { z } from "zod";
+
+import {
+	formatCo2,
+	formatEnergy,
+	formatKgCo2,
+	INTERACTION_TYPES,
+	type InteractionKind,
+	impactFromEnergy,
+} from "#/lib/impact";
+import { deleteEntry, getHistory } from "#/server/usage";
+import { useGridIntensity } from "../_authed";
+
+export const Route = createFileRoute("/_authed/history")({
+	validateSearch: z.object({
+		page: z.number().int().min(1).catch(1),
+		tool: z.string().optional().catch(undefined),
+	}),
+	loaderDeps: ({ search }) => search,
+	loader: ({ deps }) => getHistory({ data: deps }),
+	head: () => ({ meta: [{ title: "History · EcoQuery" }] }),
+	component: History,
+});
+
+function History() {
+	const data = Route.useLoaderData();
+	const { page, tool } = Route.useSearch();
+	const navigate = Route.useNavigate();
+	const router = useRouter();
+	const gPerKwh = useGridIntensity();
+
+	return (
+		<div className="space-y-8">
+			<header className="flex flex-wrap items-end justify-between gap-4">
+				<div>
+					<div className="kicker">
+						{data.total.toLocaleString()} manual{" "}
+						{data.total === 1 ? "entry" : "entries"} ·{" "}
+						{formatKgCo2(impactFromEnergy(data.energyWh, gPerKwh).co2g)}
+					</div>
+					<h1 className="display mt-3 text-5xl sm:text-6xl">History</h1>
+				</div>
+				{data.tools.length > 1 && (
+					<label className="field w-48">
+						Tool
+						<select
+							value={tool ?? ""}
+							onChange={(e) =>
+								navigate({
+									search: { page: 1, tool: e.target.value || undefined },
+								})
+							}
+						>
+							<option value="">All tools</option>
+							{data.tools.map((t) => (
+								<option key={t}>{t}</option>
+							))}
+						</select>
+					</label>
+				)}
+			</header>
+
+			{data.entries.length === 0 ? (
+				<div className="border-2 border-dashed p-10 text-center">
+					<p className="m-0">
+						No manual entries yet. Imported chats show up on the overview as
+						monthly totals.
+					</p>
+					<Link to="/log" className="btn-primary mt-6">
+						Log usage
+					</Link>
+				</div>
+			) : (
+				<div className="panel overflow-x-auto">
+					<table className="w-full min-w-[40rem] border-collapse text-left text-xs">
+						<thead>
+							<tr className="text-[10px] tracking-[0.14em] uppercase">
+								<th className="p-3 font-normal">Date</th>
+								<th className="p-3 font-normal">Tool</th>
+								<th className="p-3 font-normal">Use</th>
+								<th className="p-3 text-right font-normal">Energy</th>
+								<th className="p-3 text-right font-normal">Carbon</th>
+								<th className="w-10 p-3" />
+							</tr>
+						</thead>
+						<tbody>
+							{data.entries.map((e) => (
+								<tr key={e.id} className="border-t-2 align-top">
+									<td className="p-3 whitespace-nowrap tabular-nums">
+										{e.date}
+									</td>
+									<td className="p-3 font-bold">{e.tool}</td>
+									<td className="p-3">
+										{e.count.toLocaleString()} ×{" "}
+										{(
+											INTERACTION_TYPES[e.kind as InteractionKind]?.label ??
+											e.kind
+										).toLowerCase()}
+										{e.note && (
+											<div className="text-[11px] text-ink-soft">{e.note}</div>
+										)}
+									</td>
+									<td className="p-3 text-right whitespace-nowrap tabular-nums">
+										{formatEnergy(e.energyWh)}
+									</td>
+									<td className="p-3 text-right whitespace-nowrap tabular-nums">
+										{formatCo2(impactFromEnergy(e.energyWh, gPerKwh).co2g)}
+									</td>
+									<td className="p-3 text-right">
+										<button
+											type="button"
+											aria-label={`Delete entry from ${e.date}`}
+											className="cursor-pointer hover:text-destructive"
+											onClick={async () => {
+												await deleteEntry({ data: { id: e.id } });
+												await router.invalidate();
+											}}
+										>
+											<Trash2 className="size-4" />
+										</button>
+									</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			)}
+
+			{data.pages > 1 && (
+				<nav
+					aria-label="Pages"
+					className="flex items-center justify-between gap-4"
+				>
+					<Link
+						to="/history"
+						search={{ page: page - 1, tool }}
+						disabled={page <= 1}
+						className="btn-secondary aria-disabled:pointer-events-none aria-disabled:opacity-40"
+					>
+						← Newer
+					</Link>
+					<span className="text-xs">
+						Page {page} of {data.pages}
+					</span>
+					<Link
+						to="/history"
+						search={{ page: page + 1, tool }}
+						disabled={page >= data.pages}
+						className="btn-secondary aria-disabled:pointer-events-none aria-disabled:opacity-40"
+					>
+						Older →
+					</Link>
+				</nav>
+			)}
+		</div>
+	);
+}

@@ -1,0 +1,3 @@
+# Local secrets for `npm run dev` (copy to .dev.vars).
+# BETTER_AUTH_URL comes from cloudflare.config.ts. In production the secret lives on the Worker.
+BETTER_AUTH_SECRET= # npx -y @better-auth/cli secret

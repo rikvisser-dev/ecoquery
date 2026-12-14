@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoQuery design C: Riso poster</title>
+<meta name="description" content="Design approach C for EcoQuery: two-ink risograph poster look with animated halftone dots, a marquee and a stickered receipt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Mono:wght@400;500&display=swap">
+<style>
+  :root { --paper: #f3ebd9; --slip: #fffdf6; --ink: #17302b; --teal: #0e7a68; --orange: #ff5a36;
+    --sans: "Bricolage Grotesque", system-ui, sans-serif; --mono: "DM Mono", ui-monospace, Menlo, monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 500 17px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  .wrap { width: min(1160px, calc(100% - 48px)); margin-inline: auto; }
+  .tag { position: fixed; left: 12px; bottom: 12px; z-index: 9; background: var(--ink); color: var(--paper); padding: 4px 10px; font: 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+
+  header .wrap { display: flex; align-items: center; gap: 32px; padding: 18px 0; }
+  .mark { font-weight: 800; font-size: 24px; letter-spacing: -.03em; }
+  .mark i { display: inline-block; width: 12px; height: 12px; margin-left: 3px; border-radius: 50%; background: var(--orange); mix-blend-mode: multiply; animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-5px); } }
+  nav { display: flex; gap: 24px; font-size: 15px; }
+  nav a { color: inherit; text-decoration: none; } nav a:first-child { text-decoration: underline wavy var(--orange) 2px; text-underline-offset: 6px; }
+  .btn { display: inline-block; background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 999px; font-weight: 800; font-size: 15px; text-decoration: none; transition: transform .25s cubic-bezier(.2, 1.8, .4, 1), background .2s; }
+  .btn:hover { transform: rotate(-3deg) scale(1.06); background: var(--teal); }
+  header .btn { margin-left: auto; }
+  :focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+
+  .hero { position: relative; }
+  #sun { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; pointer-events: none; }
+  .hero .wrap { position: relative; display: grid; grid-template-columns: 1.25fr .75fr; gap: 40px; align-items: center; padding: 64px 0 120px; }
+  .kicker { font: 12px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--teal); }
+  h1 { margin: 18px 0 0; font: 800 clamp(56px, 9.4vw, 132px)/.86 var(--sans); letter-spacing: -.045em; color: var(--teal); mix-blend-mode: multiply; text-shadow: 5px 4px 0 var(--orange); animation: misprint 1.6s steps(1) infinite; }
+  @keyframes misprint { 0% { text-shadow: 5px 4px 0 var(--orange); } 33% { text-shadow: 6px 3px 0 var(--orange); } 66% { text-shadow: 4px 5px 0 var(--orange); } }
+  .lede { max-width: 31rem; margin: 30px 0 0; }
+  .seg-label { margin: 30px 0 10px; font: 12px var(--mono); letter-spacing: .16em; text-transform: uppercase; }
+  .seg { display: inline-flex; gap: 8px; }
+  .seg button { border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--ink); padding: 7px 16px; font: 800 15px var(--sans); cursor: pointer; transition: transform .2s cubic-bezier(.2, 1.8, .4, 1); }
+  .seg button:hover { transform: translateY(-3px); }
+  .seg button[aria-pressed="true"] { background: var(--orange); }
+
+  .slipwrap { position: relative; width: 310px; justify-self: center; transform: rotate(-4deg); transition: transform .45s cubic-bezier(.2, 1.6, .4, 1); filter: drop-shadow(7px 8px 0 #0e7a6855); }
+  .slipwrap:hover { transform: rotate(0deg) scale(1.03); }
+  .receipt { --t: 8px; background: var(--slip); padding: 26px 22px 32px; font: 13px/1.5 var(--mono);
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--t)) 100%; animation: feed 1s cubic-bezier(.2, .9, .3, 1) both; }
+  @keyframes feed { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+  .r-head, .r-lab { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; opacity: .7; }
+  .r-head { display: flex; justify-content: space-between; }
+  .receipt hr { border: 0; border-top: 2px dashed var(--teal); margin: 13px 0; }
+  .r-item { font-weight: 500; min-height: 3em; }
+  .r-row { display: flex; align-items: baseline; gap: 8px; margin: 6px 0; }
+  .r-row i { flex: 1; border-bottom: 2px dotted #17302b55; transform: translateY(-3px); }
+  .r-row b { font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .receipt p { margin: 0; min-height: 3em; }
+  .barcode { height: 32px; margin-top: 14px; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, #0000 2px 5px, var(--ink) 5px 6px, #0000 6px 9px, var(--ink) 9px 12px, #0000 12px 14px); }
+  .badge { position: absolute; top: -46px; right: -50px; width: 118px; height: 118px; animation: spin 14s linear infinite; }
+  .badge circle { fill: var(--orange); } .badge text { font: 500 10.5px var(--mono); letter-spacing: .13em; fill: var(--ink); }
+  .badge-core { position: absolute; top: -46px; right: -50px; width: 118px; height: 118px; display: grid; place-items: center; font-weight: 800; font-size: 30px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .marquee { position: relative; z-index: 1; margin: -52px -20px 0; transform: rotate(-1.6deg); background: var(--orange); border-block: 3px solid var(--ink); overflow: hidden; white-space: nowrap; font: 800 30px/1 var(--sans); letter-spacing: -.02em; padding: 12px 0; }
+  .marquee div { display: inline-block; animation: slide 22s linear infinite; }
+  .marquee span { margin: 0 22px; } .marquee span:nth-child(even) { color: var(--paper); }
+  @keyframes slide { to { transform: translateX(-50%); } }
+
+  section.band { padding: 96px 0 40px; }
+  h2 { margin: 12px 0 0; font: 800 clamp(40px, 6vw, 76px)/.9 var(--sans); letter-spacing: -.04em; }
+  .dots { display: flex; align-items: flex-end; gap: 28px; margin-top: 44px; flex-wrap: wrap; }
+  .dot-item { text-align: center; font: 12px/1.35 var(--mono); }
+  .dot { margin: 0 auto 14px; border-radius: 50%; mix-blend-mode: multiply; transform: scale(0); transition: transform .9s cubic-bezier(.2, 1.7, .4, 1); transition-delay: calc(var(--i) * 120ms);
+    background: radial-gradient(circle, var(--c) 56%, #0000 60%) 0 0 / 7px 7px; outline: 3px solid var(--c); outline-offset: -3px; }
+  .in .dot { transform: scale(1); }
+  .dot-item b { display: block; font: 800 22px var(--sans); letter-spacing: -.02em; }
+  .note { margin-top: 28px; font: 12px var(--mono); max-width: 36rem; }
+
+  @media (max-width: 900px) { .hero .wrap { grid-template-columns: 1fr; } nav { display: none; } .marquee { font-size: 22px; } }
+  @media (prefers-reduced-motion: reduce) { h1, .badge, .marquee div, .receipt, .mark i { animation: none; } .dot { transition: none; } }
+</style>
+<body>
+<div class="tag">Approach C · Riso poster</div>
+<header><div class="wrap">
+  <div class="mark">EcoQuery<i></i></div>
+  <nav><a href="#">The big picture</a><a href="#">Methodology</a><a href="#">My impact</a></nav>
+  <a class="btn" href="#">Track my impact</a>
+</div></header>
+
+<main>
+  <section class="hero">
+    <canvas id="sun" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <div>
+        <div class="kicker">AI and the environment</div>
+        <h1>What does a prompt cost the planet?</h1>
+        <p class="lede">One AI prompt uses a small amount of electricity and water. Billions of them a day add up to a real share of the world's power. Here's the bill.</p>
+        <div class="seg-label">Print a receipt for</div>
+        <div class="seg" role="group" aria-label="Receipt amount">
+          <button type="button" data-mode="one" aria-pressed="true">1 prompt</button>
+          <button type="button" data-mode="day" aria-pressed="false">A day</button>
+          <button type="button" data-mode="year" aria-pressed="false">A year</button>
+        </div>
+      </div>
+      <div class="slipwrap">
+        <div class="receipt" id="receipt" aria-live="polite">
+          <div class="r-head"><span>EcoQuery</span><span>Impact receipt</span></div>
+          <hr>
+          <div class="r-lab">Item</div>
+          <div class="r-item" id="r-item"></div>
+          <hr>
+          <div class="r-row"><span>Energy</span><i></i><b id="r-e"></b></div>
+          <div class="r-row"><span>Carbon</span><i></i><b id="r-c"></b></div>
+          <div class="r-row"><span>Water</span><i></i><b id="r-w"></b></div>
+          <hr>
+          <p id="r-foot"></p>
+          <div class="barcode"></div>
+        </div>
+        <svg class="badge" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="59"/>
+          <path id="ring" d="M60 60 m-46 0 a46 46 0 1 1 92 0 a46 46 0 1 1 -92 0" fill="none"/>
+          <text><textPath href="#ring">ESTIMATE · NOT A MEASUREMENT ·</textPath></text>
+        </svg>
+        <div class="badge-core" aria-hidden="true">≈</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true"><div id="mq"></div></div>
+
+  <section class="band"><div class="wrap reveal">
+    <div class="kicker">Scale</div>
+    <h2>Not all AI<br>is equal</h2>
+    <div class="dots" id="dots"></div>
+    <p class="note">Each circle's area is its energy per use. A video clip is about 1,000 times a short text prompt.</p>
+  </div></section>
+</main>
+
+<script>
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (id) => document.getElementById(id);
+
+// ---- Receipt ----
+const MODES = {
+  one: { item: '1 × standard chat prompt', wh: 0.3, foot: 'About 2 minutes of a 10 W LED bulb.' },
+  day: { item: '20 × standard chat prompt, in one day', wh: 6, foot: 'About 36 minutes of a 10 W LED bulb.' },
+  year: { item: '20 prompts a day, for 365 days', wh: 2190, foot: 'About 5.8 km in a petrol car, or 146 phone charges.' },
+};
+const fE = (wh) => wh >= 1000 ? (wh / 1000).toFixed(2) + ' kWh' : wh >= 10 ? wh.toFixed(0) + ' Wh' : wh.toFixed(2) + ' Wh';
+const fC = (g) => g >= 1000 ? (g / 1000).toFixed(2) + ' kg CO₂e' : g >= 10 ? g.toFixed(0) + ' g CO₂e' : g.toFixed(2) + ' g CO₂e';
+const fW = (ml) => ml >= 1000 ? (ml / 1000).toFixed(2) + ' L' : ml >= 10 ? ml.toFixed(0) + ' mL' : ml.toFixed(1) + ' mL';
+let run = 0;
+function print(mode) {
+  const m = MODES[mode], id = ++run, r = $('receipt');
+  $('r-item').textContent = m.item;
+  $('r-foot').textContent = m.foot;
+  r.style.animation = 'none'; r.offsetWidth; r.style.animation = '';
+  const t0 = performance.now(), dur = still ? 0 : 1200;
+  (function tick(now) {
+    if (id !== run) return;
+    const p = dur ? Math.min(1, (now - t0) / dur) : 1, wh = m.wh * (1 - (1 - p) ** 3);
+    $('r-e').textContent = '≈ ' + fE(wh);
+    $('r-c').textContent = '≈ ' + fC(wh * 0.45);
+    $('r-w').textContent = '≈ ' + fW(wh * 1.1);
+    if (p < 1) requestAnimationFrame(tick);
+  })(t0);
+}
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.seg button').forEach((o) => o.setAttribute('aria-pressed', o === b));
+  print(b.dataset.mode);
+}));
+print('one');
+
+// ---- Marquee and scale dots ----
+const words = ['0.30 Wh', 'per prompt', '0.13 g CO₂e', 'per prompt', '0.3 mL water', 'per prompt'];
+$('mq').innerHTML = [...words, ...words, ...words, ...words].map((w) => `<span>${w}</span>`).join('✺');
+const TYPES = [['Short text', 0.1, 'teal'], ['Standard chat', 0.3, 'teal'], ['Reasoning', 3, 'teal'], ['Image', 3, 'orange'], ['Video clip', 100, 'orange']];
+$('dots').innerHTML = TYPES.map(([label, wh, c], i) => {
+  const d = Math.max(8, Math.sqrt(wh) * 30); // area ∝ energy
+  return `<div class="dot-item"><div class="dot" style="--i:${i};--c:var(--${c});width:${d}px;height:${d}px"></div><b>${Math.round(wh / 0.1).toLocaleString()}×</b>${label}<br>${fE(wh)}</div>`;
+}).join('');
+const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('in')), { rootMargin: '0px 0px -15% 0px' });
+document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+// ---- Halftone: two rotated dot screens, dot size carries the tone ----
+const cv = $('sun'), ctx = cv.getContext('2d');
+let W, H;
+function size() { const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+addEventListener('resize', size); size();
+function screen(color, angle, step, tone) {
+  const c = Math.cos(angle), s = Math.sin(angle), R = Math.hypot(W, H) / 2, cx = W / 2, cy = H / 2;
+  ctx.fillStyle = color; ctx.beginPath();
+  for (let u = -R; u <= R; u += step) for (let v = -R; v <= R; v += step) {
+    const x = cx + u * c - v * s, y = cy + u * s + v * c;
+    if (x < -step || y < -step || x > W + step || y > H + step) continue;
+    const k = tone(x, y); if (k <= 0.02) continue;
+    const r = step * 0.7 * Math.sqrt(Math.min(1, k));
+    ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.2832);
+  }
+  ctx.fill();
+}
+function draw(t) {
+  const s = t / 1000, sx = W * 0.74, sy = H * 0.4, SR = Math.min(W, H) * 0.52;
+  ctx.clearRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'source-over';
+  screen('#ff5a36', 0.26, 11, (x, y) => { // the sun: breathing rings
+    const d = Math.hypot(x - sx, y - sy) / SR;
+    return d > 1 ? 0 : (1 - d * d) * (0.72 + 0.28 * Math.sin(d * 9 - s * 1.6));
+  });
+  ctx.globalCompositeOperation = 'multiply';
+  screen('#0e7a68', 1.31, 11, (x, y) => { // the sea: rolling waves
+    const base = H * 0.8 + 16 * Math.sin(x * 0.011 + s * 0.9) + 9 * Math.sin(x * 0.027 - s * 1.4);
+    return y < base ? 0 : 0.3 + ((y - base) / (H * 0.2)) * 0.7;
+  });
+}
+let last = 0;
+(function loop(t) { if (t - last > 45) { draw(t); last = t; } if (!still) requestAnimationFrame(loop); })(1);
+</script>
+</body>
+</html>

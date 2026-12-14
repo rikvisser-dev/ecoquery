@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoQuery design B: Night shift</title>
+<meta name="description" content="Design approach B for EcoQuery: dark data-centre look with a live dithered heat field, a ticking counter and a typed receipt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+  :root { --bg: #090c0a; --mid: #14271d; --hot: #b9f24a; --ink: #e8efe3; --mute: #8fa094; --slip: #f4f1e6; --dark: #121212;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace; --dot: "Doto", "JetBrains Mono", monospace; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--mono); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  #field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated; }
+  .wrap { width: min(1160px, calc(100% - 48px)); margin-inline: auto; }
+  .tag { position: fixed; left: 12px; bottom: 12px; z-index: 9; background: var(--hot); color: var(--dark); padding: 4px 10px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+
+  header .wrap { display: flex; align-items: center; gap: 32px; padding: 18px 0; border-bottom: 1px solid #ffffff22; }
+  .mark { font: 900 24px/1 var(--dot); letter-spacing: .02em; }
+  .mark b { color: var(--hot); }
+  nav { display: flex; gap: 24px; font-size: 13px; color: var(--mute); }
+  nav a { color: inherit; text-decoration: none; } nav a:first-child { color: var(--ink); }
+  .btn { margin-left: auto; background: var(--hot); color: var(--dark); padding: 8px 14px; font: 700 13px/1.2 var(--mono); text-decoration: none; border-radius: 2px; }
+  :focus-visible { outline: 2px solid var(--hot); outline-offset: 3px; }
+
+  .hero { display: grid; grid-template-columns: 1.2fr .8fr; gap: 48px; align-items: center; padding: 72px 0 80px; }
+  .kicker { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--hot); }
+  .kicker::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 10px; background: var(--hot); animation: pulse 1.2s steps(2) infinite; }
+  @keyframes pulse { 50% { opacity: .15; } }
+  h1 { margin: 22px 0 0; font: 900 clamp(44px, 7.2vw, 96px)/.95 var(--dot); letter-spacing: -.01em; text-transform: uppercase; }
+  h1 em { font-style: normal; color: var(--hot); }
+  .lede { max-width: 34rem; margin: 26px 0 0; color: var(--mute); }
+
+  .live { margin-top: 36px; display: grid; grid-template-columns: auto auto; gap: 4px 36px; width: fit-content; border: 1px solid #ffffff26; background: #090c0acc; padding: 16px 20px; }
+  .live small { grid-column: 1 / -1; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
+  .live div { font: 900 clamp(26px, 3.4vw, 40px)/1.1 var(--dot); font-variant-numeric: tabular-nums; color: var(--hot); }
+  .live span { font-size: 12px; color: var(--mute); }
+
+  .seg-label { margin: 0 0 10px; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
+  .seg { display: inline-flex; border: 1px solid #ffffff40; margin-bottom: 18px; background: var(--bg); }
+  .seg button { border: 0; background: none; color: var(--mute); padding: 7px 13px; font: 500 12.5px/1.2 var(--mono); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--dark); }
+
+  .receipt { --t: 8px; width: 310px; background: var(--slip); color: var(--dark); padding: 26px 22px 32px; font-size: 13px; line-height: 1.5;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--t)) 100%; }
+  .glow { filter: drop-shadow(0 0 28px #b9f24a55) drop-shadow(0 0 2px #b9f24a); transform: rotate(1.5deg); transition: transform .4s cubic-bezier(.2, 1.4, .4, 1); }
+  .glow:hover { transform: rotate(0) translateY(-6px); }
+  .r-head, .r-lab { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; opacity: .65; }
+  .r-head { display: flex; justify-content: space-between; }
+  .receipt hr { border: 0; border-top: 1px dashed #12121280; margin: 13px 0; }
+  .r-item { font-weight: 700; min-height: 3em; }
+  .r-row { display: flex; align-items: baseline; gap: 8px; margin: 6px 0; }
+  .r-row i { flex: 1; border-bottom: 1px dotted #12121266; transform: translateY(-3px); }
+  .r-row b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .receipt p { margin: 0; min-height: 3em; }
+  .barcode { height: 32px; margin-top: 14px; background: repeating-linear-gradient(90deg, var(--dark) 0 2px, #0000 2px 5px, var(--dark) 5px 6px, #0000 6px 9px, var(--dark) 9px 12px, #0000 12px 14px); }
+  .ln { animation: type .01s steps(1) both; animation-delay: calc(var(--i) * 110ms); }
+  @keyframes type { from { opacity: 0; } to { opacity: 1; } }
+
+  section.band { padding: 72px 0; background: #090c0ae6; border-top: 1px solid #ffffff22; }
+  h2 { margin: 14px 0 0; font: 900 clamp(32px, 4.4vw, 54px)/1 var(--dot); text-transform: uppercase; }
+  .cols { display: grid; grid-template-columns: .8fr 1.2fr; gap: 48px; }
+  .row { display: grid; grid-template-columns: 7.5rem 1fr; gap: 16px; border-top: 1px solid #ffffff22; padding: 16px 0 18px; }
+  .row .x { font: 900 34px/1 var(--dot); color: var(--hot); }
+  .row .top { display: flex; justify-content: space-between; gap: 16px; font-weight: 700; }
+  .row .top span { font-weight: 400; color: var(--mute); white-space: nowrap; }
+  .bar { height: 12px; margin-top: 10px; background: #ffffff12; }
+  .bar > div { height: 100%; width: 0; transition: width 1.2s cubic-bezier(.2, .8, .2, 1);
+    background: var(--hot) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2'%3E%3Crect width='1' height='1' fill='%23090c0a'/%3E%3C/svg%3E") 0 0 / 4px 4px; image-rendering: pixelated; }
+  .in .bar > div { width: var(--w); }
+
+  @media (max-width: 900px) { .hero, .cols { grid-template-columns: 1fr; } nav { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .ln, .kicker::before { animation: none; } .bar > div, .glow { transition: none; } }
+</style>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+<div class="tag">Approach B · Night shift</div>
+<header><div class="wrap">
+  <div class="mark">ECOQUERY<b>_</b></div>
+  <nav><a href="#">The big picture</a><a href="#">Methodology</a><a href="#">My impact</a></nav>
+  <a class="btn" href="#">Track my impact</a>
+</div></header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <div class="kicker">AI and the environment</div>
+      <h1>What does a prompt cost <em>the planet?</em></h1>
+      <p class="lede">One AI prompt uses a small amount of electricity and water. Billions of them a day add up to a real share of the world's power. Move your cursor: the field behind this page heats up where you work.</p>
+      <div class="live" aria-label="Live estimate since you opened this page">
+        <small>Since you opened this page · ChatGPT alone, ≈ 2.5 billion prompts a day</small>
+        <div id="l-n">0</div><div id="l-e">0</div>
+        <span>prompts answered</span><span>kWh used, at 0.3 Wh each</span>
+      </div>
+    </div>
+    <div>
+      <div class="seg-label">Print a receipt for</div>
+      <div class="seg" role="group" aria-label="Receipt amount">
+        <button type="button" data-mode="one" aria-pressed="true">1 prompt</button>
+        <button type="button" data-mode="day" aria-pressed="false">A day</button>
+        <button type="button" data-mode="year" aria-pressed="false">A year</button>
+      </div>
+      <div class="glow"><div class="receipt" id="receipt" aria-live="polite">
+        <div class="r-head ln" style="--i:0"><span>EcoQuery</span><span>Impact receipt</span></div>
+        <hr class="ln" style="--i:1">
+        <div class="r-lab ln" style="--i:2">Item</div>
+        <div class="r-item ln" style="--i:3" id="r-item"></div>
+        <hr class="ln" style="--i:4">
+        <div class="r-row ln" style="--i:5"><span>Energy</span><i></i><b id="r-e"></b></div>
+        <div class="r-row ln" style="--i:6"><span>Carbon</span><i></i><b id="r-c"></b></div>
+        <div class="r-row ln" style="--i:7"><span>Water</span><i></i><b id="r-w"></b></div>
+        <hr class="ln" style="--i:8">
+        <p class="ln" style="--i:9" id="r-foot"></p>
+        <div class="barcode ln" style="--i:11"></div>
+      </div></div>
+    </div>
+  </div>
+
+  <section class="band"><div class="wrap cols reveal">
+    <div>
+      <div class="kicker">Scale</div>
+      <h2>Not all AI is equal</h2>
+      <p class="lede">A generated video clip uses about 1,000 times the energy of a short text prompt. What you ask for matters far more than how often you ask.</p>
+    </div>
+    <div id="rows"></div>
+  </div></section>
+</main>
+
+<script>
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (id) => document.getElementById(id);
+
+// ---- Receipt ----
+const MODES = {
+  one: { item: '1 × standard chat prompt', wh: 0.3, foot: 'About 2 minutes of a 10 W LED bulb.' },
+  day: { item: '20 × standard chat prompt, in one day', wh: 6, foot: 'About 36 minutes of a 10 W LED bulb.' },
+  year: { item: '20 prompts a day, for 365 days', wh: 2190, foot: 'About 5.8 km in a petrol car, or 146 phone charges.' },
+};
+const fE = (wh) => wh >= 1000 ? (wh / 1000).toFixed(2) + ' kWh' : wh >= 10 ? wh.toFixed(0) + ' Wh' : wh.toFixed(2) + ' Wh';
+const fC = (g) => g >= 1000 ? (g / 1000).toFixed(2) + ' kg CO₂e' : g >= 10 ? g.toFixed(0) + ' g CO₂e' : g.toFixed(2) + ' g CO₂e';
+const fW = (ml) => ml >= 1000 ? (ml / 1000).toFixed(2) + ' L' : ml >= 10 ? ml.toFixed(0) + ' mL' : ml.toFixed(1) + ' mL';
+let run = 0;
+function print(mode) {
+  const m = MODES[mode], id = ++run;
+  $('r-item').textContent = m.item;
+  $('r-foot').textContent = m.foot;
+  document.querySelectorAll('.ln').forEach((el) => { el.style.animation = 'none'; el.offsetWidth; el.style.animation = ''; });
+  const t0 = performance.now() + (still ? 0 : 550), dur = still ? 0 : 1100;
+  (function tick(now) {
+    if (id !== run) return;
+    const p = dur ? Math.min(1, Math.max(0, (now - t0) / dur)) : 1, wh = m.wh * (1 - (1 - p) ** 3);
+    $('r-e').textContent = '≈ ' + fE(wh);
+    $('r-c').textContent = '≈ ' + fC(wh * 0.45);
+    $('r-w').textContent = '≈ ' + fW(wh * 1.1);
+    if (p < 1) requestAnimationFrame(tick);
+  })(performance.now());
+}
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.seg button').forEach((o) => o.setAttribute('aria-pressed', o === b));
+  print(b.dataset.mode);
+}));
+print('one');
+
+// ---- Live counter: 2.5e9 prompts a day ≈ 28,935 a second ----
+const PER_SEC = 2.5e9 / 86400, opened = performance.now();
+function live(now) {
+  const n = Math.floor(((now - opened) / 1000) * PER_SEC);
+  $('l-n').textContent = n.toLocaleString('en');
+  $('l-e').textContent = ((n * 0.3) / 1000).toLocaleString('en', { maximumFractionDigits: 0 });
+}
+still ? live(opened + 10000) : setInterval(() => live(performance.now()), 90);
+
+// ---- Scale rows ----
+const TYPES = [['Short text prompt', 0.1, 'prompt'], ['Standard chat prompt', 0.3, 'prompt'], ['Long or reasoning prompt', 3, 'prompt'], ['Image generation', 3, 'image'], ['Video generation', 100, 'clip']];
+$('rows').innerHTML = TYPES.map(([label, wh, unit]) => `
+  <div class="row"><div class="x">${Math.round(wh / 0.1).toLocaleString()}×</div>
+  <div><div class="top">${label}<span>${fE(wh)} / ${unit}</span></div>
+  <div class="bar"><div style="--w:${Math.max(wh, 0.6)}%"></div></div></div></div>`).join('');
+const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('in')), { rootMargin: '0px 0px -15% 0px' });
+document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+// ---- Heat field: drifting noise, ordered-dithered to three tones ----
+const B8 = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21];
+function hash(x, y, z) { let n = (x * 374761393 + y * 668265263 + z * 1274126177) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+function noise(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  let u = x - xi, v = y - yi, w = z - zi;
+  u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
+  const L = (a, b, t) => a + (b - a) * t;
+  return L(L(L(hash(xi, yi, zi), hash(xi + 1, yi, zi), u), L(hash(xi, yi + 1, zi), hash(xi + 1, yi + 1, zi), u), v),
+           L(L(hash(xi, yi, zi + 1), hash(xi + 1, yi, zi + 1), u), L(hash(xi, yi + 1, zi + 1), hash(xi + 1, yi + 1, zi + 1), u), v), w);
+}
+const PAL = [[9, 12, 10], [20, 39, 29], [185, 242, 74]], CELL = 5;
+const cv = $('field'), ctx = cv.getContext('2d');
+let W, H, img, px = -999, py = -999;
+function size() { W = Math.ceil(innerWidth / CELL); H = Math.ceil(innerHeight / CELL); cv.width = W; cv.height = H; img = ctx.createImageData(W, H); }
+addEventListener('resize', size); size();
+addEventListener('pointermove', (e) => { px = e.clientX / CELL; py = e.clientY / CELL; });
+function draw(t) {
+  const d = img.data, s = t * 0.00012;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let v = noise(x * 0.035, y * 0.035 - s * 3, s * 2) * 0.7 + noise(x * 0.09 + 7, y * 0.09 - s * 6, s * 3) * 0.3;
+    v = (v - 0.34) * 1.35 * (0.5 + (0.5 * x) / W); // quieter on the left, behind the text
+    const dx = x - px, dy = y - py;
+    v += 0.55 * Math.exp(-(dx * dx + dy * dy) / 500);
+    v = Math.max(0, Math.min(0.999, v)) * 2;
+    const base = v | 0, c = PAL[base + (v - base > (B8[(x & 7) + (y & 7) * 8] + 0.5) / 64 ? 1 : 0)] || PAL[2], i = (y * W + x) * 4;
+    d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+let last = 0;
+(function loop(t) { if (t - last > 80) { draw(t); last = t; } if (!still) requestAnimationFrame(loop); })(1);
+</script>
+</body>
+</html>

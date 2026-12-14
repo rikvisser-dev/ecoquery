@@ -1,0 +1,95 @@
+import { env, waitUntil } from "cloudflare:workers";
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { tanstackStartCookies } from "better-auth/tanstack-start";
+
+import { db } from "#/db";
+import * as schema from "#/db/schema";
+
+const FROM = { name: "EcoQuery", email: "no-reply@ecoquery.eu" };
+
+function resetEmail(name: string, url: string) {
+	const text = [
+		`Hi ${name},`,
+		"",
+		"Someone asked to reset the password for your EcoQuery account. If that was you, open this link within the next hour to choose a new one:",
+		"",
+		url,
+		"",
+		"If it wasn't you, ignore this email. Your password stays as it is.",
+	].join("\n");
+	const html = `<p>Hi ${escapeHtml(name)},</p>
+<p>Someone asked to reset the password for your EcoQuery account. If that was you, open this link within the next hour to choose a new one:</p>
+<p><a href="${escapeHtml(url)}">Reset my password</a></p>
+<p>If it wasn't you, ignore this email. Your password stays as it is.</p>`;
+	return { text, html };
+}
+
+function escapeHtml(value: string) {
+	return value
+		.replaceAll("&", "&amp;")
+		.replaceAll("<", "&lt;")
+		.replaceAll(">", "&gt;")
+		.replaceAll('"', "&quot;");
+}
+
+export const auth = betterAuth({
+	baseURL: env.BETTER_AUTH_URL,
+	secret: env.BETTER_AUTH_SECRET,
+	database: drizzleAdapter(db, {
+		provider: "sqlite",
+		schema: {
+			user: schema.user,
+			session: schema.session,
+			account: schema.account,
+			verification: schema.verification,
+			rateLimit: schema.rateLimit,
+		},
+	}),
+	user: {
+		// Lets signed-in users delete their own account from Settings
+		deleteUser: { enabled: true },
+	},
+	emailAndPassword: {
+		enabled: true,
+		minPasswordLength: 8,
+		resetPasswordTokenExpiresIn: 60 * 60,
+		revokeSessionsOnPasswordReset: true,
+		sendResetPassword: async ({ user, url }) => {
+			// Sent in the background so the response takes the same time whether
+			// or not the address has an account.
+			waitUntil(
+				env.EMAIL.send({
+					from: FROM,
+					to: user.email,
+					subject: "Reset your EcoQuery password",
+					...resetEmail(user.name, url),
+				}).catch((error) => {
+					console.error("Password reset email failed to send", error);
+				}),
+			);
+		},
+	},
+	// Counted in D1 so limits hold across every Worker instance. The rules
+	// cover anything that checks a password or sends email; keys are per IP.
+	rateLimit: {
+		enabled: true,
+		storage: "database",
+		window: 60,
+		max: 100,
+		customRules: {
+			"/sign-in/email": { window: 60, max: 10 },
+			"/sign-up/email": { window: 60, max: 5 },
+			"/request-password-reset": { window: 300, max: 3 },
+			"/reset-password": { window: 60, max: 10 },
+			"/change-password": { window: 60, max: 10 },
+			"/delete-user": { window: 60, max: 10 },
+		},
+	},
+	advanced: {
+		// Behind Cloudflare the visitor's address is in this header.
+		ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
+	},
+	// tanstackStartCookies must be the last plugin
+	plugins: [tanstackStartCookies()],
+});

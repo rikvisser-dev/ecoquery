@@ -1,0 +1,32 @@
+import { bindings, defineConfig } from "cf/config";
+
+/** The one address the site is served from. Other attached domains redirect here (see src/start.ts). */
+const PRODUCTION_URL = "https://ecoquery.eu";
+
+export default defineConfig(({ mode }) => ({
+	worker: {
+		name: "ecoquery",
+		compatibilityDate: "2025-12-01",
+		compatibilityFlags: ["nodejs_compat"],
+		entrypoint: "@tanstack/react-start/server-entry",
+		observability: { enabled: true },
+		// Every hostname that reaches the app. All but the first redirect to it.
+		domains: ["ecoquery.eu", "www.ecoquery.eu", "ecoquery.nl", "www.ecoquery.nl"],
+		env: {
+			DB: bindings.d1({
+				name: "ecoquery",
+				id: "fb1f5c4e-13fc-4d50-91fe-6c7fed38679f",
+			}),
+			// Better Auth checks request origins against this.
+			BETTER_AUTH_URL: bindings.text(
+				mode === "development" ? "http://localhost:3000" : PRODUCTION_URL,
+			),
+			// Sends password-reset email through Cloudflare Email Service.
+			EMAIL: bindings.sendEmail({
+				allowedSenderAddresses: ["no-reply@ecoquery.eu"],
+			}),
+			// Set with `cf workers secrets`; locally it comes from .dev.vars.
+			BETTER_AUTH_SECRET: bindings.secret(),
+		},
+	},
+}));

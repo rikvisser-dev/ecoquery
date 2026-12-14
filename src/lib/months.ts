@@ -1,0 +1,46 @@
+export interface MonthRow {
+	/** YYYY-MM */
+	month: string;
+	energyWh: number;
+	count: number;
+}
+
+/** "2025-03" -> "Mar 25" */
+export function monthLabel(ym: string): string {
+	const [y, m] = ym.split("-").map(Number);
+	return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en", {
+		month: "short",
+		year: "2-digit",
+		timeZone: "UTC",
+	});
+}
+
+/** The month before a YYYY-MM key. */
+export function previousMonth(ym: string): string {
+	const [y, m] = ym.split("-").map(Number);
+	return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+}
+
+/**
+ * Inserts zero-value months so gaps in usage show as gaps on a timeline.
+ * Rows must be sorted by month. `until` extends the range to a later month.
+ */
+export function fillMonths(rows: MonthRow[], until?: string): MonthRow[] {
+	if (rows.length === 0) return [];
+	const byMonth = new Map(rows.map((r) => [r.month, r]));
+	const lastRow = rows[rows.length - 1].month;
+	const last = until && until > lastRow ? until : lastRow;
+	const out: MonthRow[] = [];
+	let [y, m] = rows[0].month.split("-").map(Number);
+	while (true) {
+		const key = `${y}-${String(m).padStart(2, "0")}`;
+		out.push(byMonth.get(key) ?? { month: key, energyWh: 0, count: 0 });
+		if (key >= last) break;
+		m += 1;
+		if (m > 12) {
+			m = 1;
+			y += 1;
+		}
+	}
+	return out;
+}

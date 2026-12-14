@@ -1,0 +1,28 @@
+import { createMiddleware, createServerFn } from "@tanstack/react-start";
+import { getRequestHeaders } from "@tanstack/react-start/server";
+
+import { auth } from "#/lib/auth";
+
+/** Returns the current session, or null when signed out. Safe to call anywhere. */
+export const getSession = createServerFn({ method: "GET" }).handler(
+	async () => {
+		const session = await auth.api.getSession({ headers: getRequestHeaders() });
+		if (!session) return null;
+		return {
+			user: {
+				id: session.user.id,
+				name: session.user.name,
+				email: session.user.email,
+			},
+		};
+	},
+);
+
+/** Server function middleware that rejects unauthenticated calls. */
+export const requireUser = createMiddleware({ type: "function" }).server(
+	async ({ next }) => {
+		const session = await auth.api.getSession({ headers: getRequestHeaders() });
+		if (!session) throw new Error("Unauthorized");
+		return next({ context: { userId: session.user.id } });
+	},
+);

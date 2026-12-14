@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoQuery design A: Thermal print</title>
+<meta name="description" content="Design approach A for EcoQuery: 1-bit thermal-printer look with an ordered-dither globe and a receipt that prints.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+  :root {
+    --paper: #efece3; --slip: #fbfaf5; --ink: #121212; --stamp: #c8321e;
+    --d50: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2'%3E%3Crect width='1' height='1' fill='%23121212'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%23121212'/%3E%3C/svg%3E");
+    --d25: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2'%3E%3Crect width='1' height='1' fill='%23121212'/%3E%3C/svg%3E");
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    --serif: "Instrument Serif", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--mono); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  .dither { background-image: var(--d50); background-size: 4px 4px; image-rendering: pixelated; }
+  .dither-25 { background-image: var(--d25); background-size: 4px 4px; image-rendering: pixelated; }
+  .wrap { width: min(1160px, calc(100% - 48px)); margin-inline: auto; }
+  .tag { position: fixed; left: 12px; bottom: 12px; z-index: 9; background: var(--ink); color: var(--paper); padding: 4px 10px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+
+  header { border-bottom: 2px solid var(--ink); }
+  header .wrap { display: flex; align-items: center; gap: 32px; padding: 14px 0; }
+  .mark { font: 28px/1 var(--serif); }
+  nav { display: flex; gap: 24px; font-size: 13px; }
+  nav a { color: inherit; text-decoration: none; }
+  nav a:first-child { box-shadow: 0 2px 0 var(--ink); }
+
+  .btn { position: relative; display: inline-block; border: 2px solid var(--ink); background: var(--ink); color: var(--paper); padding: 9px 16px; font: 500 13px/1.2 var(--mono); cursor: pointer; text-decoration: none; }
+  .btn::after { content: ""; position: absolute; inset: 6px -8px -8px 6px; z-index: -1; background-image: var(--d50); background-size: 4px 4px; image-rendering: pixelated; }
+  .btn:active { transform: translate(3px, 3px); }
+  header .btn { margin-left: auto; }
+
+  .hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: start; padding: 72px 0 88px; }
+  .kicker { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; }
+  .kicker::before { content: "■ "; }
+  h1 { margin: 20px 0 0; font: 400 clamp(48px, 6.6vw, 88px)/.98 var(--serif); letter-spacing: -.02em; }
+  .lede { max-width: 34rem; margin: 28px 0 0; }
+  .seg-label { margin: 36px 0 10px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; }
+  .seg { display: inline-flex; border: 2px solid var(--ink); position: relative; z-index: 0; }
+  .seg button { border: 0; border-right: 2px solid var(--ink); background: var(--paper); color: var(--ink); padding: 9px 14px; font: 500 13px/1.2 var(--mono); cursor: pointer; }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  :focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
+
+  .stage { position: relative; min-height: 520px; }
+  #globe { position: absolute; top: 110px; left: 170px; width: 380px; height: 380px; image-rendering: pixelated; }
+  .printer { position: relative; width: 310px; }
+  .slot { position: relative; z-index: 2; height: 18px; background: var(--ink); border-radius: 3px; }
+  .slot::after { content: ""; position: absolute; left: 12px; right: 12px; top: 7px; height: 4px; background: var(--paper); opacity: .25; }
+  .feed { overflow: hidden; margin: -4px 8px 0; padding: 0 10px 12px 0; }
+  .slip { position: relative; animation: print 1.7s steps(26) both; }
+  @keyframes print { from { transform: translateY(-104%); } to { transform: none; } }
+  .zig { --t: 8px; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--t)) 100%; }
+  .slip .shadow { position: absolute; inset: 8px -8px -8px 8px; }
+  .receipt { position: relative; background: var(--slip); padding: 26px 22px 30px; font-size: 13px; }
+  .r-head, .r-lab { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; }
+  .r-head { display: flex; justify-content: space-between; }
+  .receipt hr { border: 0; border-top: 2px dashed var(--ink); opacity: .55; margin: 14px 0; }
+  .r-item { font-weight: 700; min-height: 2.9em; }
+  .r-row { display: flex; align-items: baseline; gap: 8px; margin: 6px 0; }
+  .r-row i { flex: 1; border-bottom: 2px dotted var(--ink); opacity: .4; transform: translateY(-3px); }
+  .r-row b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .receipt p { margin: 0; min-height: 3em; }
+  .barcode { height: 34px; margin-top: 14px; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, #0000 2px 5px, var(--ink) 5px 6px, #0000 6px 9px, var(--ink) 9px 12px, #0000 12px 14px); }
+  .stamp { position: absolute; right: 14px; bottom: 74px; transform: rotate(-12deg); border: 3px solid var(--stamp); color: var(--stamp); padding: 2px 8px; font-weight: 700; font-size: 12px; letter-spacing: .14em; opacity: 0; animation: stamp .25s 1.9s cubic-bezier(.2, 2, .4, 1) both; }
+  @keyframes stamp { from { opacity: 0; transform: rotate(-12deg) scale(2.4); } to { opacity: .85; transform: rotate(-12deg) scale(1); } }
+
+  section.band { border-top: 2px solid var(--ink); padding: 72px 0; }
+  h2 { margin: 14px 0 0; font: 400 clamp(38px, 5vw, 60px)/1 var(--serif); letter-spacing: -.015em; }
+  .cols { display: grid; grid-template-columns: .8fr 1.2fr; gap: 48px; }
+  .rows { border-bottom: 2px solid var(--ink); }
+  .row { display: grid; grid-template-columns: 7.5rem 1fr; gap: 16px; border-top: 2px solid var(--ink); padding: 16px 0 18px; }
+  .row .x { font: 400 46px/1 var(--serif); }
+  .row .top { display: flex; justify-content: space-between; gap: 16px; font-weight: 700; }
+  .row .top span { font-weight: 400; white-space: nowrap; }
+  .bar { height: 14px; margin-top: 10px; }
+  .bar > div { height: 100%; width: 0; background: var(--ink); transition: width 1.1s steps(18); }
+  .in .bar > div { width: var(--w); }
+
+  .grid200 { display: grid; grid-template-columns: repeat(20, 1fr); gap: 4px; margin-top: 8px; }
+  .grid200 span { aspect-ratio: 1; background-image: var(--d25); background-size: 4px 4px; image-rendering: pixelated; }
+  .grid200 span.on { background: var(--stamp); opacity: 0; }
+  .in .grid200 span.on { animation: blink .5s steps(2) 3 both; opacity: 1; }
+  .in .grid200 span.on:nth-child(2) { animation-delay: .25s; } .in .grid200 span.on:nth-child(3) { animation-delay: .5s; }
+  @keyframes blink { from { opacity: 0; } to { opacity: 1; } }
+  .big { font: 400 clamp(72px, 10vw, 128px)/.9 var(--serif); margin-top: 18px; }
+
+  @media (max-width: 900px) {
+    .hero, .cols { grid-template-columns: 1fr; }
+    #globe { left: auto; right: -120px; }
+    nav { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slip, .stamp, .in .grid200 span.on { animation: none; opacity: 1; }
+    .stamp { opacity: .85; } .bar > div { transition: none; }
+  }
+</style>
+<body>
+<div class="tag">Approach A · Thermal print</div>
+<header><div class="wrap">
+  <div class="mark">EcoQuery</div>
+  <nav><a href="#">The big picture</a><a href="#">Methodology</a><a href="#">My impact</a></nav>
+  <a class="btn" href="#">Track my impact</a>
+</div></header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <div class="kicker">AI and the environment</div>
+      <h1>What does a prompt <em>cost the planet?</em></h1>
+      <p class="lede">One AI prompt uses a small amount of electricity and water. Billions of them a day add up to a real share of the world's power. Here's the itemised bill, with the uncertainty left in.</p>
+      <div class="seg-label">Print a receipt for</div>
+      <div class="seg" role="group" aria-label="Receipt amount">
+        <button type="button" data-mode="one" aria-pressed="true">1 prompt</button>
+        <button type="button" data-mode="day" aria-pressed="false">A day</button>
+        <button type="button" data-mode="year" aria-pressed="false">A year</button>
+      </div>
+    </div>
+    <div class="stage">
+      <canvas id="globe" width="190" height="190" role="img" aria-label="A dithered, slowly turning globe"></canvas>
+      <div class="printer">
+        <div class="slot"></div>
+        <div class="feed"><div class="slip" id="slip">
+          <div class="shadow zig dither"></div>
+          <div class="receipt zig" aria-live="polite">
+            <div class="r-head"><span>EcoQuery</span><span>Impact receipt</span></div>
+            <hr>
+            <div class="r-lab">Item</div>
+            <div class="r-item" id="r-item"></div>
+            <hr>
+            <div class="r-row"><span>Energy</span><i></i><b id="r-e"></b></div>
+            <div class="r-row"><span>Carbon</span><i></i><b id="r-c"></b></div>
+            <div class="r-row"><span>Water</span><i></i><b id="r-w"></b></div>
+            <hr>
+            <p id="r-foot"></p>
+            <div class="barcode"></div>
+            <div class="stamp" id="stamp">ESTIMATE</div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="band"><div class="wrap cols reveal">
+    <div>
+      <div class="kicker">Scale</div>
+      <h2>Not all AI <em>is equal</em></h2>
+      <p class="lede">A generated video clip uses about 1,000 times the energy of a short text prompt. What you ask for matters far more than how often you ask.</p>
+    </div>
+    <div class="rows" id="rows"></div>
+  </div></section>
+
+  <section class="band"><div class="wrap cols reveal">
+    <div>
+      <div class="kicker">The big picture</div>
+      <div class="big">≈ 1.5%</div>
+      <p class="lede">of the world's electricity went to data centres in 2024. That's 3 of these 200 squares, and demand is projected to roughly double by 2030 (IEA).</p>
+    </div>
+    <div class="grid200" id="grid" role="img" aria-label="200 squares, 3 of them filled"></div>
+  </div></section>
+</main>
+
+<script>
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (id) => document.getElementById(id);
+
+// ---- Receipt ----
+const MODES = {
+  one: { item: '1 × standard chat prompt', wh: 0.3, foot: 'About 2 minutes of a 10 W LED bulb.' },
+  day: { item: '20 × standard chat prompt, in one day', wh: 6, foot: 'About 36 minutes of a 10 W LED bulb.' },
+  year: { item: '20 prompts a day, for 365 days', wh: 2190, foot: 'About 5.8 km in a petrol car, or 146 phone charges.' },
+};
+const fE = (wh) => wh >= 1000 ? (wh / 1000).toFixed(2) + ' kWh' : wh >= 10 ? wh.toFixed(0) + ' Wh' : wh.toFixed(2) + ' Wh';
+const fC = (g) => g >= 1000 ? (g / 1000).toFixed(2) + ' kg CO₂e' : g >= 10 ? g.toFixed(0) + ' g CO₂e' : g.toFixed(2) + ' g CO₂e';
+const fW = (ml) => ml >= 1000 ? (ml / 1000).toFixed(2) + ' L' : ml >= 10 ? ml.toFixed(0) + ' mL' : ml.toFixed(1) + ' mL';
+let run = 0;
+function print(mode) {
+  const m = MODES[mode], id = ++run;
+  $('r-item').textContent = m.item;
+  $('r-foot').textContent = m.foot;
+  for (const el of [$('slip'), $('stamp')]) { el.style.animation = 'none'; el.offsetWidth; el.style.animation = ''; }
+  const t0 = performance.now(), dur = still ? 0 : 1500;
+  (function tick(now) {
+    if (id !== run) return;
+    const p = dur ? Math.min(1, (now - t0) / dur) : 1, wh = m.wh * (1 - (1 - p) ** 3);
+    $('r-e').textContent = '≈ ' + fE(wh);
+    $('r-c').textContent = '≈ ' + fC(wh * 0.45);
+    $('r-w').textContent = '≈ ' + fW(wh * 1.1);
+    if (p < 1) requestAnimationFrame(tick);
+  })(t0);
+}
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.seg button').forEach((o) => o.setAttribute('aria-pressed', o === b));
+  print(b.dataset.mode);
+}));
+print('one');
+
+// ---- Scale rows ----
+const TYPES = [['Short text prompt', 0.1, 'prompt'], ['Standard chat prompt', 0.3, 'prompt'], ['Long or reasoning prompt', 3, 'prompt'], ['Image generation', 3, 'image'], ['Video generation', 100, 'clip']];
+$('rows').innerHTML = TYPES.map(([label, wh, unit]) => `
+  <div class="row"><div class="x">${Math.round(wh / 0.1).toLocaleString()}×</div>
+  <div><div class="top">${label}<span>${fE(wh)} / ${unit}</span></div>
+  <div class="bar dither-25"><div style="--w:${Math.max(wh, 0.6)}%"></div></div></div></div>`).join('');
+$('grid').innerHTML = Array.from({ length: 200 }, (_, i) => `<span${i < 3 ? ' class="on"' : ''}></span>`).join('');
+const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('in')), { rootMargin: '0px 0px -15% 0px' });
+document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+// ---- Ordered-dither globe (8×8 Bayer matrix, 1-bit) ----
+const B8 = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21];
+function hash(x, y, z) { let n = (x * 374761393 + y * 668265263 + z * 1274126177) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+function noise(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  let u = x - xi, v = y - yi, w = z - zi;
+  u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
+  const L = (a, b, t) => a + (b - a) * t;
+  return L(L(L(hash(xi, yi, zi), hash(xi + 1, yi, zi), u), L(hash(xi, yi + 1, zi), hash(xi + 1, yi + 1, zi), u), v),
+           L(L(hash(xi, yi, zi + 1), hash(xi + 1, yi, zi + 1), u), L(hash(xi, yi + 1, zi + 1), hash(xi + 1, yi + 1, zi + 1), u), v), w);
+}
+const fbm = (x, y, z) => noise(x, y, z) * 0.55 + noise(x * 2.1, y * 2.1, z * 2.1) * 0.3 + noise(x * 4.3, y * 4.3, z * 4.3) * 0.15;
+const cv = $('globe'), ctx = cv.getContext('2d'), N = cv.width, img = ctx.createImageData(N, N);
+function drawGlobe(t) {
+  const a = t * 0.00022, ca = Math.cos(a), sa = Math.sin(a), d = img.data;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const nx = (x / N) * 2.3 - 1.15, ny = (y / N) * 2.3 - 1.15, r2 = nx * nx + ny * ny;
+    let ink;
+    if (r2 > 1) ink = Math.max(0, 0.3 - (Math.sqrt(r2) - 1) * 2.2); // halo
+    else {
+      const nz = Math.sqrt(1 - r2), X = nx * ca + nz * sa, Z = -nx * sa + nz * ca;
+      const land = fbm(X * 1.7 + 9, ny * 1.7 + 4, Z * 1.7 + 2) > 0.5;
+      const light = Math.max(0, -0.5 * nx - 0.45 * ny + 0.74 * nz);
+      ink = 1 - light * (land ? 0.5 : 0.95);
+    }
+    const on = ink > (B8[(x & 7) + (y & 7) * 8] + 0.5) / 64, i = (y * N + x) * 4;
+    d[i] = d[i + 1] = d[i + 2] = 18; d[i + 3] = on ? 255 : 0;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+let last = 0;
+(function loop(t) { if (t - last > 70) { drawGlobe(t); last = t; } if (!still) requestAnimationFrame(loop); })(1);
+</script>
+</body>
+</html>
