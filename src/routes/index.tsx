@@ -31,28 +31,27 @@ const PER_DAY = 20;
 
 /**
  * The receipt sizes on offer. The default is the average query, not the
- * short one: averages are what usage adds up to. `year` sets how far the
- * Climate Crisis headline has melted (its axis runs 1979 to 2050): the bigger
- * the bill, the more it goes.
+ * short one: averages are what usage adds up to. `weight` is the weight of
+ * the Fraunces headline: the bigger the bill, the heavier it is set.
  */
 const MODES = {
 	short: {
 		button: "A short question",
 		item: `1 × ${STANDARD.label.toLowerCase()}, the typical case`,
 		energyWh: STANDARD.whPerUnit,
-		year: 1979,
+		weight: 300,
 	},
 	average: {
 		button: "Average query",
 		item: "1 × average ChatGPT or Codex query (OpenAI, July 2026)",
 		energyWh: AVERAGE_QUERY.whPerUnit,
-		year: 1998,
+		weight: 600,
 	},
 	year: {
 		button: "A year of them",
 		item: `${PER_DAY} average queries a day, for 365 days`,
 		energyWh: AVERAGE_QUERY.whPerUnit * PER_DAY * 365,
-		year: 2050,
+		weight: 900,
 	},
 } as const;
 
@@ -76,8 +75,8 @@ function Home() {
 			<section className="page-wrap grid items-start gap-8 py-16 lg:grid-cols-[1.1fr_0.9fr]">
 				<div>
 					<h1
-						className="melt text-[clamp(34px,5vw,70px)]"
-						style={{ "--year": current.year } as React.CSSProperties}
+						className="headline text-[clamp(40px,6vw,84px)]"
+						style={{ "--weight": current.weight } as React.CSSProperties}
 					>
 						<span className="block">What does</span>
 						<span className="block">a prompt</span>
@@ -268,7 +267,7 @@ function Share() {
 		<section className="mt-16 border-y-2 bg-highlight py-20">
 			<Reveal className="page-wrap grid gap-14 lg:grid-cols-[0.8fr_1.2fr]">
 				<div>
-					<div className="melt text-[clamp(64px,9vw,128px)] leading-[0.9]">
+					<div className="headline text-[clamp(72px,10vw,144px)] leading-[0.9]">
 						≈1.5%
 					</div>
 					<p className="mt-8 max-w-[30rem] text-lg">

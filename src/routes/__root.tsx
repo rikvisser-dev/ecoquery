@@ -58,10 +58,6 @@ function RootLayout() {
 							Assumptions and sources →
 						</Link>
 					</span>
-					<span className="w-full normal-case tracking-normal">
-						Headline set in Climate Crisis by Helsingin Sanomat, a typeface
-						drawn to melt as the years pass. Here it melts as the bill grows.
-					</span>
 				</div>
 			</footer>
 		</div>
