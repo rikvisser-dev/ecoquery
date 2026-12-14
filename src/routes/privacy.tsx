@@ -25,6 +25,10 @@ const STORED = [
 	],
 	["Settings", "Your carbon assumption and monthly budget."],
 	[
+		"Anonymous analytics",
+		"Which pages are visited, clicks, the browser, an approximate location from the IP address, and errors the site runs into. Sent through this site to PostHog in the EU without cookies, and never linked to your account or the usage you log.",
+	],
+	[
 		"Password resets",
 		"If you ask for one, a single-use link is emailed to you through Cloudflare and expires after an hour.",
 	],
@@ -32,7 +36,7 @@ const STORED = [
 
 const NOT_STORED = [
 	"The text of your chats. Export files are read in your browser and only counts are sent.",
-	"Advertising or analytics trackers. This site loads no third-party scripts or fonts.",
+	"Advertising trackers or cookies for analytics. This site loads no third-party scripts or fonts.",
 	"Payment details. There is nothing to pay for.",
 ];
 
@@ -44,8 +48,9 @@ function Privacy() {
 					What this site stores
 				</h1>
 				<p className="mt-6 max-w-[38rem] text-[15px] text-ink-soft">
-					The public pages need no account and store nothing about you. If you
-					sign up to track your own usage, this is everything that is kept.
+					The public pages need no account and set no cookies. They only send
+					anonymous visit and error statistics. If you sign up to track your own
+					usage, this is everything that is kept.
 				</p>
 			</header>
 

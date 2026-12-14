@@ -3,11 +3,17 @@ import {
 	Link,
 	useRouter,
 } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { captureError } from "#/lib/analytics";
 
 export function ErrorPage({ error }: ErrorComponentProps) {
 	const router = useRouter();
 	const unauthorized =
 		error instanceof Error && error.message === "Unauthorized";
+
+	useEffect(() => {
+		if (!unauthorized) captureError(error);
+	}, [error, unauthorized]);
 
 	return (
 		<div className="page-wrap py-28 text-center">
