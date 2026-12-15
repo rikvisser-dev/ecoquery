@@ -1,0 +1,57 @@
+name: Publish CLI
+
+# Publishes cli/ to npm when cli/package.json on main has a version that isn't
+# on npm yet. Bump `version` there and `VERSION` in cli/ecoquery.mjs together.
+on:
+  push:
+    branches: [main]
+    paths: [cli/**]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-cli
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the cli-v* tag
+      id-token: write # npm trusted publishing (OIDC), no token secret needed
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - name: Is this version already on npm?
+        id: version
+        run: |
+          name=$(node -p "require('./cli/package.json').name")
+          version=$(node -p "require('./cli/package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "$name@$version is already published, nothing to do."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.version.outputs.publish == 'true'
+        run: npm ci
+      - if: steps.version.outputs.publish == 'true'
+        run: npx vitest run cli
+      - if: steps.version.outputs.publish == 'true'
+        working-directory: cli
+        run: npm publish
+      - if: steps.version.outputs.publish == 'true'
+        env:
+          TAG: cli-v${{ steps.version.outputs.version }}
+        run: |
+          git tag "$TAG"
+          git push origin "$TAG"
