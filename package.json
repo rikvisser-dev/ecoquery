@@ -26,6 +26,11 @@
 		"test": "vitest run",
 		"typecheck": "cf workers types && tsc --noEmit"
 	},
+	"overrides": {
+		"@esbuild-kit/core-utils": {
+			"esbuild": ">=0.25.0"
+		}
+	},
 	"dependencies": {
 		"@fontsource-variable/bricolage-grotesque": "^5.3.2",
 		"@fontsource-variable/fraunces": "^5.3.2",
