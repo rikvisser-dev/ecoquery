@@ -13,6 +13,9 @@ export default defineConfig(({ mode }) => ({
 		compatibilityFlags: ["nodejs_compat"],
 		entrypoint: "@tanstack/react-start/server-entry",
 		observability: { enabled: true },
+		// Most requests read or write D1, which lives in one region. Smart Placement
+		// runs the Worker near the database when that beats running near the visitor.
+		placement: { mode: "smart" },
 		// Every hostname that reaches the app. All but the first redirect to it.
 		domains: [
 			"ecoquery.eu",
