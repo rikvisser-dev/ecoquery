@@ -171,7 +171,7 @@ function EstimateForm({
 	);
 
 	return (
-		<form className="grid gap-6" onSubmit={onSubmit}>
+		<form className="grid gap-6" method="post" onSubmit={onSubmit}>
 			<fieldset className="m-0 min-w-0 border-0 p-0">
 				<legend className="mb-2 p-0 text-[10.5px] tracking-[0.14em] uppercase">
 					Carbon assumption
@@ -260,7 +260,7 @@ function ProfileForm({ name, onSaved }: { name: string; onSaved: () => void }) {
 	);
 
 	return (
-		<form className="grid gap-5" onSubmit={onSubmit}>
+		<form className="grid gap-5" method="post" onSubmit={onSubmit}>
 			<label className="field">
 				Name
 				<input defaultValue={name} maxLength={80} name="name" required />
@@ -296,7 +296,7 @@ function PasswordForm() {
 	}, []);
 
 	return (
-		<form className="grid gap-5" onSubmit={onSubmit}>
+		<form className="grid gap-5" method="post" onSubmit={onSubmit}>
 			<label className="field">
 				Current password
 				<input
@@ -459,7 +459,7 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
 	);
 
 	return (
-		<form className="grid gap-5" onSubmit={onSubmit}>
+		<form className="grid gap-5" method="post" onSubmit={onSubmit}>
 			<label className="field">
 				Confirm with your password
 				<input

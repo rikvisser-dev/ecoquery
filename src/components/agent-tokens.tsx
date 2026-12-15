@@ -200,7 +200,7 @@ export function AgentTokens({
 				</ul>
 			)}
 
-			<form className="grid gap-5" onSubmit={onSubmit}>
+			<form className="grid gap-5" method="post" onSubmit={onSubmit}>
 				<label className="field">
 					Token name
 					<input

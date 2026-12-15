@@ -103,7 +103,7 @@ function LogUsage() {
 				<p className="text-ink-soft mt-4">
 					Add a day's (or week's) usage. Rough counts are fine.
 				</p>
-				<form className="mt-8 grid gap-6" onSubmit={onSubmit}>
+				<form className="mt-8 grid gap-6" method="post" onSubmit={onSubmit}>
 					<div className="grid gap-4 sm:grid-cols-2">
 						<label className="field">
 							Date

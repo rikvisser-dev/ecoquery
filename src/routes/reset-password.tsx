@@ -75,7 +75,11 @@ function ResetPassword() {
 				</div>
 			) : null}
 			{done || broken ? null : (
-				<form className="mt-9 grid max-w-md gap-5" onSubmit={onSubmit}>
+				<form
+					className="mt-9 grid max-w-md gap-5"
+					method="post"
+					onSubmit={onSubmit}
+				>
 					<label className="field">
 						New password (8 characters or more)
 						<input

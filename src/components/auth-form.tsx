@@ -67,7 +67,11 @@ export function AuthForm({
 				)}
 			</p>
 
-			<form className="mt-9 grid max-w-md gap-5" onSubmit={onSubmit}>
+			<form
+				className="mt-9 grid max-w-md gap-5"
+				method="post"
+				onSubmit={onSubmit}
+			>
 				{isSignup && (
 					<label className="field">
 						Name
