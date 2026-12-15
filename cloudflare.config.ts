@@ -27,6 +27,9 @@ export default defineConfig(({ mode }) => ({
 			"www.ecoquery.nl",
 		],
 		env: {
+			// Read replication is on for this database (see src/db/replication.ts):
+			//   cf d1 edit <id> --read-replication-mode auto
+			// The EU jurisdiction keeps the replicas inside the EU.
 			DB: bindings.d1({
 				name: "ecoquery",
 				id: "fb1f5c4e-13fc-4d50-91fe-6c7fed38679f",

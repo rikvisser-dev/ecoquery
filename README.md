@@ -31,6 +31,7 @@ The site runs on Cloudflare Workers with a D1 database (EU jurisdiction), manage
 
 ### D1 notes
 
+- Reads can come from read replicas. Each request uses one D1 session, and its bookmark is kept in the `d1-bookmark` cookie, so visitors always see their own writes (`src/db/replication.ts`). Replication is turned on per database with `cf d1 edit <id> --read-replication-mode auto`.
 - D1 has no interactive transactions. Multi-statement writes use `db.batch([...])`, which is atomic.
 - D1 caps bound parameters at 100 per statement, so bulk inserts are chunked (`ROWS_PER_INSERT` in `src/server/usage.ts`).
 - Imports are stored as monthly totals per kind and model to keep row counts small.
