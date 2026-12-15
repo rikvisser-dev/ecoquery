@@ -23,15 +23,20 @@ function ResetPassword() {
 
 	async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
 		e.preventDefault();
-		if (!token) return;
+		if (!token) {
+			return;
+		}
 		const newPassword = String(new FormData(e.currentTarget).get("password"));
 		setPending(true);
 		setError(null);
-		const { error } = await authClient.resetPassword({ newPassword, token });
+		const { error: resetError } = await authClient.resetPassword({
+			newPassword,
+			token,
+		});
 		setPending(false);
-		if (error) {
+		if (resetError) {
 			setError(
-				error.message ?? "That link no longer works. Request a new one.",
+				resetError.message ?? "That link no longer works. Request a new one."
 			);
 			return;
 		}
@@ -51,38 +56,40 @@ function ResetPassword() {
 					<p className="m-0">
 						You have been signed out everywhere. Sign in with the new password.
 					</p>
-					<Link to="/login" className="btn-primary">
+					<Link className="btn-primary" to="/login">
 						Sign in
 					</Link>
 				</div>
-			) : broken ? (
+			) : null}
+			{!done && broken ? (
 				<div className="mt-6 max-w-md space-y-4">
 					<p className="m-0">
 						This reset link is missing, already used or more than an hour old.
 					</p>
-					<Link to="/forgot-password" className="btn-primary">
+					<Link className="btn-primary" to="/forgot-password">
 						Send a new link
 					</Link>
 				</div>
-			) : (
-				<form onSubmit={onSubmit} className="mt-9 grid max-w-md gap-5">
+			) : null}
+			{done || broken ? null : (
+				<form className="mt-9 grid max-w-md gap-5" onSubmit={onSubmit}>
 					<label className="field">
 						New password (8 characters or more)
 						<input
-							name="password"
-							type="password"
-							required
-							minLength={8}
 							autoComplete="new-password"
+							minLength={8}
+							name="password"
+							required
+							type="password"
 						/>
 					</label>
-					{error && (
-						<p role="alert" className="m-0 text-xs text-destructive">
+					{Boolean(error) && (
+						<p className="text-destructive m-0 text-xs" role="alert">
 							{error}
 						</p>
 					)}
 					<div>
-						<button type="submit" className="btn-primary" disabled={pending}>
+						<button className="btn-primary" disabled={pending} type="submit">
 							{pending ? "Please wait…" : "Save new password"}
 						</button>
 					</div>

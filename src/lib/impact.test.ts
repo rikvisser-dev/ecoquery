@@ -20,10 +20,14 @@ import {
 	WATER,
 } from "./impact";
 
+const TWO_MINUTES = /2 minutes/u;
+const TEN_HOURS = /10\.0 hours/u;
+const PETROL_CAR_KM = /km in a petrol car/u;
+
 describe("estimateEnergyWh", () => {
 	it("multiplies the per-unit figure, training share included, by the count", () => {
 		expect(estimateEnergyWh("text-standard", 10)).toBeCloseTo(
-			(1 + TRAINING.whPerPrompt) * 10,
+			(1 + TRAINING.whPerPrompt) * 10
 		);
 		expect(estimateEnergyWh("video", 2)).toBe(840);
 	});
@@ -72,9 +76,9 @@ describe("formatters", () => {
 
 describe("comparison", () => {
 	it("picks a unit that suits the size", () => {
-		expect(comparison(0.3)).toMatch(/2 minutes/);
-		expect(comparison(100)).toMatch(/10\.0 hours/);
-		expect(comparison(2190)).toMatch(/km in a petrol car/);
+		expect(comparison(0.3)).toMatch(TWO_MINUTES);
+		expect(comparison(100)).toMatch(TEN_HOURS);
+		expect(comparison(2190)).toMatch(PETROL_CAR_KM);
 	});
 });
 

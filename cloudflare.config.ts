@@ -14,7 +14,12 @@ export default defineConfig(({ mode }) => ({
 		entrypoint: "@tanstack/react-start/server-entry",
 		observability: { enabled: true },
 		// Every hostname that reaches the app. All but the first redirect to it.
-		domains: ["ecoquery.eu", "www.ecoquery.eu", "ecoquery.nl", "www.ecoquery.nl"],
+		domains: [
+			"ecoquery.eu",
+			"www.ecoquery.eu",
+			"ecoquery.nl",
+			"www.ecoquery.nl",
+		],
 		env: {
 			DB: bindings.d1({
 				name: "ecoquery",
@@ -22,7 +27,7 @@ export default defineConfig(({ mode }) => ({
 			}),
 			// Better Auth checks request origins against this.
 			BETTER_AUTH_URL: bindings.text(
-				mode === "development" ? "http://localhost:3000" : PRODUCTION_URL,
+				mode === "development" ? "http://localhost:3000" : PRODUCTION_URL
 			),
 			// Sends password-reset email through Cloudflare Email Service.
 			EMAIL: bindings.sendEmail({

@@ -16,10 +16,14 @@ export function Reveal({
 
 	useEffect(() => {
 		const el = ref.current;
-		if (!el) return;
+		if (!el) {
+			return;
+		}
 		const inView = () =>
 			el.getBoundingClientRect().top < window.innerHeight * 0.85;
-		if (inView()) return;
+		if (inView()) {
+			return;
+		}
 
 		el.classList.add("pre");
 		const stop = () => {
@@ -27,7 +31,9 @@ export function Reveal({
 			window.removeEventListener("resize", check);
 		};
 		const check = () => {
-			if (!inView()) return;
+			if (!inView()) {
+				return;
+			}
 			el.classList.remove("pre");
 			stop();
 		};
@@ -37,7 +43,7 @@ export function Reveal({
 	}, []);
 
 	return (
-		<div ref={ref} className={className}>
+		<div className={className} ref={ref}>
 			{children}
 		</div>
 	);

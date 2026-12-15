@@ -48,7 +48,7 @@ function Privacy() {
 				<h1 className="display mt-4 text-6xl sm:text-7xl">
 					What this site stores
 				</h1>
-				<p className="mt-6 max-w-[38rem] text-[15px] text-ink-soft">
+				<p className="text-ink-soft mt-6 max-w-[38rem] text-[15px]">
 					The public pages need no account and set no cookies. They only send
 					anonymous visit and error statistics. If you sign up to track your own
 					usage, this is everything that is kept.
@@ -59,9 +59,9 @@ function Privacy() {
 				<h2 className="display m-0 text-3xl">Stored</h2>
 				<dl className="m-0 max-w-[38rem]">
 					{STORED.map(([term, detail]) => (
-						<div key={term} className="border-b py-3 first:pt-0">
+						<div className="border-b py-3 first:pt-0" key={term}>
 							<dt className="font-bold">{term}</dt>
-							<dd className="m-0 text-ink-soft">{detail}</dd>
+							<dd className="text-ink-soft m-0">{detail}</dd>
 						</div>
 					))}
 				</dl>
@@ -71,8 +71,8 @@ function Privacy() {
 				<h2 className="display m-0 text-3xl">Not stored</h2>
 				<ul className="m-0 max-w-[38rem] list-none space-y-3 p-0">
 					{NOT_STORED.map((line) => (
-						<li key={line} className="flex gap-3">
-							<span aria-hidden className="mt-2 size-2 shrink-0 bg-ink" />
+						<li className="flex gap-3" key={line}>
+							<span aria-hidden className="bg-ink mt-2 size-2 shrink-0" />
 							{line}
 						</li>
 					))}
@@ -84,7 +84,7 @@ function Privacy() {
 				<div className="max-w-[38rem] space-y-3">
 					<p className="m-0">
 						In{" "}
-						<Link to="/settings" className="link">
+						<Link className="link" to="/settings">
 							Settings
 						</Link>{" "}
 						you can download everything stored about your usage as JSON or CSV,

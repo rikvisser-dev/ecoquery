@@ -5,8 +5,8 @@ export function NotFound() {
 		<div className="page-wrap py-28 text-center">
 			<div className="kicker">Error 404</div>
 			<h1 className="display mt-4 text-6xl">Page not found</h1>
-			<p className="mt-4 text-ink-soft">That page doesn't exist.</p>
-			<Link to="/" className="btn-primary mt-8">
+			<p className="text-ink-soft mt-4">That page doesn't exist.</p>
+			<Link className="btn-primary mt-8" to="/">
 				Back home
 			</Link>
 		</div>

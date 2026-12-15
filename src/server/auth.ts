@@ -7,7 +7,9 @@ import { auth } from "#/lib/auth";
 export const getSession = createServerFn({ method: "GET" }).handler(
 	async () => {
 		const session = await auth.api.getSession({ headers: getRequestHeaders() });
-		if (!session) return null;
+		if (!session) {
+			return null;
+		}
 		return {
 			user: {
 				id: session.user.id,
@@ -15,14 +17,16 @@ export const getSession = createServerFn({ method: "GET" }).handler(
 				email: session.user.email,
 			},
 		};
-	},
+	}
 );
 
 /** Server function middleware that rejects unauthenticated calls. */
 export const requireUser = createMiddleware({ type: "function" }).server(
 	async ({ next }) => {
 		const session = await auth.api.getSession({ headers: getRequestHeaders() });
-		if (!session) throw new Error("Unauthorized");
+		if (!session) {
+			throw new Error("Unauthorized");
+		}
 		return next({ context: { userId: session.user.id } });
-	},
+	}
 );

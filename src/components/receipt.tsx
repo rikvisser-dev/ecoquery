@@ -10,9 +10,9 @@ import {
 } from "#/lib/impact";
 
 interface Content {
-	item: string;
 	energyWh: number;
 	footnote: string;
+	item: string;
 }
 
 /**
@@ -69,9 +69,9 @@ export function Receipt({
 				<i key={copy} />
 			</div>
 			<div className="printer-feed">
-				<div key={copy} className={`slip ${tearing ? "tear" : ""}`}>
+				<div className={`slip ${tearing ? "tear" : ""}`} key={copy}>
 					<div className="slip-shadow zig" />
-					<div className="receipt zig" aria-live="polite">
+					<div aria-live="polite" className="receipt zig">
 						<div className="receipt-label flex justify-between">
 							<span>EcoQuery</span>
 							<span>Impact receipt</span>
@@ -101,8 +101,8 @@ export function Receipt({
 						</div>
 						<hr />
 						<p className="m-0 min-h-[3.2em]">{shown.footnote}</p>
-						<div className="barcode" aria-hidden />
-						<div className="stamp" aria-hidden>
+						<div aria-hidden className="barcode" />
+						<div aria-hidden className="stamp">
 							ESTIMATE
 						</div>
 					</div>

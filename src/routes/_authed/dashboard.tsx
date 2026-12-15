@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react";
 
 import { BarList, ColumnChart, StatStrip } from "#/components/charts";
 import { CountUp } from "#/components/count-up";
+import type { GridKey, InteractionKind } from "#/lib/impact";
 import {
 	DEFAULT_GRID,
 	EQUIVALENTS,
@@ -12,9 +13,7 @@ import {
 	formatKgCo2,
 	formatWater,
 	GRIDS,
-	type GridKey,
 	INTERACTION_TYPES,
-	type InteractionKind,
 	impactFromEnergy,
 } from "#/lib/impact";
 import { fillMonths, monthLabel, previousMonth } from "#/lib/months";
@@ -66,7 +65,7 @@ function PanelHeading({
 	return (
 		<div className="mb-6 flex items-baseline justify-between gap-4">
 			<h2 className="m-0 text-[15px] font-bold">{title}</h2>
-			{children && <span className="text-xs">{children}</span>}
+			{Boolean(children) && <span className="text-xs">{children}</span>}
 		</div>
 	);
 }
@@ -85,15 +84,15 @@ function Dashboard() {
 				<h1 className="display mt-4 text-5xl sm:text-6xl">
 					Nothing logged yet
 				</h1>
-				<p className="mx-auto mt-5 max-w-lg text-ink-soft">
+				<p className="text-ink-soft mx-auto mt-5 max-w-lg">
 					Import a ChatGPT or Claude data export to backfill your history, or
 					log usage by hand.
 				</p>
 				<div className="mt-8 flex justify-center gap-4">
-					<Link to="/import" className="btn-primary">
+					<Link className="btn-primary" to="/import">
 						Import chats
 					</Link>
-					<Link to="/log" className="btn-secondary">
+					<Link className="btn-secondary" to="/log">
 						Log usage
 					</Link>
 				</div>
@@ -112,14 +111,16 @@ function Dashboard() {
 	// The same usage at the lowest and highest published figures
 	const span = data.byKind.reduce(
 		(acc, k) => {
-			if (!(k.kind in INTERACTION_TYPES)) return acc;
+			if (!(k.kind in INTERACTION_TYPES)) {
+				return acc;
+			}
 			const r = energyRangeWh(k.kind, k.count);
 			return { lowWh: acc.lowWh + r.lowWh, highWh: acc.highWh + r.highWh };
 		},
-		{ lowWh: 0, highWh: 0 },
+		{ lowWh: 0, highWh: 0 }
 	);
 	const kinds = [...data.byKind].sort((a, b) => b.energyWh - a.energyWh);
-	const top = kinds[0];
+	const [top] = kinds;
 	const topShare = Math.round((top.energyWh / data.totals.energyWh) * 100);
 
 	return (
@@ -133,7 +134,7 @@ function Dashboard() {
 						Your carbon footprint
 					</h1>
 				</div>
-				<Link to="/log" className="btn-primary mr-2 mb-2">
+				<Link className="btn-primary mr-2 mb-2" to="/log">
 					Log usage
 				</Link>
 			</header>
@@ -142,17 +143,17 @@ function Dashboard() {
 				items={[
 					{
 						label: "Carbon footprint · kg CO₂e",
-						value: <CountUp value={total.co2g} format={formatKg} />,
+						value: <CountUp format={formatKg} value={total.co2g} />,
 						hint: `Published range ${formatKg(co2(span.lowWh))} to ${formatKg(co2(span.highWh))} · ≈ ${rounded(total.co2g * EQUIVALENTS.carKmPerGCo2)} km by petrol car · ${GRIDS[settings.grid as GridKey]?.label ?? GRIDS[DEFAULT_GRID].label}`,
 					},
 					{
 						label: "Energy",
-						value: <CountUp value={total.energyWh} format={formatEnergy} />,
+						value: <CountUp format={formatEnergy} value={total.energyWh} />,
 						hint: `≈ ${rounded(total.energyWh * EQUIVALENTS.phoneChargesPerWh)} phone charges`,
 					},
 					{
 						label: "Water",
-						value: <CountUp value={total.waterMl} format={formatWater} />,
+						value: <CountUp format={formatWater} value={total.waterMl} />,
 						hint: `${formatWater(total.waterOnsiteMl)} for cooling on site, the rest for generating the electricity`,
 					},
 				]}
@@ -166,9 +167,9 @@ function Dashboard() {
 							: `${change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(change * 100))}% vs last month`}
 					</PanelHeading>
 					<div className="numeral text-6xl">
-						<CountUp value={co2(thisMonth)} format={formatKg} />
+						<CountUp format={formatKg} value={co2(thisMonth)} />
 					</div>
-					<p className="mt-3 text-xs text-ink-soft">
+					<p className="text-ink-soft mt-3 text-xs">
 						CO₂e, from {formatEnergy(thisMonth)} of electricity
 					</p>
 					{budget ? (
@@ -197,7 +198,7 @@ function Dashboard() {
 						</div>
 					) : (
 						<p className="mt-6 text-xs">
-							<Link to="/settings" className="link">
+							<Link className="link" to="/settings">
 								Set a monthly budget
 							</Link>{" "}
 							to track yourself against it.
@@ -212,9 +213,9 @@ function Dashboard() {
 						of your footprint comes from{" "}
 						<strong>{kindLabel(top.kind).toLowerCase()}</strong>.
 					</p>
-					<p className="mt-2 text-xs text-ink-soft">
+					<p className="text-ink-soft mt-2 text-xs">
 						{leverTip(top.kind)}{" "}
-						<Link to="/reduce" className="link text-ink">
+						<Link className="link text-ink" to="/reduce">
 							More ways to cut it
 						</Link>
 					</p>
@@ -224,13 +225,13 @@ function Dashboard() {
 			<section className="panel p-6">
 				<PanelHeading title="Carbon per month">kg CO₂e, estimated</PanelHeading>
 				<ColumnChart
-					title="Estimated carbon footprint per month"
-					formatTick={(g) => `${Number((g / 1000).toPrecision(2))} kg`}
 					data={fillMonths(data.byMonth, data.month).map((m) => ({
 						label: monthLabel(m.month),
 						value: co2(m.energyWh),
 						display: `${formatKgCo2(co2(m.energyWh))} · ${formatEnergy(m.energyWh)} · ${m.count.toLocaleString()} interactions`,
 					}))}
+					formatTick={(g) => `${Number((g / 1000).toPrecision(2))} kg`}
+					title="Estimated carbon footprint per month"
 				/>
 			</section>
 
@@ -238,23 +239,23 @@ function Dashboard() {
 				<section className="panel p-6">
 					<PanelHeading title="By interaction type" />
 					<BarList
-						title="Carbon footprint by interaction type"
 						data={kinds.map((k) => ({
 							label: kindLabel(k.kind),
 							value: co2(k.energyWh),
 							display: formatKgCo2(co2(k.energyWh)),
 						}))}
+						title="Carbon footprint by interaction type"
 					/>
 				</section>
 				<section className="panel p-6">
 					<PanelHeading title="By tool" />
 					<BarList
-						title="Carbon footprint by tool"
 						data={data.byTool.map((t) => ({
 							label: t.tool,
 							value: co2(t.energyWh),
 							display: formatKgCo2(co2(t.energyWh)),
 						}))}
+						title="Carbon footprint by tool"
 					/>
 				</section>
 			</div>
@@ -262,7 +263,7 @@ function Dashboard() {
 			{data.recent.length > 0 && (
 				<section className="panel p-6">
 					<PanelHeading title="Recent manual entries">
-						<Link to="/history" search={{ page: 1 }} className="link">
+						<Link className="link" search={{ page: 1 }} to="/history">
 							All entries →
 						</Link>
 					</PanelHeading>
@@ -270,27 +271,27 @@ function Dashboard() {
 						<table className="w-full border-collapse text-left text-xs">
 							<tbody>
 								{data.recent.slice(0, 5).map((e) => (
-									<tr key={e.id} className="border-t">
+									<tr className="border-t" key={e.id}>
 										<td className="py-2.5 pr-4 whitespace-nowrap tabular-nums">
 											{e.date}
 										</td>
 										<td className="py-2.5 pr-4 font-bold">{e.tool}</td>
-										<td className="py-2.5 pr-4 text-ink-soft">
+										<td className="text-ink-soft py-2.5 pr-4">
 											{e.count} × {kindLabel(e.kind).toLowerCase()}
-											{e.note && <span> · {e.note}</span>}
+											{Boolean(e.note) && <span> · {e.note}</span>}
 										</td>
 										<td className="py-2.5 pr-2 text-right whitespace-nowrap tabular-nums">
 											{formatEnergy(e.energyWh)}
 										</td>
 										<td className="w-8 py-2.5 text-right">
 											<button
-												type="button"
 												aria-label="Delete entry"
-												className="cursor-pointer p-1 hover:text-destructive"
+												className="hover:text-destructive cursor-pointer p-1"
 												onClick={async () => {
 													await deleteEntry({ data: { id: e.id } });
 													await router.invalidate();
 												}}
+												type="button"
 											>
 												<Trash2 className="size-4" />
 											</button>

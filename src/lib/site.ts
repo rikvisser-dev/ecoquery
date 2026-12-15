@@ -12,15 +12,15 @@ export const SITE_NAME = "EcoQuery";
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 
 export interface PageMeta {
-	path: string;
-	/** Browser tab title. */
-	title: string;
 	/** Search snippet and link preview text. */
 	description: string;
-	/** What a share button posts alongside the link. */
-	shareText: string;
 	/** Basename of the generated image in public/og/. */
 	og: string;
+	path: string;
+	/** What a share button posts alongside the link. */
+	shareText: string;
+	/** Browser tab title. */
+	title: string;
 }
 
 export const PAGES = {

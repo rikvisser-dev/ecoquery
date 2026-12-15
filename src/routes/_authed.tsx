@@ -49,15 +49,17 @@ function AuthedLayout() {
 			>
 				{tabs.map((t) => (
 					<Link
+						activeProps={{ className: "is-active" }}
+						className="tab"
 						key={t.to}
 						to={t.to}
-						className="tab"
-						activeProps={{ className: "is-active" }}
 					>
 						{({ isActive }) => (
 							<>
 								{t.label}
-								{isActive && <span className="tab-indicator" aria-hidden />}
+								{Boolean(isActive) && (
+									<span aria-hidden className="tab-indicator" />
+								)}
 							</>
 						)}
 					</Link>

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { parseConversations } from "./chat-export";
 
+const UNRECOGNISED = /Unrecognised/u;
+const NO_CONVERSATIONS = /no conversations/u;
+
 const at = (iso: string) => Date.parse(iso) / 1000;
 
 describe("ChatGPT exports", () => {
@@ -61,7 +64,7 @@ describe("ChatGPT exports", () => {
 				{ date: "2024-10-27", kind: "text-standard", count: 1 },
 				{ date: "2024-10-28", kind: "text-standard", count: 1 },
 				{ date: "2024-10-28", kind: "image", count: 1 },
-			]),
+			])
 		);
 		expect(out.days).toHaveLength(3);
 	});
@@ -89,7 +92,7 @@ describe("Claude exports", () => {
 
 describe("unknown files", () => {
 	it("explains what went wrong", () => {
-		expect(() => parseConversations([{ foo: 1 }])).toThrow(/Unrecognised/);
-		expect(() => parseConversations([])).toThrow(/no conversations/);
+		expect(() => parseConversations([{ foo: 1 }])).toThrow(UNRECOGNISED);
+		expect(() => parseConversations([])).toThrow(NO_CONVERSATIONS);
 	});
 });

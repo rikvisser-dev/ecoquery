@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-
-import { absoluteUrl, PAGES, type PageKey } from "#/lib/site";
+import type { PageKey } from "#/lib/site";
+import { absoluteUrl, PAGES } from "#/lib/site";
 
 /**
  * Share links for a public page. Plain links, no third-party scripts: nothing
@@ -25,7 +25,9 @@ export function ShareBar({
 	}, []);
 
 	useEffect(() => {
-		if (!copied) return;
+		if (!copied) {
+			return;
+		}
 		const timer = setTimeout(() => setCopied(false), 2000);
 		return () => clearTimeout(timer);
 	}, [copied]);
@@ -67,21 +69,21 @@ export function ShareBar({
 	return (
 		<div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
 			<span className="caption mr-2">Share</span>
-			{canShare && (
-				<button type="button" className={item} onClick={nativeShare}>
+			{Boolean(canShare) && (
+				<button className={item} onClick={nativeShare} type="button">
 					Share…
 				</button>
 			)}
-			<button type="button" className={item} onClick={copy}>
+			<button className={item} onClick={copy} type="button">
 				<span aria-live="polite">{copied ? "Copied ✓" : "Copy link"}</span>
 			</button>
 			{links.map(([name, href]) => (
 				<a
-					key={name}
-					href={href}
 					className={item}
-					target={name === "Email" ? undefined : "_blank"}
+					href={href}
+					key={name}
 					rel="noopener noreferrer"
+					target={name === "Email" ? undefined : "_blank"}
 				>
 					{name}
 				</a>
