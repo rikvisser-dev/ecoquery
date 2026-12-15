@@ -5,6 +5,7 @@ import { authClient } from "#/lib/auth-client";
 /** Signed-in pages. Matched on the address so it flips in step with the other links. */
 const FOOTPRINT_PATHS = [
 	"/dashboard",
+	"/insights",
 	"/log",
 	"/import",
 	"/history",

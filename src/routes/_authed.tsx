@@ -34,6 +34,7 @@ export function useGridIntensity() {
 
 const tabs = [
 	{ to: "/dashboard", label: "Overview" },
+	{ to: "/insights", label: "Insights" },
 	{ to: "/log", label: "Log usage" },
 	{ to: "/import", label: "Import chats" },
 	{ to: "/history", label: "History" },

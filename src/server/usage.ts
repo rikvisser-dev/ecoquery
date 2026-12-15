@@ -11,6 +11,7 @@ import {
 	INTERACTION_TYPES,
 	totalWhPerUnit,
 } from "#/lib/impact";
+import { normaliseModelId } from "#/lib/models";
 import { requireUser } from "./auth";
 import { limitWrites } from "./rate-limit";
 
@@ -18,10 +19,16 @@ const kindSchema = z.enum(
 	Object.keys(INTERACTION_TYPES) as [keyof typeof INTERACTION_TYPES]
 );
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
+const modelSchema = z
+	.string()
+	.trim()
+	.max(60)
+	.transform((m) => normaliseModelId(m) || null)
+	.nullish();
 
 /**
  * D1 allows at most 100 bound parameters per statement. A usage_entry row
- * binds up to 11 values, so 8 rows per insert stays safely under the limit.
+ * binds up to 12 values, so 8 rows per insert stays under the limit.
  */
 const ROWS_PER_INSERT = 8;
 
@@ -55,56 +62,78 @@ export const getDashboard = createServerFn({ method: "GET" })
 		const month = sql<string>`substr(${usageEntry.date}, 1, 7)`;
 
 		// One round trip to D1 for the whole dashboard.
-		const [totals, byMonth, byKind, byTool, recent, imports] = await db.batch([
-			db
-				.select({
-					energyWh: sql<number>`coalesce(sum(${energyWh}), 0)`,
-					count: sql<number>`coalesce(sum(${usageEntry.count}), 0)`,
-				})
-				.from(usageEntry)
-				.where(mine),
-			db
-				.select({
-					month,
-					energyWh: sql<number>`sum(${energyWh})`,
-					count: sql<number>`sum(${usageEntry.count})`,
-				})
-				.from(usageEntry)
-				.where(mine)
-				.groupBy(month)
-				.orderBy(month),
-			db
-				.select({
-					kind: usageEntry.kind,
-					energyWh: sql<number>`sum(${energyWh})`,
-					count: sql<number>`sum(${usageEntry.count})`,
-				})
-				.from(usageEntry)
-				.where(mine)
-				.groupBy(usageEntry.kind),
-			db
-				.select({
-					tool: usageEntry.tool,
-					energyWh: sql<number>`sum(${energyWh})`,
-				})
-				.from(usageEntry)
-				.where(mine)
-				.groupBy(usageEntry.tool)
-				.orderBy(desc(sql`sum(${energyWh})`)),
-			db
-				.select(entryColumns)
-				.from(usageEntry)
-				.where(and(mine, eq(usageEntry.source, "manual")))
-				.orderBy(desc(usageEntry.date), desc(usageEntry.id))
-				.limit(20),
-			db
-				.select()
-				.from(chatImport)
-				.where(eq(chatImport.userId, userId))
-				.orderBy(desc(chatImport.createdAt)),
-		]);
+		const [totals, byMonth, byKind, byTool, byModel, recent, imports] =
+			await db.batch([
+				db
+					.select({
+						energyWh: sql<number>`coalesce(sum(${energyWh}), 0)`,
+						count: sql<number>`coalesce(sum(${usageEntry.count}), 0)`,
+					})
+					.from(usageEntry)
+					.where(mine),
+				db
+					.select({
+						month,
+						energyWh: sql<number>`sum(${energyWh})`,
+						count: sql<number>`sum(${usageEntry.count})`,
+					})
+					.from(usageEntry)
+					.where(mine)
+					.groupBy(month)
+					.orderBy(month),
+				db
+					.select({
+						kind: usageEntry.kind,
+						energyWh: sql<number>`sum(${energyWh})`,
+						count: sql<number>`sum(${usageEntry.count})`,
+					})
+					.from(usageEntry)
+					.where(mine)
+					.groupBy(usageEntry.kind),
+				db
+					.select({
+						tool: usageEntry.tool,
+						energyWh: sql<number>`sum(${energyWh})`,
+					})
+					.from(usageEntry)
+					.where(mine)
+					.groupBy(usageEntry.tool)
+					.orderBy(desc(sql`sum(${energyWh})`)),
+				// Null model: usage logged without saying which model
+				db
+					.select({
+						model: usageEntry.model,
+						tool: sql<string>`min(${usageEntry.tool})`,
+						kind: usageEntry.kind,
+						energyWh: sql<number>`sum(${energyWh})`,
+						count: sql<number>`sum(${usageEntry.count})`,
+					})
+					.from(usageEntry)
+					.where(mine)
+					.groupBy(usageEntry.model, usageEntry.kind)
+					.orderBy(desc(sql`sum(${energyWh})`)),
+				db
+					.select(entryColumns)
+					.from(usageEntry)
+					.where(and(mine, eq(usageEntry.source, "manual")))
+					.orderBy(desc(usageEntry.date), desc(usageEntry.id))
+					.limit(20),
+				db
+					.select()
+					.from(chatImport)
+					.where(eq(chatImport.userId, userId))
+					.orderBy(desc(chatImport.createdAt)),
+			]);
 
-		return { totals: totals[0], byMonth, byKind, byTool, recent, imports };
+		return {
+			totals: totals[0],
+			byMonth,
+			byKind,
+			byTool,
+			byModel,
+			recent,
+			imports,
+		};
 	});
 
 export const getImports = createServerFn({ method: "GET" })
@@ -124,6 +153,7 @@ export const addManualEntry = createServerFn({ method: "POST" })
 			date: dateSchema,
 			tool: z.string().trim().min(1).max(60),
 			kind: kindSchema,
+			model: modelSchema,
 			count: z.number().int().min(1).max(100_000),
 			note: z.string().trim().max(200).optional(),
 		})
@@ -135,6 +165,7 @@ export const addManualEntry = createServerFn({ method: "POST" })
 			date: data.date,
 			tool: data.tool,
 			kind: data.kind,
+			model: data.model ?? null,
 			count: data.count,
 			energyWh: estimateEnergyWh(data.kind, data.count),
 			note: data.note || null,
@@ -161,6 +192,7 @@ const importSchema = z.object({
 			z.object({
 				date: dateSchema,
 				kind: kindSchema,
+				model: modelSchema,
 				count: z.number().int().min(1),
 			})
 		)
@@ -185,12 +217,18 @@ export const saveImport = createServerFn({ method: "POST" })
 		// Collapse days to months: keeps row counts (and D1 statements) small.
 		const monthly = new Map<
 			string,
-			{ date: string; kind: string; count: number }
+			{ date: string; kind: string; model: string | null; count: number }
 		>();
 		for (const d of data.days) {
 			const date = `${d.date.slice(0, 7)}-01`;
-			const key = `${date}|${d.kind}`;
-			const row = monthly.get(key) ?? { date, kind: d.kind, count: 0 };
+			const model = d.model ?? null;
+			const key = `${date}|${d.kind}|${model ?? ""}`;
+			const row = monthly.get(key) ?? {
+				date,
+				kind: d.kind,
+				model,
+				count: 0,
+			};
 			row.count += d.count;
 			monthly.set(key, row);
 		}
@@ -201,6 +239,7 @@ export const saveImport = createServerFn({ method: "POST" })
 			date: r.date,
 			tool,
 			kind: r.kind,
+			model: r.model,
 			count: r.count,
 			energyWh: estimateEnergyWh(r.kind, r.count),
 		}));
@@ -366,6 +405,7 @@ export const exportMyData = createServerFn({ method: "GET" })
 					source: usageEntry.source,
 					tool: usageEntry.tool,
 					kind: usageEntry.kind,
+					model: usageEntry.model,
 					count: usageEntry.count,
 					energyWh,
 					note: usageEntry.note,

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "fec3bad6-8799-48c7-9125-bd05b9e9ff6d",
+  "id": "8518830a-d5b3-48fd-bc90-34c02f4a3b96",
   "prevId": "036e6408-ccbe-4bd7-b584-f6fc6a5c922a",
   "tables": {
     "account": {
@@ -420,6 +420,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "model": {
+          "name": "model",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "count": {
           "name": "count",
           "type": "integer",
@@ -456,13 +463,6 @@
           "columns": [
             "user_id",
             "date"
-          ],
-          "isUnique": false
-        },
-        "usage_entry_import_idx": {
-          "name": "usage_entry_import_idx",
-          "columns": [
-            "import_id"
           ],
           "isUnique": false
         }
@@ -671,15 +671,7 @@
           "default": "(unixepoch() * 1000)"
         }
       },
-      "indexes": {
-        "verification_identifier_idx": {
-          "name": "verification_identifier_idx",
-          "columns": [
-            "identifier"
-          ],
-          "isUnique": false
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
