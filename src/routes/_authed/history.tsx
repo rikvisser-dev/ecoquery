@@ -1,4 +1,5 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Trash2 } from "lucide-react";
 import { useCallback } from "react";
 import { z } from "zod";
@@ -12,7 +13,7 @@ import {
 	impactFromEnergy,
 } from "#/lib/impact";
 import { modelLabel } from "#/lib/models";
-import { deleteEntry, getHistory } from "#/server/usage";
+import { deleteEntryMutation, historyQuery } from "#/lib/queries";
 import { useGridIntensity } from "../_authed";
 
 export const Route = createFileRoute("/_authed/history")({
@@ -21,22 +22,24 @@ export const Route = createFileRoute("/_authed/history")({
 		tool: z.string().optional().catch(undefined),
 	}),
 	loaderDeps: ({ search }) => search,
-	loader: ({ deps }) => getHistory({ data: deps }),
+	loader: async ({ context, deps }) => {
+		await context.queryClient.ensureQueryData(
+			historyQuery(context.user.id, deps)
+		);
+	},
 	head: () => ({ meta: [{ title: "History · EcoQuery" }] }),
 	component: History,
 });
 
 function DeleteEntryButton({ id, date }: { id: number; date: string }) {
-	const router = useRouter();
-	const remove = useCallback(async () => {
-		await deleteEntry({ data: { id } });
-		await router.invalidate();
-	}, [id, router]);
+	const { mutate, isPending } = useMutation(deleteEntryMutation);
+	const remove = useCallback(() => mutate(id), [id, mutate]);
 
 	return (
 		<button
 			aria-label={`Delete entry from ${date}`}
-			className="hover:text-destructive cursor-pointer"
+			className="hover:text-destructive cursor-pointer disabled:opacity-50"
+			disabled={isPending}
 			onClick={remove}
 			type="button"
 		>
@@ -46,8 +49,10 @@ function DeleteEntryButton({ id, date }: { id: number; date: string }) {
 }
 
 function History() {
-	const data = Route.useLoaderData();
-	const { page, tool } = Route.useSearch();
+	const search = Route.useSearch();
+	const { user } = Route.useRouteContext();
+	const { data } = useSuspenseQuery(historyQuery(user.id, search));
+	const { page, tool } = search;
 	const navigate = Route.useNavigate();
 	const gPerKwh = useGridIntensity();
 	const toolOptions = [

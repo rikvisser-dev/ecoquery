@@ -1,4 +1,5 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { useMutation } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
 import { DatePicker } from "#/components/date-picker";
@@ -10,7 +11,7 @@ import { todayIso } from "#/lib/calendar";
 import type { InteractionKind } from "#/lib/impact";
 import { comparison, estimateEnergyWh, INTERACTION_TYPES } from "#/lib/impact";
 import { modelInfo, modelsForTool } from "#/lib/models";
-import { addManualEntry } from "#/server/usage";
+import { addManualEntryMutation } from "#/lib/queries";
 import { useGridIntensity } from "../_authed";
 
 export const Route = createFileRoute("/_authed/log")({
@@ -31,8 +32,14 @@ const TOOLS = [
 const MAX_COUNT = 100_000;
 
 function LogUsage() {
-	const router = useRouter();
 	const gPerKwh = useGridIntensity();
+	// `reset` clears "Saved" or the last error once a field changes
+	const {
+		mutate: save,
+		status,
+		error,
+		reset,
+	} = useMutation(addManualEntryMutation);
 	const [date, setDate] = useState(todayIso);
 	const [tool, setTool] = useState("ChatGPT");
 	const [model, setModel] = useState("");
@@ -48,66 +55,69 @@ function LogUsage() {
 		})),
 	];
 
-	const onDate = useCallback((next: string) => {
-		setDate(next);
-		setStatus("idle");
-	}, []);
+	const onDate = useCallback(
+		(next: string) => {
+			setDate(next);
+			reset();
+		},
+		[reset]
+	);
 
-	const onTool = useCallback((next: string) => {
-		setTool(next);
-		setModel("");
-		setStatus("idle");
-	}, []);
+	const onTool = useCallback(
+		(next: string) => {
+			setTool(next);
+			setModel("");
+			reset();
+		},
+		[reset]
+	);
 
 	// A model decides the kind; the kind picker stays free to override it
-	const onModel = useCallback((next: string) => {
-		const picked = modelInfo(next);
-		setModel(next);
-		if (picked) {
-			setKind(picked.kind);
-		}
-		setStatus("idle");
-	}, []);
+	const onModel = useCallback(
+		(next: string) => {
+			const picked = modelInfo(next);
+			setModel(next);
+			if (picked) {
+				setKind(picked.kind);
+			}
+			reset();
+		},
+		[reset]
+	);
 	const [countText, setCountText] = useState("10");
 	const count = Number(countText) || 0;
-	const onCount = useCallback((next: string) => {
-		setCountText(next);
-		setStatus("idle");
-	}, []);
-	const [status, setStatus] = useState<"idle" | "saving" | "saved" | string>(
-		"idle"
+	const onCount = useCallback(
+		(next: string) => {
+			setCountText(next);
+			reset();
+		},
+		[reset]
 	);
 	const type = INTERACTION_TYPES[kind];
 	const energyWh = estimateEnergyWh(kind, count);
 
-	const onKind = useCallback((next: InteractionKind) => {
-		setKind(next);
-		setStatus("idle");
-	}, []);
+	const onKind = useCallback(
+		(next: InteractionKind) => {
+			setKind(next);
+			reset();
+		},
+		[reset]
+	);
 
 	const onSubmit = useCallback(
-		async (e: React.FormEvent<HTMLFormElement>) => {
+		(e: React.FormEvent<HTMLFormElement>) => {
 			e.preventDefault();
 			const form = new FormData(e.currentTarget);
-			setStatus("saving");
-			try {
-				await addManualEntry({
-					data: {
-						date,
-						tool,
-						model: model || null,
-						kind,
-						count,
-						note: String(form.get("note") ?? ""),
-					},
-				});
-				setStatus("saved");
-				await router.invalidate();
-			} catch (err) {
-				setStatus(err instanceof Error ? err.message : "Could not save");
-			}
+			save({
+				date,
+				tool,
+				model: model || null,
+				kind,
+				count,
+				note: String(form.get("note") ?? ""),
+			});
 		},
-		[date, tool, model, kind, count, router]
+		[date, tool, model, kind, count, save]
 	);
 
 	return (
@@ -176,17 +186,17 @@ function LogUsage() {
 					<div className="flex items-center gap-4">
 						<button
 							className="btn-primary"
-							disabled={status === "saving"}
+							disabled={status === "pending"}
 							type="submit"
 						>
-							{status === "saving" ? "Saving…" : "Save entry"}
+							{status === "pending" ? "Saving…" : "Save entry"}
 						</button>
-						{status === "saved" && (
+						{status === "success" && (
 							<span className="text-ink text-xs font-bold">Saved ✓</span>
 						)}
-						{!["idle", "saving", "saved"].includes(status) && (
+						{status === "error" && (
 							<span className="text-destructive text-xs" role="alert">
-								{status}
+								{error.message || "Could not save"}
 							</span>
 						)}
 					</div>

@@ -1,17 +1,24 @@
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
 import { AgentTokens } from "#/components/agent-tokens";
 import { NumberField } from "#/components/number-field";
-import { authClient } from "#/lib/auth-client";
+import { authClient, useAfterSignOut } from "#/lib/auth-client";
 import type { GridKey } from "#/lib/impact";
 import { DEFAULT_GRID, formatEnergy, GRIDS } from "#/lib/impact";
-import { listApiTokens } from "#/server/api-tokens";
-import { deleteMyUsage, exportMyData, saveSettings } from "#/server/usage";
+import {
+	apiTokensQuery,
+	deleteMyUsageMutation,
+	saveSettingsMutation,
+} from "#/lib/queries";
+import { exportMyData } from "#/server/usage";
 import { useSettings } from "../_authed";
 
 export const Route = createFileRoute("/_authed/settings")({
-	loader: () => listApiTokens(),
+	loader: async ({ context }) => {
+		await context.queryClient.ensureQueryData(apiTokensQuery(context.user.id));
+	},
 	head: () => ({ meta: [{ title: "Settings · EcoQuery" }] }),
 	component: Settings,
 });
@@ -74,13 +81,11 @@ const csvCell = (v: unknown) => {
 function Settings() {
 	const { user } = Route.useRouteContext();
 	const settings = useSettings();
+	const { data: tokens } = useSuspenseQuery(apiTokensQuery(user.id));
 	const router = useRouter();
-	const tokens = Route.useLoaderData();
-	const refresh = useCallback(() => router.invalidate(), [router]);
-	const leave = useCallback(async () => {
-		await router.invalidate();
-		await router.navigate({ to: "/" });
-	}, [router]);
+	// The name lives in the session, which the router loads
+	const reloadSession = useCallback(() => router.invalidate(), [router]);
+	const leave = useAfterSignOut();
 
 	return (
 		<div>
@@ -94,7 +99,6 @@ function Settings() {
 				<EstimateForm
 					budget={settings.monthlyBudgetWh}
 					grid={settings.grid as GridKey}
-					onSaved={refresh}
 				/>
 			</Section>
 
@@ -102,11 +106,11 @@ function Settings() {
 				description="Let AI agents log their own usage. Make a token, paste the prompt you get into your agent, and it sets itself up: Claude Code logs every reply through a hook, and other agents log through the EcoQuery MCP server or the HTTP API. A token only logs usage and reads totals. It can't see or change your account."
 				title="Agents"
 			>
-				<AgentTokens onChanged={refresh} tokens={tokens} />
+				<AgentTokens tokens={tokens} />
 			</Section>
 
 			<Section description="The name shown in the header." title="Profile">
-				<ProfileForm name={user.name} onSaved={refresh} />
+				<ProfileForm name={user.name} onSaved={reloadSession} />
 			</Section>
 
 			<Section
@@ -120,7 +124,7 @@ function Settings() {
 				description="Download everything stored about your usage, or clear it and start again."
 				title="Your data"
 			>
-				<DataActions onCleared={refresh} />
+				<DataActions />
 			</Section>
 
 			<Section
@@ -136,39 +140,39 @@ function Settings() {
 function EstimateForm({
 	grid: savedGrid,
 	budget,
-	onSaved,
 }: {
 	grid: GridKey;
 	budget: number | null;
-	onSaved: () => void;
 }) {
 	const [grid, setGrid] = useState<GridKey>(
 		savedGrid in GRIDS ? savedGrid : DEFAULT_GRID
 	);
 	const [budgetText, setBudgetText] = useState(budget ? String(budget) : "");
 	const [status, setStatus] = useState<Status>(null);
+	const { mutate: save, isPending } = useMutation(saveSettingsMutation);
 
 	const onGrid = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
 		setGrid(e.currentTarget.value as GridKey);
 	}, []);
 
 	const onSubmit = useCallback(
-		async (e: React.FormEvent) => {
+		(e: React.FormEvent) => {
 			e.preventDefault();
 			const value = budgetText.trim() === "" ? null : Number(budgetText);
 			if (value !== null && !(value > 0)) {
 				setStatus({ ok: false, text: "Budget must be a positive number." });
 				return;
 			}
-			try {
-				await saveSettings({ data: { grid, monthlyBudgetWh: value } });
-				setStatus({ ok: true, text: "Saved ✓" });
-				onSaved();
-			} catch {
-				setStatus({ ok: false, text: "Could not save. Try again." });
-			}
+			save(
+				{ grid, monthlyBudgetWh: value },
+				{
+					onSuccess: () => setStatus({ ok: true, text: "Saved ✓" }),
+					onError: () =>
+						setStatus({ ok: false, text: "Could not save. Try again." }),
+				}
+			);
 		},
-		[budgetText, grid, onSaved]
+		[budgetText, grid, save]
 	);
 
 	return (
@@ -224,7 +228,7 @@ function EstimateForm({
 			/>
 
 			<div className="flex items-center gap-5">
-				<button className="btn-primary" type="submit">
+				<button className="btn-primary" disabled={isPending} type="submit">
 					Save estimates
 				</button>
 				<StatusLine status={status} />
@@ -323,9 +327,12 @@ function PasswordForm() {
 	);
 }
 
-function DataActions({ onCleared }: { onCleared: () => void }) {
+function DataActions() {
 	const [confirming, setConfirming] = useState(false);
 	const [status, setStatus] = useState<Status>(null);
+	const { mutate: deleteUsage, isPending: deleting } = useMutation(
+		deleteMyUsageMutation
+	);
 
 	const exportAs = useCallback(async (format: "json" | "csv") => {
 		try {
@@ -374,19 +381,14 @@ function DataActions({ onCleared }: { onCleared: () => void }) {
 	const exportJson = useCallback(() => exportAs("json"), [exportAs]);
 	const exportCsv = useCallback(() => exportAs("csv"), [exportAs]);
 
-	const clearAll = useCallback(async () => {
-		try {
-			await deleteMyUsage();
-			setStatus({ ok: true, text: "All usage data deleted." });
-			onCleared();
-		} catch {
-			setStatus({
-				ok: false,
-				text: "Could not delete. Try again.",
-			});
-		}
-		setConfirming(false);
-	}, [onCleared]);
+	const clearAll = useCallback(() => {
+		deleteUsage(undefined, {
+			onSuccess: () => setStatus({ ok: true, text: "All usage data deleted." }),
+			onError: () =>
+				setStatus({ ok: false, text: "Could not delete. Try again." }),
+			onSettled: () => setConfirming(false),
+		});
+	}, [deleteUsage]);
 	const cancelClear = useCallback(() => setConfirming(false), []);
 	const askClear = useCallback(() => {
 		setStatus(null);
@@ -411,6 +413,7 @@ function DataActions({ onCleared }: { onCleared: () => void }) {
 						</span>
 						<button
 							className="btn-secondary !border-stamp !text-stamp hover:!bg-stamp hover:!text-paper"
+							disabled={deleting}
 							onClick={clearAll}
 							type="button"
 						>

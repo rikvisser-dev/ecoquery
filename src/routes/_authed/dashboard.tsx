@@ -1,4 +1,5 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Trash2 } from "lucide-react";
 import { useCallback } from "react";
 
@@ -21,18 +22,12 @@ import {
 import { buildInsights } from "#/lib/insights";
 import { modelLabel } from "#/lib/models";
 import { fillMonths, monthLabel, previousMonth } from "#/lib/months";
-import { deleteEntry, getDashboard } from "#/server/usage";
+import { dashboardQuery, deleteEntryMutation } from "#/lib/queries";
 import { useGridIntensity, useSettings } from "../_authed";
 
 export const Route = createFileRoute("/_authed/dashboard")({
-	// The date is fixed here so server and browser agree on "this month".
-	loader: async () => {
-		const now = new Date();
-		return {
-			...(await getDashboard()),
-			month: now.toISOString().slice(0, 7),
-			day: now.getUTCDate(),
-		};
+	loader: async ({ context }) => {
+		await context.queryClient.ensureQueryData(dashboardQuery(context.user.id));
 	},
 	head: () => ({ meta: [{ title: "My footprint · EcoQuery" }] }),
 	component: Dashboard,
@@ -84,16 +79,14 @@ function PanelHeading({
 const kgTick = (g: number) => `${Number((g / 1000).toPrecision(2))} kg`;
 
 function DeleteEntryButton({ id }: { id: number }) {
-	const router = useRouter();
-	const remove = useCallback(async () => {
-		await deleteEntry({ data: { id } });
-		await router.invalidate();
-	}, [id, router]);
+	const { mutate, isPending } = useMutation(deleteEntryMutation);
+	const remove = useCallback(() => mutate(id), [id, mutate]);
 
 	return (
 		<button
 			aria-label="Delete entry"
-			className="hover:text-destructive cursor-pointer p-1"
+			className="hover:text-destructive cursor-pointer p-1 disabled:opacity-50"
+			disabled={isPending}
 			onClick={remove}
 			type="button"
 		>
@@ -103,8 +96,8 @@ function DeleteEntryButton({ id }: { id: number }) {
 }
 
 function Dashboard() {
-	const data = Route.useLoaderData();
 	const { user } = Route.useRouteContext();
+	const { data } = useSuspenseQuery(dashboardQuery(user.id));
 	const settings = useSettings();
 	const gPerKwh = useGridIntensity();
 

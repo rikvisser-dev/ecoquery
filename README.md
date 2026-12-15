@@ -65,10 +65,20 @@ The estimation model in `src/lib/impact.ts` cites dataset records by id through 
 
 Models (`src/lib/models.ts`) do not get their own coefficients: each is sorted into one of those kinds, by catalogue or by name, and links to a dataset record where a per-model figure is published. The Insights tab (`src/lib/insights.ts`) works out tips and savings from a user's own usage with the same coefficients.
 
+## Data on signed-in pages
+
+Signed-in pages read and write through TanStack Query. Query keys, query and mutation options and the query client are in `src/lib/queries.ts`.
+
+- Route loaders fill the cache with `ensureQueryData` and return nothing, and components read it with `useSuspenseQuery`. A server render sends its queries along with the page (`setupRouterSsrQueryIntegration` in `src/router.tsx`), so the browser doesn't fetch them again.
+- Data counts as fresh for 30 seconds. After that a page shows the cached data at once and refetches in the background, as it also does when the browser tab regains focus.
+- Each write is a mutation that lists the queries it changes in `meta.invalidates`. The ones on screen refetch before the mutation counts as done, so a button stays pending until the page shows the result. The rest are dropped, so no tab shows data from before the write. Failed writes go to PostHog, which drops the browser's copies of errors the server already handled (`src/lib/server-error.ts`), so only failures the browser alone saw, such as a lost connection, add a report.
+- Keys include the user's id, and signing out clears the cache, so one account's data never shows for the next person on the same browser.
+- The session stays in the router context (`beforeLoad` in `src/routes/__root.tsx`). `router.invalidate()` reloads it after signing in or out and after a name change.
+
 ## Checks
 
 ```bash
-npm test          # unit tests for the estimation maths, month helpers, export parsing, MCP and the CLI
+npm test          # unit tests for the estimation maths, month helpers, export parsing, MCP, the CLI and which writes refresh which queries
 npm run typecheck
 npm run check     # Biome lint + format
 npm run build
@@ -82,6 +92,7 @@ npm run build
 | Auth                   | `src/lib/auth.ts`, `src/routes/api/auth/$.ts`, `src/routes/{login,signup,forgot-password,reset-password}.tsx`                                                                                                                                                  |
 | Protected area         | `src/routes/_authed.tsx` (redirects to `/login`), `src/routes/_authed/{dashboard,insights,log,import,history,settings}.tsx`                                                                                                                                    |
 | Server functions       | `src/server/auth.ts` (`getSession`, `requireUser` middleware), `src/server/usage.ts`, `src/server/api-tokens.ts`                                                                                                                                               |
+| Data fetching          | `src/lib/queries.ts`: query keys, query and mutation options and the query client, wired to the router in `src/router.tsx`                                                                                                                                     |
 | Estimation model       | `src/lib/impact.ts`: every coefficient and source lives here                                                                                                                                                                                                   |
 | Chat export parsing    | `src/lib/chat-export.ts`: runs in the browser, only daily counts per model reach the server                                                                                                                                                                    |
 | Design system          | `src/styles.css`: carbon-copy palette (indigo ink on cream, canary and pink), Fraunces for the hero (it gets heavier as the receipt grows), Bricolage Grotesque for text, Martian Mono for data. `src/components/receipt.tsx`, `src/components/pixel-icon.tsx` |

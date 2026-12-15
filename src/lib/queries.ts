@@ -1,0 +1,184 @@
+import type { QueryKey } from "@tanstack/react-query";
+import {
+	MutationCache,
+	mutationOptions,
+	QueryClient,
+	queryOptions,
+} from "@tanstack/react-query";
+
+import { captureError } from "#/lib/analytics";
+import {
+	createApiToken,
+	listApiTokens,
+	revokeApiToken,
+} from "#/server/api-tokens";
+import {
+	addManualEntry,
+	deleteEntry,
+	deleteImport,
+	deleteMyUsage,
+	getDashboard,
+	getHistory,
+	getImports,
+	getSettings,
+	saveImport,
+	saveSettings,
+} from "#/server/usage";
+
+/*
+ * Every read of signed-in data goes through TanStack Query, and every write is
+ * a mutation that names the queries it changes. Route loaders fill the cache
+ * with `ensureQueryData`, so pages render without waiting, and components read
+ * it with `useSuspenseQuery`.
+ */
+
+declare module "@tanstack/react-query" {
+	interface Register {
+		mutationMeta: {
+			/** Keys of the queries whose data the write changes. */
+			invalidates?: readonly QueryKey[];
+		};
+	}
+}
+
+/**
+ * How long fetched data counts as fresh. Within it, switching tabs reuses the
+ * cache, and a page rendered on the server isn't fetched again in the browser.
+ * After it, pages still show the cache at once and refresh in the background,
+ * as they also do when the browser tab regains focus (agents may have logged
+ * usage meanwhile).
+ */
+const FRESH_FOR_MS = 30_000;
+
+/**
+ * The cache behind one router: one per request on the server, so visitors
+ * never share data, and one for the life of the page in the browser.
+ */
+export const createQueryClient = (): QueryClient =>
+	new QueryClient({
+		defaultOptions: { queries: { staleTime: FRESH_FOR_MS } },
+		mutationCache: new MutationCache({
+			// Queries a write changed refetch if a page shows them, and the
+			// mutation stays pending until they have. Pages not on screen drop
+			// their copy instead, so none can show data from before the write.
+			onSuccess: (_data, _variables, _onMutateResult, mutation, { client }) =>
+				Promise.all(
+					(mutation.meta?.invalidates ?? []).map((queryKey) => {
+						client.removeQueries({ queryKey, type: "inactive" });
+						return client.invalidateQueries({ queryKey });
+					})
+				),
+			// Failed writes used to surface as unhandled rejections, which PostHog
+			// records. Mutations catch them, so they're passed on here. PostHog
+			// drops the browser's copies of errors the server already handled
+			// (src/lib/server-error.ts), so this adds only failures the browser
+			// alone saw, such as a lost connection.
+			onError: (error) => captureError(error),
+		}),
+	});
+
+/*
+ * Keys start with what the data is, so a write can invalidate all of one kind,
+ * then whose it is, so one account's cached data is never shown to the next
+ * person who signs in on the same tab.
+ */
+const USAGE = ["usage"] as const;
+const SETTINGS = ["settings"] as const;
+const API_TOKENS = ["api-tokens"] as const;
+
+/** Totals and breakdowns behind the Overview and Insights tabs. */
+export const dashboardQuery = (userId: string) =>
+	queryOptions({
+		queryKey: [...USAGE, userId, "dashboard"],
+		queryFn: async () => {
+			// Fixed together with the data, so a page rendered on the server and
+			// the browser that takes it over agree on "this month".
+			const now = new Date();
+			return {
+				...(await getDashboard()),
+				month: now.toISOString().slice(0, 7),
+				day: now.getUTCDate(),
+			};
+		},
+	});
+
+/** One page of entries logged by hand or by agents, optionally for one tool. */
+export const historyQuery = (
+	userId: string,
+	search: { page: number; tool?: string }
+) =>
+	queryOptions({
+		queryKey: [...USAGE, userId, "history", search],
+		queryFn: () => getHistory({ data: search }),
+	});
+
+/** Chat exports the user has imported. */
+export const importsQuery = (userId: string) =>
+	queryOptions({
+		queryKey: [...USAGE, userId, "imports"],
+		queryFn: () => getImports(),
+	});
+
+/** The grid and monthly budget chosen in Settings. */
+export const settingsQuery = (userId: string) =>
+	queryOptions({
+		queryKey: [...SETTINGS, userId],
+		queryFn: () => getSettings(),
+	});
+
+/** Tokens agents log usage with. */
+export const apiTokensQuery = (userId: string) =>
+	queryOptions({
+		queryKey: [...API_TOKENS, userId],
+		queryFn: () => listApiTokens(),
+	});
+
+/** The `data` a server function takes. */
+type DataOf<TServerFn> = TServerFn extends (options: {
+	data: infer TData;
+}) => unknown
+	? TData
+	: never;
+
+export const addManualEntryMutation = mutationOptions({
+	mutationFn: (entry: DataOf<typeof addManualEntry>) =>
+		addManualEntry({ data: entry }),
+	meta: { invalidates: [USAGE] },
+});
+
+export const deleteEntryMutation = mutationOptions({
+	mutationFn: (id: number) => deleteEntry({ data: { id } }),
+	meta: { invalidates: [USAGE] },
+});
+
+export const saveImportMutation = mutationOptions({
+	mutationFn: (chats: DataOf<typeof saveImport>) => saveImport({ data: chats }),
+	meta: { invalidates: [USAGE] },
+});
+
+export const deleteImportMutation = mutationOptions({
+	mutationFn: (id: string) => deleteImport({ data: { id } }),
+	meta: { invalidates: [USAGE] },
+});
+
+export const deleteMyUsageMutation = mutationOptions({
+	mutationFn: () => deleteMyUsage(),
+	meta: { invalidates: [USAGE] },
+});
+
+/** Only carbon depends on the grid, and pages work that out from settings. */
+export const saveSettingsMutation = mutationOptions({
+	mutationFn: (settings: DataOf<typeof saveSettings>) =>
+		saveSettings({ data: settings }),
+	meta: { invalidates: [SETTINGS] },
+});
+
+export const createApiTokenMutation = mutationOptions({
+	mutationFn: (name: string) => createApiToken({ data: { name } }),
+	meta: { invalidates: [API_TOKENS] },
+});
+
+export const revokeApiTokenMutation = mutationOptions({
+	mutationFn: (id: string) => revokeApiToken({ data: { id } }),
+	meta: { invalidates: [API_TOKENS] },
+});

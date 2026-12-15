@@ -1,3 +1,4 @@
+import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect } from "react";
@@ -5,6 +6,7 @@ import { captureError } from "#/lib/analytics";
 
 export function ErrorPage({ error }: ErrorComponentProps) {
 	const router = useRouter();
+	const queryErrorResetBoundary = useQueryErrorResetBoundary();
 	const unauthorized =
 		error instanceof Error && error.message === "Unauthorized";
 
@@ -15,6 +17,12 @@ export function ErrorPage({ error }: ErrorComponentProps) {
 			captureError(error);
 		}
 	}, [error, unauthorized]);
+
+	// Lets a query that failed fetch again on retry, rather than throw its
+	// old error straight back.
+	useEffect(() => {
+		queryErrorResetBoundary.reset();
+	}, [queryErrorResetBoundary]);
 
 	return (
 		<div className="page-wrap py-28 text-center">
