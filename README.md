@@ -57,7 +57,7 @@ Try it locally with `ECOQUERY_URL=http://localhost:3000 node cli/ecoquery.mjs lo
 
 ## The dataset
 
-`src/data/ai-impact.json` holds 159 published figures on AI's energy, carbon and water use, each with its source, the sentence it came from, what the source counted, and who published it (company self-reports are marked). It is served at `/data`, `/data.json` and `/data.csv`.
+`src/data/ai-impact.json` holds 228 published figures on AI's energy, carbon and water use, each with its source, the sentence it came from, what the source counted, and who published it (company self-reports are marked). It is served at `/data`, `/data.json` and `/data.csv`.
 
 The estimation model in `src/lib/impact.ts` cites dataset records by id through `basis` fields, and tests fail if a cited record is missing or a grid or water factor drifts from its source. To add or correct a figure, edit the JSON and run `npm test`.
 
