@@ -5,7 +5,7 @@ on:
   # Required checks must also run in the merge queue, or it waits for them forever.
   merge_group:
   push:
-    branches: [ main ]
+    branches: [main]
 
 permissions: {}
 
