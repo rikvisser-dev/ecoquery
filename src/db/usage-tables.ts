@@ -45,8 +45,10 @@ export const defineUsageTables = (userId?: () => AnySQLiteColumn) => {
 	);
 
 	/**
-	 * A day's worth of AI usage for one user. Either entered by hand (source =
-	 * 'manual') or derived from a chat export (source = 'import').
+	 * A day's worth of AI usage for one user. Entered by hand (source =
+	 * 'manual'), derived from a chat export (source = 'import'), or sent by an
+	 * agent with an API token (source = 'agent'). Agent rows are tallies: one
+	 * per day, tool, kind and model, added to on every call.
 	 */
 	const usageEntry = sqliteTable(
 		"usage_entry",
@@ -55,7 +57,7 @@ export const defineUsageTables = (userId?: () => AnySQLiteColumn) => {
 			userId: userIdColumn(),
 			/** ISO date, YYYY-MM-DD. Imports are stored per month, on the 1st. */
 			date: text("date").notNull(),
-			source: text("source", { enum: ["manual", "import"] }).notNull(),
+			source: text("source", { enum: ["manual", "import", "agent"] }).notNull(),
 			importId: text("import_id").references(() => chatImport.id, {
 				onDelete: "cascade",
 			}),

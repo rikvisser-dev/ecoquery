@@ -41,6 +41,8 @@ describe("model ids and labels", () => {
 		expect(modelLabel("gpt-4-5")).toBe("GPT-4.5");
 		expect(modelLabel("gpt-4-1-mini")).toBe("GPT-4.1 Mini");
 		expect(modelLabel("claude-3-opus")).toBe("Claude 3 Opus");
+		expect(modelLabel("claude-opus-4-5")).toBe("Claude Opus 4.5");
+		expect(modelLabel("claude-3-5-sonnet")).toBe("Claude 3.5 Sonnet");
 	});
 });
 

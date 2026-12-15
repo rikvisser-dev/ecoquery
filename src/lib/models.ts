@@ -247,13 +247,29 @@ export const kindForModel = (raw: string): InteractionKind => {
 };
 
 const DIGITS = /^\d+$/u;
+const VERSION = /^\d+(?:\.\d+)*$/u;
 
 const capitalise = (word: string): string =>
 	word.charAt(0).toUpperCase() + word.slice(1);
 
+/** Runs of numbers are one version: ["opus", "4", "5"] becomes ["opus", "4.5"]. */
+const joinVersions = (words: string[]): string[] => {
+	const out: string[] = [];
+	for (const word of words) {
+		const last = out.at(-1);
+		if (last !== undefined && DIGITS.test(word) && VERSION.test(last)) {
+			out[out.length - 1] = `${last}.${word}`;
+		} else {
+			out.push(word);
+		}
+	}
+	return out;
+};
+
 /**
  * A readable name for a stored model id: "gpt-4-5-preview" becomes
- * "GPT-4.5 Preview", "claude-3-opus" becomes "Claude 3 Opus".
+ * "GPT-4.5 Preview", "claude-3-opus" becomes "Claude 3 Opus", "claude-opus-4-5" becomes
+ * "Claude Opus 4.5".
  */
 export const modelLabel = (id: string): string => {
 	const known = BY_ID.get(id);
@@ -262,7 +278,7 @@ export const modelLabel = (id: string): string => {
 	}
 	const words = id.split("-").filter(Boolean);
 	if (words[0] !== "gpt") {
-		return words.map(capitalise).join(" ");
+		return joinVersions(words).map(capitalise).join(" ");
 	}
 	const rest = words.slice(1);
 	const firstWord = rest.findIndex((w) => !DIGITS.test(w));

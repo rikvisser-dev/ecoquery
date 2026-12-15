@@ -27,6 +27,14 @@ const STORED = [
 		"Chat imports",
 		"The file name, the number of conversations and responses, the date range, and monthly totals per model, where the export names the model.",
 	],
+	[
+		"Usage agents log",
+		"If you make an API token, the same fields for each use an agent or the ecoquery CLI reports: date, tool, model, kind, count and an optional note. Without a note, a day's uses of one tool and model are kept as a single running total. The Claude Code hook sends only the model name, never the conversation.",
+	],
+	[
+		"API tokens",
+		"The name you give each token, its first ten characters, a SHA-256 hash of the rest, when it was made and roughly when it was last used. The token itself is shown once and not kept.",
+	],
 	["Settings", "Your carbon assumption and monthly budget."],
 	[
 		"Anonymous analytics",
@@ -158,8 +166,8 @@ function Privacy() {
 							Settings
 						</Link>{" "}
 						you can download everything stored about your usage as JSON or CSV,
-						clear all usage data, or delete your account. Deleting the account
-						removes all of the above straight away.
+						clear all usage data, revoke API tokens, or delete your account.
+						Deleting the account removes all of the above straight away.
 					</p>
 				</div>
 			</section>

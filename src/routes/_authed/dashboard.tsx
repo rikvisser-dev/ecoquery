@@ -291,7 +291,7 @@ function Dashboard() {
 
 			{data.recent.length > 0 && (
 				<section className="panel p-6">
-					<PanelHeading title="Recent manual entries">
+					<PanelHeading title="Recently logged">
 						<Link className="link" search={{ page: 1 }} to="/history">
 							All entries →
 						</Link>

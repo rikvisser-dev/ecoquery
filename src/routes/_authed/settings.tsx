@@ -1,13 +1,16 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { AgentTokens } from "#/components/agent-tokens";
 import { authClient } from "#/lib/auth-client";
 import type { GridKey } from "#/lib/impact";
 import { DEFAULT_GRID, formatEnergy, GRIDS } from "#/lib/impact";
+import { listApiTokens } from "#/server/api-tokens";
 import { deleteMyUsage, exportMyData, saveSettings } from "#/server/usage";
 import { useSettings } from "../_authed";
 
 export const Route = createFileRoute("/_authed/settings")({
+	loader: () => listApiTokens(),
 	head: () => ({ meta: [{ title: "Settings · EcoQuery" }] }),
 	component: Settings,
 });
@@ -68,6 +71,7 @@ function Settings() {
 	const { user } = Route.useRouteContext();
 	const settings = useSettings();
 	const router = useRouter();
+	const tokens = Route.useLoaderData();
 
 	return (
 		<div>
@@ -83,6 +87,13 @@ function Settings() {
 					grid={settings.grid as GridKey}
 					onSaved={() => router.invalidate()}
 				/>
+			</Section>
+
+			<Section
+				description="Let AI agents log their own usage. Claude Code can log every reply through a hook; any agent that speaks MCP can log through the EcoQuery server; anything else can use the HTTP API. A token only logs usage and reads totals. It can't see or change your account."
+				title="Agents"
+			>
+				<AgentTokens onChanged={() => router.invalidate()} tokens={tokens} />
 			</Section>
 
 			<Section description="The name shown in the header." title="Profile">
