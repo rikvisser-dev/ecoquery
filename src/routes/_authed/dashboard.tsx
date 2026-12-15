@@ -257,11 +257,11 @@ const EmptyDashboard = ({ name }: { name: string }) => (
 							Let your agents log their own use
 						</h2>
 						<p className="text-ink-soft mt-1 mb-0 text-sm">
-							Make a token in Settings and paste the setup prompt into your
-							agent. Claude Code then logs every reply on its own.
+							Make a token and paste the setup prompt into your agent, then
+							watch it connect. Claude Code then logs every reply on its own.
 						</p>
 					</div>
-					<Link className="btn-primary mr-2" hash="agents" to="/settings">
+					<Link className="btn-primary mr-2" to="/welcome">
 						Connect an agent
 					</Link>
 				</li>
@@ -278,7 +278,11 @@ const EmptyDashboard = ({ name }: { name: string }) => (
 							the ecoquery CLI. Only the counts are kept.
 						</p>
 					</div>
-					<Link className="btn-secondary" hash="your-data" to="/settings">
+					<Link
+						className="btn-secondary"
+						search={{ step: "history" }}
+						to="/welcome"
+					>
 						How to import
 					</Link>
 				</li>

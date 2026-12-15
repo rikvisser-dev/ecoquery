@@ -33,3 +33,11 @@ export const describeBudget = (budgetWh: number): string => {
 	const promptWh = estimateEnergyWh(YARDSTICK, 1);
 	return `${formatEnergy(budgetWh)} a month is ${allowance(budgetWh, promptWh)}, at ${formatEnergy(promptWh)} each, training share included.`;
 };
+
+/** The budget box's text as a budget: null when empty, NaN when not a number */
+export const budgetFrom = (text: string): number | null =>
+	text.trim() === "" ? null : Number(text);
+
+/** Whether a budget from the box can be saved: none at all, or more than 0 Wh */
+export const isValidBudget = (budget: number | null): boolean =>
+	budget === null || budget > 0;

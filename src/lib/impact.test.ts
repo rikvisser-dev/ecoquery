@@ -4,6 +4,7 @@ import { record } from "../data";
 import {
 	AVERAGE_QUERY,
 	comparison,
+	DEFAULT_GRID,
 	EXCLUDED,
 	energyRangeWh,
 	estimateEnergyWh,
@@ -14,6 +15,7 @@ import {
 	formatWater,
 	GRIDS,
 	gridIntensity,
+	gridKey,
 	INTERACTION_TYPES,
 	impactFromEnergy,
 	TRAINING,
@@ -61,6 +63,16 @@ describe(gridIntensity, () => {
 		expect(gridIntensity("eu")).toBe(GRIDS.eu.gPerKwh);
 		expect(gridIntensity("atlantis")).toBe(GRIDS.usDataCentres.gPerKwh);
 		expect(gridIntensity(null)).toBe(GRIDS.usDataCentres.gPerKwh);
+	});
+});
+
+describe(gridKey, () => {
+	it("keeps a grid we know and falls back to the default for anything else", () => {
+		expect(gridKey("eu")).toBe("eu");
+		expect(gridKey("atlantis")).toBe(DEFAULT_GRID);
+		expect(gridKey(null)).toBe(DEFAULT_GRID);
+		// Inherited object keys are not grids
+		expect(gridKey("toString")).toBe(DEFAULT_GRID);
 	});
 });
 

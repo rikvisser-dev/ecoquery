@@ -29,7 +29,10 @@ export const listApiTokens = createServerFn({ method: "GET" })
 			.orderBy(desc(apiToken.createdAt))
 	);
 
-/** Makes a token and returns it. This is the only time it is readable. */
+/**
+ * Makes a token and returns it, with its id so the setup wizard can watch for
+ * its first use. This is the only time the token is readable.
+ */
 export const createApiToken = createServerFn({ method: "POST" })
 	.middleware([limitWrites])
 	.validator(z.object({ name: z.string().trim().min(1).max(60) }))
@@ -43,15 +46,16 @@ export const createApiToken = createServerFn({ method: "POST" })
 				`You have ${MAX_TOKENS_PER_USER} tokens already. Revoke one first.`
 			);
 		}
+		const id = crypto.randomUUID();
 		const token = generateToken();
 		await db.insert(apiToken).values({
-			id: crypto.randomUUID(),
+			id,
 			userId: context.userId,
 			name: data.name,
 			tokenHash: await hashToken(token),
 			prefix: tokenPrefix(token),
 		});
-		return { token };
+		return { id, token };
 	});
 
 export const revokeApiToken = createServerFn({ method: "POST" })

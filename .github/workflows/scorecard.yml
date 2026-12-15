@@ -6,7 +6,7 @@ name: Scorecard
 # works from main, and this workflow must keep to the actions Scorecard allows.
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   schedule:
     - cron: "17 5 * * 1"
 

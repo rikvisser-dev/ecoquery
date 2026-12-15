@@ -15,3 +15,10 @@ export const pageParam = (value: unknown): number =>
 	typeof value === "number" && Number.isInteger(value) && value >= 1
 		? value
 		: 1;
+
+/** One of a fixed set of words. Anything else, missing included, is the fallback. */
+export const choiceParam = <T extends string>(
+	value: unknown,
+	choices: readonly T[],
+	fallback: T
+): T => choices.find((choice) => choice === value) ?? fallback;
