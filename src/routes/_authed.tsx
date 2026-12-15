@@ -5,7 +5,9 @@ import {
 	Link,
 	Outlet,
 	redirect,
+	useRouterState,
 } from "@tanstack/react-router";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { gridIntensity } from "#/lib/impact";
 import { settingsQuery } from "#/lib/queries";
@@ -46,12 +48,82 @@ const tabs = [
 	{ to: "/settings", label: "Settings" },
 ] as const;
 
+/** How far from an edge, in px, the current tab is kept, clear of the fade. */
+const TAB_EDGE_CLEARANCE = 48;
+
+/**
+ * On phones the tabs scroll sideways. This marks the edges past which more
+ * tabs are hidden (the stylesheet fades them out there), and keeps the
+ * current page's tab in view when it would be off to one side, as it is
+ * after following a link to History or Settings.
+ */
+const useTabsScroll = () => {
+	const ref = useRef<HTMLElement>(null);
+	const pathname = useRouterState({ select: (s) => s.location.pathname });
+	const settled = useRef<boolean>(false);
+
+	useEffect(() => {
+		const nav = ref.current;
+		if (!nav) {
+			return;
+		}
+		const mark = () => {
+			const start = nav.scrollLeft > 1;
+			const end = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1;
+			if (start && end) {
+				nav.dataset.more = "both";
+			} else if (start || end) {
+				nav.dataset.more = start ? "start" : "end";
+			} else {
+				delete nav.dataset.more;
+			}
+		};
+		mark();
+		nav.addEventListener("scroll", mark, { passive: true });
+		const resize = new ResizeObserver(mark);
+		resize.observe(nav);
+		return () => {
+			nav.removeEventListener("scroll", mark);
+			resize.disconnect();
+		};
+	}, []);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs again on every page change, when a different tab becomes current
+	useLayoutEffect(() => {
+		const nav = ref.current;
+		const tab = nav?.querySelector<HTMLElement>(".is-active");
+		if (!(nav && tab)) {
+			return;
+		}
+		const bar = nav.getBoundingClientRect();
+		const box = tab.getBoundingClientRect();
+		let by = 0;
+		if (box.left < bar.left + TAB_EDGE_CLEARANCE) {
+			by = box.left - bar.left - TAB_EDGE_CLEARANCE;
+		} else if (box.right > bar.right - TAB_EDGE_CLEARANCE) {
+			by = box.right - bar.right + TAB_EDGE_CLEARANCE;
+		}
+		if (by !== 0) {
+			const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+			nav.scrollBy({
+				left: by,
+				behavior: settled.current && !still ? "smooth" : "instant",
+			});
+		}
+		settled.current = true;
+	}, [pathname]);
+
+	return ref;
+};
+
 function AuthedLayout() {
+	const tabsRef = useTabsScroll();
 	return (
 		<div className="page-wrap pt-6 pb-10">
 			<nav
 				aria-label="My footprint"
-				className="tabs-bar mb-12 flex gap-7 overflow-x-auto border-b-2 whitespace-nowrap"
+				className="tabs-bar mb-10 flex gap-6 overflow-x-auto border-b-2 whitespace-nowrap sm:mb-12 sm:gap-7"
+				ref={tabsRef}
 			>
 				{tabs.map((t) => (
 					<Link

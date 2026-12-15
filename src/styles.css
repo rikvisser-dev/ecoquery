@@ -380,6 +380,28 @@
     background: var(--color-ink);
     view-transition-name: tab-indicator;
   }
+  /* On phones the signed-in tabs scroll sideways. An edge with more tabs past
+     it fades out in three steps, like the dithering elsewhere; the edges are
+     marked by useTabsScroll in src/routes/_authed.tsx. */
+  .tabs-bar {
+    --fade-in: #0000 0 12px, #0005 12px 24px, #000a 24px 36px, #000 36px;
+    scrollbar-width: none;
+  }
+  .tabs-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .tabs-bar[data-more="end"] {
+    mask-image: linear-gradient(to left, var(--fade-in));
+  }
+  .tabs-bar[data-more="start"] {
+    mask-image: linear-gradient(to right, var(--fade-in));
+  }
+  .tabs-bar[data-more="both"] {
+    mask-image:
+      linear-gradient(to right, var(--fade-in)),
+      linear-gradient(to left, var(--fade-in));
+    mask-composite: intersect;
+  }
 
   /* Parts of the page that hold still, or travel, while pages change */
   .site-header {
@@ -400,6 +422,89 @@
   .row-bar {
     transform-origin: left;
     animation: grow-x 800ms steps(14) both;
+  }
+  /* A column still being counted, like the current month: dithered, as an
+     estimate in progress */
+  .col-bar-partial {
+    background: var(--d50) 0 0 / 4px 4px, var(--color-card);
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+    image-rendering: pixelated;
+  }
+  /* The level columns are measured against, such as a monthly budget */
+  .chart-ref {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    border-top: 2px dashed var(--color-stamp);
+    pointer-events: none;
+  }
+  .chart-ref span {
+    position: absolute;
+    right: 0;
+    bottom: 4px;
+    padding: 0 4px;
+    background: var(--color-card);
+    color: var(--color-stamp);
+    font: 500 10px/1.4 var(--font-mono);
+    font-stretch: 87.5%;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .chart-tip {
+    position: absolute;
+    z-index: 10;
+    padding: 6px 10px;
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-size: 12px;
+    line-height: 1.45;
+    text-align: left;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  /* Dithered drop shadow, as on the primary button */
+  .chart-tip::after {
+    content: "";
+    position: absolute;
+    inset: 6px -8px -8px 6px;
+    z-index: -1;
+    background: var(--d50) 0 0 / 4px 4px;
+    image-rendering: pixelated;
+  }
+  /* How much of the month has gone, marked across the budget bar. The ring in
+     the card colour keeps it visible over the ink fill. */
+  .budget-today {
+    position: absolute;
+    bottom: -5px;
+    width: 2px;
+    height: 24px;
+    margin-left: -1px;
+    background: var(--color-ink);
+    box-shadow: 0 0 0 2px var(--color-card);
+  }
+
+  /* One way to start counting, on an overview with nothing logged yet */
+  .start-step {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    align-items: start;
+    gap: 0.9rem 1rem;
+    border-top: 2px solid var(--color-ink);
+    padding: 1.25rem 0;
+  }
+  .start-step > a {
+    grid-column: 2;
+    justify-self: start;
+  }
+  @media (min-width: 640px) {
+    .start-step {
+      grid-template-columns: 3rem minmax(0, 1fr) auto;
+      align-items: center;
+    }
+    .start-step > a {
+      grid-column: auto;
+    }
   }
 
   .field {
@@ -434,6 +539,135 @@
     font-size: 11px;
     letter-spacing: normal;
     text-transform: none;
+  }
+
+  /* A password input with a Show/Hide button set into its right end. A link
+     such as "Forgot password?" follows the input in the page but sits on the
+     label's line. */
+  .password-field {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+  .password-field > * {
+    grid-column: 1 / -1;
+  }
+  .password-field > label {
+    grid-area: 1 / 1;
+  }
+  .password-field > .password-action {
+    grid-area: 1 / 2;
+  }
+  .password {
+    position: relative;
+    display: grid;
+  }
+  .field .password input {
+    padding-right: 4.75rem;
+  }
+  .password-toggle {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    bottom: 2px;
+    min-width: 4rem;
+    border: 0;
+    border-left: 2px solid var(--color-ink);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font: 500 10.5px/1 var(--font-mono);
+    font-stretch: 87.5%;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .password-toggle:hover {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .password-toggle:focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* Why a form didn't go through: the stamp red, with a kicker's square */
+  .form-alert {
+    display: flex;
+    gap: 10px;
+    margin: 0;
+    border: 2px solid var(--color-stamp);
+    background: color-mix(in srgb, var(--color-stamp) 8%, var(--color-card));
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .form-alert::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: 6px;
+    background: var(--color-stamp);
+  }
+
+  /*
+   * Sign-in pages: the form on paper, and a wash panel that runs to the right
+   * edge of the window. The grid lines up with .page-wrap: gutters of at
+   * least 24px around 1180px of content, split in two.
+   */
+  .auth-shell {
+    display: grid;
+  }
+  .auth-main {
+    display: flex;
+    padding: 3.5rem 24px 4rem;
+  }
+  .auth-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+    border-top: 2px solid var(--color-ink);
+    background: var(--color-wash);
+  }
+  .auth-aside-copy {
+    padding: 3.5rem 24px 0;
+  }
+  .auth-foot {
+    margin-top: 2.5rem;
+    border-top: 2px dashed color-mix(in srgb, var(--color-ink) 55%, transparent);
+    padding-top: 1.25rem;
+    font-size: 14px;
+  }
+  .auth-submit {
+    width: 100%;
+    margin-top: 0.5rem;
+    padding: 14px 16px;
+    font-size: 13px;
+  }
+  @media (min-width: 1024px) {
+    .auth-shell {
+      /* Fills the window below the header, which is about 67px tall here */
+      min-height: calc(100svh - 4.25rem);
+      grid-template-columns:
+        [full-start] minmax(24px, 1fr)
+        [content-start] minmax(0, 590px)
+        [middle] minmax(0, 590px)
+        [content-end] minmax(24px, 1fr)
+        [full-end];
+    }
+    .auth-main {
+      grid-column: content-start / middle;
+      align-items: center;
+      padding: 4rem 4rem 4rem 0;
+    }
+    .auth-aside {
+      grid-column: middle / full-end;
+      justify-content: space-between;
+      border-top: 0;
+      border-left: 2px solid var(--color-ink);
+    }
+    .auth-aside-copy {
+      max-width: calc(590px - 4rem);
+      padding: 4rem 0 0 4rem;
+    }
   }
 
   /*

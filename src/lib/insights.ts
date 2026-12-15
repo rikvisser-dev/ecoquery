@@ -11,6 +11,7 @@ import type { InteractionKind } from "./impact";
 import { formatEnergy, INTERACTION_TYPES, totalWhPerUnit } from "./impact";
 import { modelInfo, modelLabel } from "./models";
 import type { MonthRow } from "./months";
+import { daysInMonth } from "./months";
 
 export interface KindRow {
 	count: number;
@@ -92,11 +93,6 @@ const pct = (share: number) => `${Math.round(share * 100)}%`;
 const times = (a: number, b: number) => Math.round(a / b).toLocaleString();
 const perMonth = (n: number) =>
 	n < 10 ? n.toFixed(1).replace(".0", "") : Math.round(n).toLocaleString();
-
-const daysIn = (ym: string): number => {
-	const [y, m] = ym.split("-").map(Number);
-	return new Date(Date.UTC(y, m, 0)).getUTCDate();
-};
 
 const sum = <T>(rows: T[], pick: (row: T) => number) =>
 	rows.reduce((n, r) => n + pick(r), 0);
@@ -208,7 +204,7 @@ const paceInsight = (s: UsageSummary): Insight | null => {
 	if (!s.budgetWh || thisMonth === 0) {
 		return null;
 	}
-	const days = daysIn(s.month);
+	const days = daysInMonth(s.month);
 	const day = Math.min(Math.max(s.day, 1), days);
 	const projected = (thisMonth / day) * days;
 	if (thisMonth > s.budgetWh) {

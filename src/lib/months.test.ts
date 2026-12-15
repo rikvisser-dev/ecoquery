@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { fillMonths, monthLabel, previousMonth } from "./months";
+import {
+	daysInMonth,
+	fillMonths,
+	monthName,
+	monthTick,
+	previousMonth,
+} from "./months";
 
 const row = (month: string, energyWh = 1) => ({ month, energyWh, count: 1 });
 
@@ -34,8 +40,24 @@ describe("month helpers", () => {
 		expect(previousMonth("2025-01")).toBe("2024-12");
 		expect(previousMonth("2025-10")).toBe("2025-09");
 	});
+});
 
-	it("labels months", () => {
-		expect(monthLabel("2025-03")).toBe("Mar 25");
+describe("month names, axis ticks and lengths", () => {
+	it("spells out the month and year", () => {
+		expect(monthName("2026-03")).toBe("March 2026");
+		expect(monthName("2025-12")).toBe("December 2025");
+	});
+
+	it("ticks months by name, and January by its year", () => {
+		expect(monthTick("2026-03")).toBe("Mar");
+		expect(monthTick("2026-12")).toBe("Dec");
+		expect(monthTick("2027-01")).toBe("2027");
+	});
+
+	it("counts the days in a month, leap years included", () => {
+		expect(daysInMonth("2026-12")).toBe(31);
+		expect(daysInMonth("2026-04")).toBe(30);
+		expect(daysInMonth("2026-02")).toBe(28);
+		expect(daysInMonth("2028-02")).toBe(29);
 	});
 });
