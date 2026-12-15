@@ -41,11 +41,11 @@ The site runs on Cloudflare Workers with a D1 database (EU jurisdiction), manage
 
 Signed-in users make API tokens under **Settings → Agents**. A token can log usage and read totals, nothing else. Only a SHA-256 hash is stored (`api_token` table, `src/lib/api-token.ts`). Tokens live in the primary database with the auth tables. A request looks up the token's owner and their shard, and reads and writes usage there (`src/server/agent.ts`). Replicas can lag a few seconds behind a new token, so a token a replica doesn't know is looked up again on the primary.
 
-| Way in | Where | What it's for |
-| --- | --- | --- |
-| MCP server | `POST /mcp` (`src/routes/mcp.ts`, protocol in `src/lib/mcp.ts`) | Any MCP client. Streamable HTTP, stateless, JSON replies only. Tools: `log_usage`, `get_footprint`, `list_kinds`. The server's instructions ask the agent to log once per finished task. |
-| HTTP API | `POST /api/v1/usage`, `GET /api/v1/footprint?days=30`, `GET /api/v1/kinds` (public) | Scripts and agents without MCP. Bearer token in `Authorization`. |
-| CLI | `cli/ecoquery.mjs`, published to npm as [`@rivi-software/ecoquery`](https://www.npmjs.com/package/@rivi-software/ecoquery) (command: `ecoquery`) and also served at `/cli.mjs` | One file, no dependencies, Node 18+. `login`, `log`, `footprint`, `kinds`, `mcp` (stdio bridge to `/mcp`), and `install claude-code`, which adds `Stop` and `SubagentStop` hooks so Claude Code logs each reply with its model and no prompting. |
+| Way in     | Where                                                                                                                                                                          | What it's for                                                                                                                                                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| MCP server | `POST /mcp` (`src/routes/mcp.ts`, protocol in `src/lib/mcp.ts`)                                                                                                                | Any MCP client. Streamable HTTP, stateless, JSON replies only. Tools: `log_usage`, `get_footprint`, `list_kinds`. The server's instructions ask the agent to log once per finished task.                                                         |
+| HTTP API   | `POST /api/v1/usage`, `GET /api/v1/footprint?days=30`, `GET /api/v1/kinds` (public)                                                                                            | Scripts and agents without MCP. Bearer token in `Authorization`.                                                                                                                                                                                 |
+| CLI        | `cli/ecoquery.mjs`, published to npm as [`@rivi-software/ecoquery`](https://www.npmjs.com/package/@rivi-software/ecoquery) (command: `ecoquery`) and also served at `/cli.mjs` | One file, no dependencies, Node 18+. `login`, `log`, `footprint`, `kinds`, `mcp` (stdio bridge to `/mcp`), and `install claude-code`, which adds `Stop` and `SubagentStop` hooks so Claude Code logs each reply with its model and no prompting. |
 
 Rules (`src/lib/agent-log.ts`):
 
@@ -57,7 +57,7 @@ Try it locally with `ECOQUERY_URL=http://localhost:3000 node cli/ecoquery.mjs lo
 
 ## The dataset
 
-`src/data/ai-impact.json` holds 159 published figures on AI's energy, carbon and water use, each with its source, the sentence it came from, what the source counted, and who published it (company self-reports are marked). It is served at `/data`, `/data.json` and `/data.csv`.
+`src/data/ai-impact.json` holds 228 published figures on AI's energy, carbon and water use, each with its source, the sentence it came from, what the source counted, and who published it (company self-reports are marked). It is served at `/data`, `/data.json` and `/data.csv`.
 
 The estimation model in `src/lib/impact.ts` cites dataset records by id through `basis` fields, and tests fail if a cited record is missing or a grid or water factor drifts from its source. To add or correct a figure, edit the JSON and run `npm test`.
 
@@ -79,7 +79,7 @@ npm run build
 | Public pages           | `src/routes/index.tsx` (overview + calculator), `methodology.tsx`, `reduce.tsx` (ways to cut usage), `privacy.tsx`                                                                                                                                             |
 | Auth                   | `src/lib/auth.ts`, `src/routes/api/auth/$.ts`, `src/routes/{login,signup,forgot-password,reset-password}.tsx`                                                                                                                                                  |
 | Protected area         | `src/routes/_authed.tsx` (redirects to `/login`), `src/routes/_authed/{dashboard,insights,log,import,history,settings}.tsx`                                                                                                                                    |
-| Server functions       | `src/server/auth.ts` (`getSession`, `requireUser` middleware), `src/server/usage.ts`, `src/server/api-tokens.ts`                                                                                                                                                                           |
+| Server functions       | `src/server/auth.ts` (`getSession`, `requireUser` middleware), `src/server/usage.ts`, `src/server/api-tokens.ts`                                                                                                                                               |
 | Estimation model       | `src/lib/impact.ts`: every coefficient and source lives here                                                                                                                                                                                                   |
 | Chat export parsing    | `src/lib/chat-export.ts`: runs in the browser, only daily counts per model reach the server                                                                                                                                                                    |
 | Design system          | `src/styles.css`: carbon-copy palette (indigo ink on cream, canary and pink), Fraunces for the hero (it gets heavier as the receipt grows), Bricolage Grotesque for text, Martian Mono for data. `src/components/receipt.tsx`, `src/components/pixel-icon.tsx` |

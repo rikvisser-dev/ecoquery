@@ -1,12 +1,14 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { Link, useRouter } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { captureError } from "#/lib/analytics";
 
 export function ErrorPage({ error }: ErrorComponentProps) {
 	const router = useRouter();
 	const unauthorized =
 		error instanceof Error && error.message === "Unauthorized";
+
+	const retry = useCallback(() => router.invalidate(), [router]);
 
 	useEffect(() => {
 		if (!unauthorized) {
@@ -30,11 +32,7 @@ export function ErrorPage({ error }: ErrorComponentProps) {
 						Sign in
 					</Link>
 				) : (
-					<button
-						className="btn-primary"
-						onClick={() => router.invalidate()}
-						type="button"
-					>
+					<button className="btn-primary" onClick={retry} type="button">
 						Try again
 					</button>
 				)}
