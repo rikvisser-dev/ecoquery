@@ -41,9 +41,15 @@ const beforeSend = (event: CaptureResult | null): CaptureResult | null => {
  * - no session replay, no surveys, no scripts fetched from PostHog;
  * - visitors are never identified, so events are not tied to an account;
  * - URLs are sent without query strings, which can hold tokens.
+ *
+ * Skipped under `vite dev`, like the Worker's reports
+ * (src/server/error-reporting.ts). Errors there show in the console, and some
+ * only happen in dev: while the dev server restarts, Vite answers server
+ * function calls with a bare 500 that has no content type, and TanStack throws
+ * "expected content-type header to be set".
  */
 export function initAnalytics(): Promise<PostHog> | undefined {
-	if (typeof window === "undefined") {
+	if (typeof window === "undefined" || import.meta.env.DEV) {
 		return undefined;
 	}
 	client ??= Promise.all([
