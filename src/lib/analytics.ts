@@ -35,6 +35,10 @@ const beforeSend = (event: CaptureResult | null): CaptureResult | null => {
  * Starts PostHog in the browser (once). The library is loaded on demand so it
  * stays out of the server bundle and off the critical path.
  *
+ * Skipped under `vite dev`, like the Worker's error reports. Errors there show
+ * in the browser console, and hot reloads run files saved halfway through an
+ * edit, whose errors would land in the same PostHog project as production's.
+ *
  * Privacy choices:
  * - cookieless: no cookies or browser storage, so no consent banner is needed
  *   (the project must have cookieless mode switched on in PostHog settings);
@@ -43,7 +47,7 @@ const beforeSend = (event: CaptureResult | null): CaptureResult | null => {
  * - URLs are sent without query strings, which can hold tokens.
  */
 export function initAnalytics(): Promise<PostHog> | undefined {
-	if (typeof window === "undefined") {
+	if (typeof window === "undefined" || import.meta.env.DEV) {
 		return undefined;
 	}
 	client ??= Promise.all([
