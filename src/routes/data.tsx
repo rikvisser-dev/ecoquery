@@ -172,7 +172,7 @@ const DataPage = () => {
 				</aside>
 			</header>
 
-			<div className="bg-paper sticky top-[4.4rem] z-10 flex flex-wrap items-end gap-x-8 gap-y-3 border-y-2 py-3">
+			<div className="bg-paper sticky top-[calc(var(--header-height)_-_2px)] z-10 flex flex-wrap items-end gap-x-8 gap-y-3 border-y-2 py-3">
 				<Select
 					className="w-64"
 					label="Topic"
