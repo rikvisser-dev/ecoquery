@@ -217,11 +217,14 @@ const RULES: readonly [RegExp, InteractionKind][] = [
 
 const SLUG_SEPARATORS = /[\s_.]+/gu;
 const SLUG_INVALID = /[^a-z0-9-]/gu;
+/** A tag after the name, like Claude Code's "[1m]" for its 1M-token context */
+const BRACKETED_SUFFIX = /\s*\[[^\]]*\]$/u;
 
 /** Lower-case, dash-separated and short enough to store. */
 export const normaliseModelId = (raw: string): string =>
 	raw
 		.trim()
+		.replace(BRACKETED_SUFFIX, "")
 		.toLowerCase()
 		.replaceAll(SLUG_SEPARATORS, "-")
 		.replaceAll(SLUG_INVALID, "")
