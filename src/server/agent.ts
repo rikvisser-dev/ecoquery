@@ -27,6 +27,7 @@ import { footprintStart, toAgentEntry } from "#/lib/agent-log";
 import { bearerToken, hashToken } from "#/lib/api-token";
 import type { GridKey } from "#/lib/impact";
 import { DEFAULT_GRID, GRIDS } from "#/lib/impact";
+import { reportServerError } from "./error-reporting";
 import { RATE_LIMITED_MESSAGE } from "./rate-limit";
 import { energyWh } from "./usage";
 
@@ -254,5 +255,6 @@ export const errorResponse = (error: unknown): Response => {
 		);
 	}
 	console.error("Agent API request failed", error);
+	reportServerError(error);
 	return Response.json({ error: "Something went wrong." }, { status: 500 });
 };

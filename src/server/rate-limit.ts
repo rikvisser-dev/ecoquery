@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { createMiddleware } from "@tanstack/react-start";
 
+import { ExpectedError } from "#/lib/expected-error";
 import { requireUser } from "./auth";
 
 /**
@@ -40,7 +41,7 @@ export const limitWrites = createMiddleware({ type: "function" })
 	.server(async ({ context, next }) => {
 		const { success } = await env.WRITE_LIMITER.limit({ key: context.userId });
 		if (!success) {
-			throw new Error(RATE_LIMITED_MESSAGE);
+			throw new ExpectedError(RATE_LIMITED_MESSAGE);
 		}
 		return next();
 	});

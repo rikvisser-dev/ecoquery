@@ -3,6 +3,7 @@ import { getRequestHeaders } from "@tanstack/react-start/server";
 
 import { toShard } from "#/db/shard-routing";
 import { auth } from "#/lib/auth";
+import { ExpectedError } from "#/lib/expected-error";
 
 /** Returns the current session, or null when signed out. Safe to call anywhere. */
 export const getSession = createServerFn({ method: "GET" }).handler(
@@ -26,7 +27,7 @@ export const requireUser = createMiddleware({ type: "function" }).server(
 	async ({ next }) => {
 		const session = await auth.api.getSession({ headers: getRequestHeaders() });
 		if (!session) {
-			throw new Error("Unauthorized");
+			throw new ExpectedError("Unauthorized");
 		}
 		return next({
 			context: {
