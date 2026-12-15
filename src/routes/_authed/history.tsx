@@ -26,11 +26,29 @@ export const Route = createFileRoute("/_authed/history")({
 	component: History,
 });
 
+function DeleteEntryButton({ id, date }: { id: number; date: string }) {
+	const router = useRouter();
+	const remove = useCallback(async () => {
+		await deleteEntry({ data: { id } });
+		await router.invalidate();
+	}, [id, router]);
+
+	return (
+		<button
+			aria-label={`Delete entry from ${date}`}
+			className="hover:text-destructive cursor-pointer"
+			onClick={remove}
+			type="button"
+		>
+			<Trash2 className="size-4" />
+		</button>
+	);
+}
+
 function History() {
 	const data = Route.useLoaderData();
 	const { page, tool } = Route.useSearch();
 	const navigate = Route.useNavigate();
-	const router = useRouter();
 	const gPerKwh = useGridIntensity();
 	const toolOptions = [
 		{ label: "All tools", value: "" },
@@ -123,17 +141,7 @@ function History() {
 										{formatCo2(impactFromEnergy(e.energyWh, gPerKwh).co2g)}
 									</td>
 									<td className="p-3 text-right">
-										<button
-											aria-label={`Delete entry from ${e.date}`}
-											className="hover:text-destructive cursor-pointer"
-											onClick={async () => {
-												await deleteEntry({ data: { id: e.id } });
-												await router.invalidate();
-											}}
-											type="button"
-										>
-											<Trash2 className="size-4" />
-										</button>
+										<DeleteEntryButton date={e.date} id={e.id} />
 									</td>
 								</tr>
 							))}

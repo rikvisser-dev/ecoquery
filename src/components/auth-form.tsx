@@ -1,5 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { authClient } from "#/lib/auth-client";
 
@@ -19,31 +19,34 @@ export function AuthForm({
 		submitLabel = "Please wait…";
 	}
 
-	async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-		e.preventDefault();
-		const form = new FormData(e.currentTarget);
-		const email = String(form.get("email"));
-		const password = String(form.get("password"));
-		setPending(true);
-		setError(null);
+	const onSubmit = useCallback(
+		async (e: React.FormEvent<HTMLFormElement>) => {
+			e.preventDefault();
+			const form = new FormData(e.currentTarget);
+			const email = String(form.get("email"));
+			const password = String(form.get("password"));
+			setPending(true);
+			setError(null);
 
-		const { error: authError } =
-			mode === "signup"
-				? await authClient.signUp.email({
-						email,
-						password,
-						name: String(form.get("name")),
-					})
-				: await authClient.signIn.email({ email, password });
+			const { error: authError } =
+				mode === "signup"
+					? await authClient.signUp.email({
+							email,
+							password,
+							name: String(form.get("name")),
+						})
+					: await authClient.signIn.email({ email, password });
 
-		setPending(false);
-		if (authError) {
-			setError(authError.message ?? "Something went wrong");
-			return;
-		}
-		await router.invalidate();
-		await router.navigate({ to: redirectTo });
-	}
+			setPending(false);
+			if (authError) {
+				setError(authError.message ?? "Something went wrong");
+				return;
+			}
+			await router.invalidate();
+			await router.navigate({ to: redirectTo });
+		},
+		[mode, redirectTo, router]
+	);
 
 	return (
 		<div className="page-wrap py-16">

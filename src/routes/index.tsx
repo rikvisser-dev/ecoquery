@@ -83,6 +83,10 @@ function roughly(n: number): string {
 function Home() {
 	const { session } = Route.useRouteContext();
 	const [mode, setMode] = useState<Mode>("average");
+	// Each button carries its mode in data-mode, so one handler serves them all.
+	const onMode = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
+		setMode(e.currentTarget.dataset.mode as Mode);
+	}, []);
 	const current = MODES[mode];
 
 	return (
@@ -117,8 +121,9 @@ function Home() {
 						{(Object.keys(MODES) as Mode[]).map((m) => (
 							<button
 								aria-pressed={mode === m}
+								data-mode={m}
 								key={m}
-								onClick={() => setMode(m)}
+								onClick={onMode}
 								type="button"
 							>
 								{MODES[m].button}

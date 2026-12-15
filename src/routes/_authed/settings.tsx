@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { AgentTokens } from "#/components/agent-tokens";
 import { NumberField } from "#/components/number-field";
@@ -76,6 +76,11 @@ function Settings() {
 	const settings = useSettings();
 	const router = useRouter();
 	const tokens = Route.useLoaderData();
+	const refresh = useCallback(() => router.invalidate(), [router]);
+	const leave = useCallback(async () => {
+		await router.invalidate();
+		await router.navigate({ to: "/" });
+	}, [router]);
 
 	return (
 		<div>
@@ -89,7 +94,7 @@ function Settings() {
 				<EstimateForm
 					budget={settings.monthlyBudgetWh}
 					grid={settings.grid as GridKey}
-					onSaved={() => router.invalidate()}
+					onSaved={refresh}
 				/>
 			</Section>
 
@@ -97,11 +102,11 @@ function Settings() {
 				description="Let AI agents log their own usage. Claude Code can log every reply through a hook; any agent that speaks MCP can log through the EcoQuery server; anything else can use the HTTP API. A token only logs usage and reads totals. It can't see or change your account."
 				title="Agents"
 			>
-				<AgentTokens onChanged={() => router.invalidate()} tokens={tokens} />
+				<AgentTokens onChanged={refresh} tokens={tokens} />
 			</Section>
 
 			<Section description="The name shown in the header." title="Profile">
-				<ProfileForm name={user.name} onSaved={() => router.invalidate()} />
+				<ProfileForm name={user.name} onSaved={refresh} />
 			</Section>
 
 			<Section
@@ -115,19 +120,14 @@ function Settings() {
 				description="Download everything stored about your usage, or clear it and start again."
 				title="Your data"
 			>
-				<DataActions onCleared={() => router.invalidate()} />
+				<DataActions onCleared={refresh} />
 			</Section>
 
 			<Section
 				description="Removes your account and all usage data for good. This cannot be undone."
 				title="Delete account"
 			>
-				<DeleteAccount
-					onDeleted={async () => {
-						await router.invalidate();
-						await router.navigate({ to: "/" });
-					}}
-				/>
+				<DeleteAccount onDeleted={leave} />
 			</Section>
 		</div>
 	);
@@ -148,21 +148,28 @@ function EstimateForm({
 	const [budgetText, setBudgetText] = useState(budget ? String(budget) : "");
 	const [status, setStatus] = useState<Status>(null);
 
-	async function onSubmit(e: React.FormEvent) {
-		e.preventDefault();
-		const value = budgetText.trim() === "" ? null : Number(budgetText);
-		if (value !== null && !(value > 0)) {
-			setStatus({ ok: false, text: "Budget must be a positive number." });
-			return;
-		}
-		try {
-			await saveSettings({ data: { grid, monthlyBudgetWh: value } });
-			setStatus({ ok: true, text: "Saved ✓" });
-			onSaved();
-		} catch {
-			setStatus({ ok: false, text: "Could not save. Try again." });
-		}
-	}
+	const onGrid = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+		setGrid(e.currentTarget.value as GridKey);
+	}, []);
+
+	const onSubmit = useCallback(
+		async (e: React.FormEvent) => {
+			e.preventDefault();
+			const value = budgetText.trim() === "" ? null : Number(budgetText);
+			if (value !== null && !(value > 0)) {
+				setStatus({ ok: false, text: "Budget must be a positive number." });
+				return;
+			}
+			try {
+				await saveSettings({ data: { grid, monthlyBudgetWh: value } });
+				setStatus({ ok: true, text: "Saved ✓" });
+				onSaved();
+			} catch {
+				setStatus({ ok: false, text: "Could not save. Try again." });
+			}
+		},
+		[budgetText, grid, onSaved]
+	);
 
 	return (
 		<form className="grid gap-6" onSubmit={onSubmit}>
@@ -180,7 +187,7 @@ function EstimateForm({
 								checked={grid === key}
 								className="sr-only"
 								name="grid"
-								onChange={() => setGrid(key)}
+								onChange={onGrid}
 								type="radio"
 								value={key}
 							/>
@@ -229,22 +236,25 @@ function EstimateForm({
 function ProfileForm({ name, onSaved }: { name: string; onSaved: () => void }) {
 	const [status, setStatus] = useState<Status>(null);
 
-	async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-		e.preventDefault();
-		const next = String(new FormData(e.currentTarget).get("name")).trim();
-		if (!next) {
-			return;
-		}
-		const { error } = await authClient.updateUser({ name: next });
-		setStatus(
-			error
-				? { ok: false, text: error.message ?? "Could not save." }
-				: { ok: true, text: "Saved ✓" }
-		);
-		if (!error) {
-			onSaved();
-		}
-	}
+	const onSubmit = useCallback(
+		async (e: React.FormEvent<HTMLFormElement>) => {
+			e.preventDefault();
+			const next = String(new FormData(e.currentTarget).get("name")).trim();
+			if (!next) {
+				return;
+			}
+			const { error } = await authClient.updateUser({ name: next });
+			setStatus(
+				error
+					? { ok: false, text: error.message ?? "Could not save." }
+					: { ok: true, text: "Saved ✓" }
+			);
+			if (!error) {
+				onSaved();
+			}
+		},
+		[onSaved]
+	);
 
 	return (
 		<form className="grid gap-5" onSubmit={onSubmit}>
@@ -265,7 +275,7 @@ function ProfileForm({ name, onSaved }: { name: string; onSaved: () => void }) {
 function PasswordForm() {
 	const [status, setStatus] = useState<Status>(null);
 
-	async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+	const onSubmit = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		const form = e.currentTarget;
 		const data = new FormData(form);
@@ -280,7 +290,7 @@ function PasswordForm() {
 		}
 		form.reset();
 		setStatus({ ok: true, text: "Password changed ✓" });
-	}
+	}, []);
 
 	return (
 		<form className="grid gap-5" onSubmit={onSubmit}>
@@ -317,7 +327,7 @@ function DataActions({ onCleared }: { onCleared: () => void }) {
 	const [confirming, setConfirming] = useState(false);
 	const [status, setStatus] = useState<Status>(null);
 
-	async function exportAs(format: "json" | "csv") {
+	const exportAs = useCallback(async (format: "json" | "csv") => {
 		try {
 			const data = await exportMyData();
 			if (format === "json") {
@@ -360,23 +370,36 @@ function DataActions({ onCleared }: { onCleared: () => void }) {
 		} catch {
 			setStatus({ ok: false, text: "Could not export. Try again." });
 		}
-	}
+	}, []);
+	const exportJson = useCallback(() => exportAs("json"), [exportAs]);
+	const exportCsv = useCallback(() => exportAs("csv"), [exportAs]);
+
+	const clearAll = useCallback(async () => {
+		try {
+			await deleteMyUsage();
+			setStatus({ ok: true, text: "All usage data deleted." });
+			onCleared();
+		} catch {
+			setStatus({
+				ok: false,
+				text: "Could not delete. Try again.",
+			});
+		}
+		setConfirming(false);
+	}, [onCleared]);
+	const cancelClear = useCallback(() => setConfirming(false), []);
+	const askClear = useCallback(() => {
+		setStatus(null);
+		setConfirming(true);
+	}, []);
 
 	return (
 		<div className="grid gap-5">
 			<div className="flex flex-wrap gap-3">
-				<button
-					className="btn-secondary"
-					onClick={() => exportAs("json")}
-					type="button"
-				>
+				<button className="btn-secondary" onClick={exportJson} type="button">
 					Download JSON
 				</button>
-				<button
-					className="btn-secondary"
-					onClick={() => exportAs("csv")}
-					type="button"
-				>
+				<button className="btn-secondary" onClick={exportCsv} type="button">
 					Download CSV
 				</button>
 			</div>
@@ -388,40 +411,21 @@ function DataActions({ onCleared }: { onCleared: () => void }) {
 						</span>
 						<button
 							className="btn-secondary !border-stamp !text-stamp hover:!bg-stamp hover:!text-paper"
-							onClick={async () => {
-								try {
-									await deleteMyUsage();
-									setStatus({ ok: true, text: "All usage data deleted." });
-									onCleared();
-								} catch {
-									setStatus({
-										ok: false,
-										text: "Could not delete. Try again.",
-									});
-								}
-								setConfirming(false);
-							}}
+							onClick={clearAll}
 							type="button"
 						>
 							Yes, delete it all
 						</button>
 						<button
 							className="btn-secondary"
-							onClick={() => setConfirming(false)}
+							onClick={cancelClear}
 							type="button"
 						>
 							Cancel
 						</button>
 					</>
 				) : (
-					<button
-						className="btn-secondary"
-						onClick={() => {
-							setStatus(null);
-							setConfirming(true);
-						}}
-						type="button"
-					>
+					<button className="btn-secondary" onClick={askClear} type="button">
 						Clear all usage data
 					</button>
 				)}
@@ -434,19 +438,22 @@ function DataActions({ onCleared }: { onCleared: () => void }) {
 function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
 	const [status, setStatus] = useState<Status>(null);
 
-	async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-		e.preventDefault();
-		const password = String(new FormData(e.currentTarget).get("password"));
-		const { error } = await authClient.deleteUser({ password });
-		if (error) {
-			setStatus({
-				ok: false,
-				text: error.message ?? "Could not delete the account.",
-			});
-			return;
-		}
-		onDeleted();
-	}
+	const onSubmit = useCallback(
+		async (e: React.FormEvent<HTMLFormElement>) => {
+			e.preventDefault();
+			const password = String(new FormData(e.currentTarget).get("password"));
+			const { error } = await authClient.deleteUser({ password });
+			if (error) {
+				setStatus({
+					ok: false,
+					text: error.message ?? "Could not delete the account.",
+				});
+				return;
+			}
+			onDeleted();
+		},
+		[onDeleted]
+	);
 
 	return (
 		<form className="grid gap-5" onSubmit={onSubmit}>

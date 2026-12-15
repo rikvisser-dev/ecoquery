@@ -20,8 +20,11 @@ export type Frame = (
 ) => (x: number, y: number) => number;
 
 export function hash(x: number, y: number, z: number): number {
+	// biome-ignore lint/suspicious/noBitwiseOperators: 32-bit integer hash
 	let n = (x * 374_761_393 + y * 668_265_263 + z * 1_274_126_177) | 0;
+	// biome-ignore lint/suspicious/noBitwiseOperators: 32-bit integer hash
 	n = Math.imul(n ^ (n >>> 13), 1_274_126_177);
+	// biome-ignore lint/suspicious/noBitwiseOperators: 32-bit integer hash
 	return ((n ^ (n >>> 16)) >>> 0) / 4_294_967_296;
 }
 

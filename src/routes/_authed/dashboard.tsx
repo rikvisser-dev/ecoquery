@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { Trash2 } from "lucide-react";
+import { useCallback } from "react";
 
 import { BarList, ColumnChart, StatStrip } from "#/components/charts";
 import { CountUp } from "#/components/count-up";
@@ -80,12 +81,32 @@ function PanelHeading({
 	);
 }
 
+const kgTick = (g: number) => `${Number((g / 1000).toPrecision(2))} kg`;
+
+function DeleteEntryButton({ id }: { id: number }) {
+	const router = useRouter();
+	const remove = useCallback(async () => {
+		await deleteEntry({ data: { id } });
+		await router.invalidate();
+	}, [id, router]);
+
+	return (
+		<button
+			aria-label="Delete entry"
+			className="hover:text-destructive cursor-pointer p-1"
+			onClick={remove}
+			type="button"
+		>
+			<Trash2 className="size-4" />
+		</button>
+	);
+}
+
 function Dashboard() {
 	const data = Route.useLoaderData();
 	const { user } = Route.useRouteContext();
 	const settings = useSettings();
 	const gPerKwh = useGridIntensity();
-	const router = useRouter();
 
 	if (data.totals.count === 0) {
 		return (
@@ -259,7 +280,7 @@ function Dashboard() {
 						value: co2(m.energyWh),
 						display: `${formatKgCo2(co2(m.energyWh))} · ${formatEnergy(m.energyWh)} · ${m.count.toLocaleString()} interactions`,
 					}))}
-					formatTick={(g) => `${Number((g / 1000).toPrecision(2))} kg`}
+					formatTick={kgTick}
 					title="Estimated carbon footprint per month"
 				/>
 			</section>
@@ -315,17 +336,7 @@ function Dashboard() {
 											{formatEnergy(e.energyWh)}
 										</td>
 										<td className="w-8 py-2.5 text-right">
-											<button
-												aria-label="Delete entry"
-												className="hover:text-destructive cursor-pointer p-1"
-												onClick={async () => {
-													await deleteEntry({ data: { id: e.id } });
-													await router.invalidate();
-												}}
-												type="button"
-											>
-												<Trash2 className="size-4" />
-											</button>
+											<DeleteEntryButton id={e.id} />
 										</td>
 									</tr>
 								))}

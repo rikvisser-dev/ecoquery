@@ -1,4 +1,5 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
+import { useCallback } from "react";
 
 import { authClient } from "#/lib/auth-client";
 
@@ -60,6 +61,11 @@ export function SiteHeader({ user }: Props) {
 	const inFootprint = useRouterState({
 		select: (s) => FOOTPRINT_PATHS.includes(s.location.pathname),
 	});
+	const signOut = useCallback(async () => {
+		await authClient.signOut();
+		await router.invalidate();
+		await router.navigate({ to: "/" });
+	}, [router]);
 
 	return (
 		<header className="site-header bg-paper sticky top-0 z-20 border-b-2">
@@ -88,15 +94,7 @@ export function SiteHeader({ user }: Props) {
 					{user ? (
 						<>
 							<span className="hidden text-xs sm:inline">{user.name}</span>
-							<button
-								className="btn-secondary"
-								onClick={async () => {
-									await authClient.signOut();
-									await router.invalidate();
-									await router.navigate({ to: "/" });
-								}}
-								type="button"
-							>
+							<button className="btn-secondary" onClick={signOut} type="button">
 								Sign out
 							</button>
 						</>
