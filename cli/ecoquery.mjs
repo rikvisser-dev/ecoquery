@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
- * ecoquery: log AI usage to EcoQuery from a terminal, a script or an agent.
+ * ecoquery: log AI usage to EcoQuery from a terminal, a script or an agent,
+ * import ChatGPT and Claude history, and export it all again.
  * One file, no dependencies, Node 18 or later.
  *
  *   ecoquery login                     save an API token (Settings → Agents)
  *   ecoquery log --model gpt-5         log one use
  *   ecoquery footprint --days 7        what your logged use has cost
+ *   ecoquery import export.zip         count a chat export here, send the counts
+ *   ecoquery export -o usage.csv       everything stored about your usage
  *   ecoquery install claude-code       log every Claude Code reply by itself
  *   ecoquery mcp                       MCP over stdio, for clients without HTTP
  *
@@ -18,18 +21,21 @@ import {
 	fstatSync,
 	mkdirSync,
 	openSync,
+	readdirSync,
 	readFileSync,
 	readSync,
 	realpathSync,
 	rmSync,
+	statSync,
 	writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
+import { inflateRawSync } from "node:zlib";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const DEFAULT_URL = "https://ecoquery.eu";
 const CONFIG_DIR = join(
 	process.env.XDG_CONFIG_HOME || join(homedir(), ".config"),
@@ -43,6 +49,8 @@ const CLAUDE_SETTINGS = join(
 /** Hooks must never hold up the agent for long. */
 const HOOK_TIMEOUT_MS = 5000;
 const REQUEST_TIMEOUT_MS = 15_000;
+/** Saving years of chat history is one bigger database write */
+const IMPORT_TIMEOUT_MS = 60_000;
 /** How much of a transcript's end to read when looking for the model */
 const TRANSCRIPT_TAIL_BYTES = 256 * 1024;
 /** Model ids often end in a release date: claude-sonnet-4-5-20250929 */
@@ -68,13 +76,29 @@ Usage:
   ecoquery footprint [--days N]    Totals for the last N days (default 30).
   ecoquery kinds                   The kinds of usage and their energy per use.
 
+  ecoquery import FILE [--dry-run] Import a ChatGPT or Claude data export: the .zip, its
+                                   conversations.json, or the folder it was unzipped into.
+                                   Responses are counted on this computer and only counts
+                                   per day and model are sent, never the messages. Replaces
+                                   your earlier import from the same app. --dry-run counts
+                                   without sending. ChatGPT: Settings → Data controls →
+                                   Export data. Claude: Settings → Privacy → Export data.
+  ecoquery imports                 List your imports.
+  ecoquery imports remove APP      Delete your chatgpt or claude import.
+  ecoquery export [options]        Everything stored about your usage.
+      --format json|csv            json (default): entries, imports and settings.
+                                   csv: one row per entry.
+      --from, --to YYYY-MM-DD      Only entries in this range.
+      --output FILE, -o FILE       Write to FILE, not the terminal. A .csv name means CSV.
+
   ecoquery install claude-code     Add hooks so Claude Code logs every reply.
   ecoquery uninstall claude-code   Remove them again.
   ecoquery hook claude-code        What those hooks run. Reads hook input on stdin.
 
-  ecoquery mcp                     Run the EcoQuery MCP server over stdio.
+  ecoquery mcp                     Run the EcoQuery MCP server over stdio. It adds an
+                                   import_chat_export tool that reads exports here.
 
-  Add --json to log, footprint or kinds for machine-readable output.
+  Add --json to log, footprint, kinds, import or imports for machine-readable output.
 
 Environment:
   ECOQUERY_TOKEN, ECOQUERY_URL     Override the saved token and site.`;
@@ -118,8 +142,11 @@ const requireToken = () => {
 	return s;
 };
 
-/** Calls the EcoQuery API and returns the parsed JSON, or throws a CliError. */
-const api = async (path, { method = "GET", body, timeout } = {}) => {
+/** Validation issues worth showing; a bad import could otherwise list thousands */
+const MAX_ISSUES_SHOWN = 5;
+
+/** Calls the EcoQuery API and returns the response, or throws a CliError if it failed. */
+const request = async (path, { method = "GET", body, timeout } = {}) => {
 	const { url, token } = requireToken();
 	let response;
 	try {
@@ -138,10 +165,11 @@ const api = async (path, { method = "GET", body, timeout } = {}) => {
 			cause: error,
 		});
 	}
-	const data = await response.json().catch(() => ({}));
 	if (!response.ok) {
+		const data = await response.json().catch(() => ({}));
 		const issues = data.issues
-			?.map((i) => `${i.path.join(".")}: ${i.message}`)
+			?.slice(0, MAX_ISSUES_SHOWN)
+			.map((i) => `${i.path.join(".")}: ${i.message}`)
 			.join("; ");
 		throw new CliError(
 			[data.error || `HTTP ${response.status}`, issues]
@@ -149,7 +177,13 @@ const api = async (path, { method = "GET", body, timeout } = {}) => {
 				.join(" ")
 		);
 	}
-	return data;
+	return response;
+};
+
+/** Calls the EcoQuery API and returns the parsed JSON, or throws a CliError. */
+const api = async (path, options) => {
+	const response = await request(path, options);
+	return response.json().catch(() => ({}));
 };
 
 const readStdin = async () => {
@@ -276,6 +310,562 @@ const kinds = async (args) => {
 			`${k.key.padEnd(16)} ${k.label}: about ${k.energyWh.toPrecision(3)} Wh per ${k.unit} (${k.lowWh.toPrecision(2)}–${k.highWh.toPrecision(3)})`
 		);
 	}
+};
+
+// ---------------------------------------------------------------------------
+// Chat exports
+// ---------------------------------------------------------------------------
+
+/** conversations.json, or conversations-1.json and so on when one is split */
+const CONVERSATIONS_FILE = /(?:^|\/)conversations(?:-\d+)?\.json$/u;
+const BYTE_ORDER_MARK = /^﻿/u;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/u;
+const CSV_FILE = /\.csv$/iu;
+/** Timestamps below this are in seconds, the rest in milliseconds */
+const MILLISECOND_TIMESTAMPS_FROM = 1e12;
+const MS_PER_SECOND = 1000;
+/** What the server keeps of a model name or a file name */
+const MAX_MODEL_LENGTH = 100;
+const MAX_FILE_NAME_LENGTH = 200;
+const PROVIDER_NAMES = { chatgpt: "ChatGPT", claude: "Claude" };
+const EXPORT_FORMATS = ["json", "csv"];
+
+const NOT_AN_EXPORT =
+	"Use the .zip from a ChatGPT or Claude data export, its conversations.json, or the folder it was unzipped into.";
+const DAMAGED_ZIP =
+	"This zip is damaged or incomplete. Download the export again, or unzip it and import the folder.";
+
+// A zip ends with a table of its files, which says where each one starts.
+// Exports over 4 GB or 65,535 files use the ZIP64 versions of these records.
+const ZIP_END = Buffer.from([0x50, 0x4b, 0x05, 0x06]);
+const ZIP64_END = 0x06_06_4b_50;
+const ZIP64_LOCATOR = 0x07_06_4b_50;
+const ZIP_CENTRAL_FILE = 0x02_01_4b_50;
+const ZIP_LOCAL_FILE = 0x04_03_4b_50;
+const ZIP64_EXTRA_FIELD = 1;
+const ZIP_END_SIZE = 22;
+const ZIP64_END_SIZE = 56;
+const ZIP64_LOCATOR_SIZE = 20;
+const ZIP_CENTRAL_FILE_SIZE = 46;
+const ZIP_LOCAL_FILE_SIZE = 30;
+const ZIP_MAX_COMMENT = 0xff_ff;
+/** A 4-byte size or offset with this value is in the ZIP64 extra field */
+const ZIP_IN_ZIP64 = 0xff_ff_ff_ff;
+const ZIP_STORED = 0;
+const ZIP_DEFLATED = 8;
+
+/** Reads exactly `length` bytes from `position` on. */
+const readAt = (fd, position, length) => {
+	const buffer = Buffer.alloc(length);
+	let done = 0;
+	while (done < length) {
+		const bytes = readSync(fd, buffer, done, length - done, position + done);
+		if (bytes === 0) {
+			throw new CliError(DAMAGED_ZIP);
+		}
+		done += bytes;
+	}
+	return buffer;
+};
+
+/** Where a zip's table of files starts, how long it is and how many it lists. */
+const zipDirectory = (fd, fileSize) => {
+	const tailLength = Math.min(fileSize, ZIP_END_SIZE + ZIP_MAX_COMMENT);
+	const tailStart = fileSize - tailLength;
+	const tail = readAt(fd, tailStart, tailLength);
+	const end = tail.lastIndexOf(ZIP_END, tailLength - ZIP_END_SIZE);
+	if (end < 0) {
+		throw new CliError(DAMAGED_ZIP);
+	}
+	const endAt = tailStart + end;
+	if (endAt >= ZIP64_LOCATOR_SIZE) {
+		const locator = readAt(fd, endAt - ZIP64_LOCATOR_SIZE, ZIP64_LOCATOR_SIZE);
+		if (locator.readUInt32LE(0) === ZIP64_LOCATOR) {
+			const end64 = readAt(
+				fd,
+				Number(locator.readBigUInt64LE(8)),
+				ZIP64_END_SIZE
+			);
+			if (end64.readUInt32LE(0) !== ZIP64_END) {
+				throw new CliError(DAMAGED_ZIP);
+			}
+			return {
+				files: Number(end64.readBigUInt64LE(32)),
+				length: Number(end64.readBigUInt64LE(40)),
+				offset: Number(end64.readBigUInt64LE(48)),
+			};
+		}
+	}
+	return {
+		files: tail.readUInt16LE(end + 10),
+		length: tail.readUInt32LE(end + 12),
+		offset: tail.readUInt32LE(end + 16),
+	};
+};
+
+/**
+ * A file's real sizes and offset, from the ZIP64 extra field when the table
+ * holds 0xFFFFFFFF instead. The field lists only those, in this order.
+ */
+const withZip64Values = (table, extraStart, extraEnd, file) => {
+	let at = extraStart;
+	while (at + 4 <= extraEnd) {
+		const id = table.readUInt16LE(at);
+		const size = table.readUInt16LE(at + 2);
+		if (id === ZIP64_EXTRA_FIELD) {
+			let field = at + 4;
+			const real = (value) => {
+				if (value !== ZIP_IN_ZIP64) {
+					return value;
+				}
+				const big = Number(table.readBigUInt64LE(field));
+				field += 8;
+				return big;
+			};
+			const size64 = real(file.size);
+			const compressedSize = real(file.compressedSize);
+			const offset = real(file.offset);
+			return { ...file, size: size64, compressedSize, offset };
+		}
+		at += 4 + size;
+	}
+	return file;
+};
+
+/** The files a zip holds, with where each one's data starts. */
+const zipFiles = (fd, fileSize) => {
+	const directory = zipDirectory(fd, fileSize);
+	if (directory.offset + directory.length > fileSize) {
+		throw new CliError(DAMAGED_ZIP);
+	}
+	const table = readAt(fd, directory.offset, directory.length);
+	const files = [];
+	let at = 0;
+	for (let n = 0; n < directory.files; n += 1) {
+		const fits = at + ZIP_CENTRAL_FILE_SIZE <= table.length;
+		if (!fits || table.readUInt32LE(at) !== ZIP_CENTRAL_FILE) {
+			throw new CliError(DAMAGED_ZIP);
+		}
+		const nameEnd = at + ZIP_CENTRAL_FILE_SIZE + table.readUInt16LE(at + 28);
+		const extraEnd = nameEnd + table.readUInt16LE(at + 30);
+		files.push(
+			withZip64Values(table, nameEnd, extraEnd, {
+				name: table.toString("utf8", at + ZIP_CENTRAL_FILE_SIZE, nameEnd),
+				encrypted: table.readUInt16LE(at + 8) % 2 === 1,
+				method: table.readUInt16LE(at + 10),
+				compressedSize: table.readUInt32LE(at + 20),
+				size: table.readUInt32LE(at + 24),
+				offset: table.readUInt32LE(at + 42),
+			})
+		);
+		at = extraEnd + table.readUInt16LE(at + 32);
+	}
+	return files;
+};
+
+/** One file from a zip, uncompressed. */
+const unzipFile = (fd, file) => {
+	if (file.encrypted) {
+		throw new CliError(
+			"This zip is password-protected. Unzip it and import the folder instead."
+		);
+	}
+	const header = readAt(fd, file.offset, ZIP_LOCAL_FILE_SIZE);
+	if (header.readUInt32LE(0) !== ZIP_LOCAL_FILE) {
+		throw new CliError(DAMAGED_ZIP);
+	}
+	const dataStart =
+		file.offset +
+		ZIP_LOCAL_FILE_SIZE +
+		header.readUInt16LE(26) +
+		header.readUInt16LE(28);
+	const data = readAt(fd, dataStart, file.compressedSize);
+	if (file.method === ZIP_STORED) {
+		return data;
+	}
+	if (file.method !== ZIP_DEFLATED) {
+		throw new CliError(
+			"This zip is compressed in a way ecoquery can't read. Unzip it and import the folder instead."
+		);
+	}
+	try {
+		return inflateRawSync(data);
+	} catch (error) {
+		throw new CliError(DAMAGED_ZIP, { cause: error });
+	}
+};
+
+const startsLikeZip = (path, size) => {
+	if (size < 2) {
+		return false;
+	}
+	const fd = openSync(path, "r");
+	try {
+		return readAt(fd, 0, 2).toString("latin1") === "PK";
+	} finally {
+		closeSync(fd);
+	}
+};
+
+/** The conversations files of an export, from its zip, its folder or itself. */
+const conversationFiles = (path) => {
+	let stats;
+	try {
+		stats = statSync(path);
+	} catch (error) {
+		throw new CliError(`Nothing found at ${path}.`, { cause: error });
+	}
+	if (stats.isDirectory()) {
+		const names = readdirSync(path)
+			.filter((name) => CONVERSATIONS_FILE.test(name))
+			.sort();
+		if (names.length === 0) {
+			throw new CliError(`No conversations.json in ${path}. ${NOT_AN_EXPORT}`);
+		}
+		return names.map((name) => readFileSync(join(path, name)));
+	}
+	if (!startsLikeZip(path, stats.size)) {
+		return [readFileSync(path)];
+	}
+	const fd = openSync(path, "r");
+	try {
+		const files = zipFiles(fd, stats.size).filter((file) =>
+			CONVERSATIONS_FILE.test(file.name)
+		);
+		if (files.length === 0) {
+			throw new CliError(`No conversations.json in this zip. ${NOT_AN_EXPORT}`);
+		}
+		return files.map((file) => unzipFile(fd, file));
+	} finally {
+		closeSync(fd);
+	}
+};
+
+/** A conversations file, parsed. Errors never quote it: it holds the user's chats. */
+const parseConversations = (bytes) => {
+	let text;
+	try {
+		text = bytes.toString("utf8").replace(BYTE_ORDER_MARK, "");
+	} catch (error) {
+		throw new CliError(
+			"This export's conversations are too big to read (over about 500 MB).",
+			{ cause: error }
+		);
+	}
+	let conversations;
+	try {
+		conversations = JSON.parse(text);
+	} catch (error) {
+		throw new CliError(`This isn't valid JSON. ${NOT_AN_EXPORT}`, {
+			cause: error,
+		});
+	}
+	if (!Array.isArray(conversations)) {
+		throw new CliError(`Expected a list of conversations. ${NOT_AN_EXPORT}`);
+	}
+	return conversations;
+};
+
+/** "2024-10-27" from a timestamp in seconds, milliseconds or ISO form. */
+const isoDate = (value) => {
+	let date = null;
+	if (typeof value === "number" && Number.isFinite(value)) {
+		date = new Date(
+			value < MILLISECOND_TIMESTAMPS_FROM ? value * MS_PER_SECOND : value
+		);
+	} else if (typeof value === "string") {
+		date = new Date(value);
+	}
+	if (!date || Number.isNaN(date.getTime())) {
+		return null;
+	}
+	const day = date.toISOString().slice(0, 10);
+	return ISO_DAY.test(day) ? day : null;
+};
+
+/** The model a reply names, as written, or null. The server tidies it up. */
+const modelName = (value) =>
+	typeof value === "string" && value.trim() !== ""
+		? value.trim().slice(0, MAX_MODEL_LENGTH)
+		: null;
+
+/** Counts per day, model and kind; text responses leave the kind to the server. */
+const dayCounter = () => {
+	const days = new Map();
+	const add = (date, count, { model = null, kind = null } = {}) => {
+		const key = `${date}|${kind ?? ""}|${model ?? ""}`;
+		const day = days.get(key) ?? { date, count: 0 };
+		if (model) {
+			day.model = model;
+		}
+		if (kind) {
+			day.kind = kind;
+		}
+		day.count += count;
+		days.set(key, day);
+	};
+	return { add, days: () => [...days.values()] };
+};
+
+const isImagePart = (part) =>
+	typeof part === "object" &&
+	part !== null &&
+	part.content_type === "image_asset_pointer";
+
+const hasText = (parts) =>
+	parts.some((p) => typeof p === "string" && p.trim().length > 0);
+
+/** Counts one ChatGPT message: a generated image or a text reply. */
+const countChatGptMessage = (counter, message, date) => {
+	const role = message.author?.role;
+	const parts = Array.isArray(message.content?.parts)
+		? message.content.parts
+		: [];
+	const images = parts.filter(isImagePart).length;
+	if (role === "tool" && images > 0) {
+		counter.add(date, images, { kind: "image" });
+		return;
+	}
+	const isTextReply =
+		role === "assistant" && message.content?.content_type === "text";
+	if (isTextReply && hasText(parts)) {
+		const model = modelName(
+			message.metadata?.model_slug ?? message.metadata?.default_model_slug
+		);
+		counter.add(date, 1, { model });
+	}
+};
+
+const countChatGpt = (conversations) => {
+	const counter = dayCounter();
+	for (const conversation of conversations) {
+		const fallback = isoDate(conversation?.create_time);
+		for (const node of Object.values(conversation?.mapping ?? {})) {
+			const message = node?.message;
+			const date = message ? (isoDate(message.create_time) ?? fallback) : null;
+			if (message && date) {
+				countChatGptMessage(counter, message, date);
+			}
+		}
+	}
+	return counter.days();
+};
+
+const countClaude = (conversations) => {
+	const counter = dayCounter();
+	for (const conversation of conversations) {
+		const fallback = isoDate(conversation?.created_at);
+		const messages = Array.isArray(conversation?.chat_messages)
+			? conversation.chat_messages
+			: [];
+		for (const message of messages) {
+			const date =
+				message?.sender === "assistant"
+					? (isoDate(message.created_at) ?? fallback)
+					: null;
+			if (date) {
+				// Claude exports rarely name the model; use it when they do
+				const model = modelName(message.model ?? conversation.model);
+				counter.add(date, 1, { model });
+			}
+		}
+	}
+	return counter.days();
+};
+
+/**
+ * Counts the AI responses in an export's conversations, per day and model.
+ * This is the only code that reads the messages, and none of their text
+ * leaves it: the result holds dates, model names and counts.
+ */
+export const countConversations = (conversations) => {
+	const first = conversations.find((c) => c && typeof c === "object");
+	if (!first) {
+		throw new CliError("This export has no conversations.");
+	}
+	if ("mapping" in first) {
+		return {
+			provider: "chatgpt",
+			conversations: conversations.length,
+			days: countChatGpt(conversations),
+		};
+	}
+	if ("chat_messages" in first) {
+		return {
+			provider: "claude",
+			conversations: conversations.length,
+			days: countClaude(conversations),
+		};
+	}
+	throw new CliError(`Unrecognised format. ${NOT_AN_EXPORT}`);
+};
+
+const expandHome = (path) =>
+	path === "~" || path.startsWith("~/") ? join(homedir(), path.slice(1)) : path;
+
+/**
+ * Reads a ChatGPT or Claude export and returns exactly what an import sends:
+ * the app, how many conversations, counts per day and model, and the name
+ * of the file.
+ */
+export const readChatExport = (path) => {
+	const fullPath = expandHome(path);
+	let conversations = [];
+	for (const bytes of conversationFiles(fullPath)) {
+		conversations = conversations.concat(parseConversations(bytes));
+	}
+	const counted = countConversations(conversations);
+	if (counted.days.length === 0) {
+		throw new CliError("No AI responses found in this export.");
+	}
+	return {
+		...counted,
+		fileName: basename(fullPath).slice(0, MAX_FILE_NAME_LENGTH),
+	};
+};
+
+const plural = (n, singular, pluralForm = `${singular}s`) =>
+	`${n.toLocaleString("en")} ${n === 1 ? singular : pluralForm}`;
+
+/** One line on what an export holds, before anything is sent. */
+const describeCounts = ({ provider, conversations, days }) => {
+	const total = days.reduce((n, d) => n + d.count, 0);
+	const images = days
+		.filter((d) => d.kind === "image")
+		.reduce((n, d) => n + d.count, 0);
+	const responses = plural(total - images, "response");
+	const what =
+		images > 0 ? `${responses} and ${plural(images, "image")}` : responses;
+	const dates = days.map((d) => d.date).sort();
+	return `Your ${PROVIDER_NAMES[provider]} export has ${what} in ${plural(conversations, "conversation")}, ${dates[0]} to ${dates.at(-1)}.`;
+};
+
+const importChats = async (args) => {
+	const { values, positionals } = parseArgs({
+		args,
+		options: { "dry-run": { type: "boolean" }, json: { type: "boolean" } },
+		allowPositionals: true,
+	});
+	if (positionals.length !== 1) {
+		throw new CliError(
+			`Name the export to import: \`ecoquery import <file>\`. ${NOT_AN_EXPORT}`
+		);
+	}
+	const dryRun = values["dry-run"];
+	if (!dryRun) {
+		// Before reading what can be a big file
+		requireToken();
+	}
+	const upload = readChatExport(positionals[0]);
+	if (dryRun) {
+		console.log(
+			values.json
+				? JSON.stringify(upload, null, 2)
+				: `${describeCounts(upload)}\nNothing was sent. Run it again without --dry-run to import these counts.`
+		);
+		return;
+	}
+	const data = await api("/api/v1/imports", {
+		method: "POST",
+		body: upload,
+		timeout: IMPORT_TIMEOUT_MS,
+	});
+	console.log(
+		values.json ? JSON.stringify(data.import, null, 2) : data.message
+	);
+};
+
+const imports = async (args) => {
+	const { values, positionals } = parseArgs({
+		args,
+		options: { json: { type: "boolean" } },
+		allowPositionals: true,
+	});
+	const [action, provider, ...rest] = positionals;
+	if (action === undefined) {
+		const data = await api("/api/v1/imports");
+		console.log(
+			values.json ? JSON.stringify(data.imports, null, 2) : data.message
+		);
+		return;
+	}
+	const isRemove =
+		action === "remove" &&
+		Object.hasOwn(PROVIDER_NAMES, provider ?? "") &&
+		rest.length === 0;
+	if (!isRemove) {
+		throw new CliError(
+			"`ecoquery imports` lists your imports, and `ecoquery imports remove chatgpt` (or claude) deletes one."
+		);
+	}
+	const data = await api(`/api/v1/imports?provider=${provider}`, {
+		method: "DELETE",
+	});
+	console.log(
+		values.json ? JSON.stringify(data.removed, null, 2) : data.message
+	);
+};
+
+/** Rows in a CSV export: line breaks outside quotes, less the header's. */
+export const csvRows = (csv) => {
+	let lines = 0;
+	let quoted = false;
+	for (const char of csv) {
+		if (char === '"') {
+			quoted = !quoted;
+		} else if (char === "\n" && !quoted) {
+			lines += 1;
+		}
+	}
+	return Math.max(0, lines - 1);
+};
+
+/** The export as text to save, and how many entries it holds. */
+const exportBody = async (response, format) => {
+	if (format === "csv") {
+		const csv = await response.text();
+		return { body: csv, entries: csvRows(csv) };
+	}
+	const data = await response.json();
+	return {
+		body: `${JSON.stringify(data, null, 2)}\n`,
+		entries: data.entries.length,
+	};
+};
+
+const exportUsage = async (args) => {
+	const { values } = parseArgs({
+		args,
+		options: {
+			format: { type: "string" },
+			from: { type: "string" },
+			to: { type: "string" },
+			output: { type: "string", short: "o" },
+		},
+	});
+	const format =
+		values.format ?? (CSV_FILE.test(values.output ?? "") ? "csv" : "json");
+	if (!EXPORT_FORMATS.includes(format)) {
+		throw new CliError("--format is json or csv.");
+	}
+	const query = new URLSearchParams({ format });
+	for (const key of ["from", "to"]) {
+		if (values[key]) {
+			query.set(key, values[key]);
+		}
+	}
+	const { body, entries } = await exportBody(
+		await request(`/api/v1/export?${query}`),
+		format
+	);
+	if (!values.output) {
+		process.stdout.write(body);
+		return;
+	}
+	writeFileSync(values.output, body);
+	console.log(
+		`Saved ${plural(entries, "entry", "entries")} to ${values.output}.`
+	);
 };
 
 // ---------------------------------------------------------------------------
@@ -417,50 +1007,153 @@ const uninstallClaudeCode = () => {
 // ---------------------------------------------------------------------------
 
 /**
+ * A tool the stdio server adds to the remote server's, because it reads a
+ * file on this computer, which the remote server can't. Only counts leave,
+ * as with `ecoquery import`.
+ */
+const IMPORT_TOOL = {
+	name: "import_chat_export",
+	title: "Import a chat export",
+	description:
+		"Count the AI responses in a ChatGPT or Claude data export on this computer and save only the counts, per day and model, to the user's EcoQuery log. Replaces their earlier import from the same app. Give the path; never open the export yourself, since it holds the user's conversations.",
+	inputSchema: {
+		type: "object",
+		properties: {
+			path: {
+				type: "string",
+				description:
+					"The export: the .zip from ChatGPT or Claude, its conversations.json, or the folder it was unzipped into. ~ is the home folder.",
+			},
+			dry_run: {
+				type: "boolean",
+				description: "Count and report without saving anything.",
+			},
+		},
+		required: ["path"],
+		additionalProperties: false,
+	},
+	annotations: {
+		readOnlyHint: false,
+		destructiveHint: true,
+		idempotentHint: true,
+	},
+};
+
+const toolResult = (text, isError = false) => ({
+	content: [{ type: "text", text }],
+	isError,
+});
+
+/** Runs import_chat_export. Failures go back as results, for the agent to read. */
+const callImportTool = async (args) => {
+	try {
+		const path = typeof args?.path === "string" ? args.path.trim() : "";
+		if (!path) {
+			throw new CliError("Give the path of the export as path.");
+		}
+		const upload = readChatExport(path);
+		if (args.dry_run === true) {
+			return toolResult(`${describeCounts(upload)} Nothing was saved.`);
+		}
+		const data = await api("/api/v1/imports", {
+			method: "POST",
+			body: upload,
+			timeout: IMPORT_TIMEOUT_MS,
+		});
+		return toolResult(data.message);
+	} catch (error) {
+		return toolResult(
+			error instanceof Error ? error.message : String(error),
+			true
+		);
+	}
+};
+
+/** The remote server's tools/list reply with the local tool added. */
+export const withLocalTools = (replyText) => {
+	let reply;
+	try {
+		reply = JSON.parse(replyText);
+	} catch {
+		return replyText;
+	}
+	const tools = reply?.result?.tools;
+	if (
+		!Array.isArray(tools) ||
+		tools.some((t) => t?.name === IMPORT_TOOL.name)
+	) {
+		return replyText;
+	}
+	tools.push(IMPORT_TOOL);
+	return JSON.stringify(reply);
+};
+
+/** Sends one message on to the remote MCP endpoint and returns its reply, if any. */
+const relay = async (line, message, { url, token }) => {
+	const response = await fetch(`${url}/mcp`, {
+		method: "POST",
+		headers: {
+			authorization: `Bearer ${token}`,
+			"content-type": "application/json",
+			accept: "application/json, text/event-stream",
+			"user-agent": `ecoquery-cli/${VERSION}`,
+		},
+		body: line,
+		signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+	});
+	if (response.status === 202) {
+		return null;
+	}
+	const reply = (await response.text()).trim();
+	if (reply.includes('"jsonrpc"')) {
+		return message?.method === "tools/list" ? withLocalTools(reply) : reply;
+	}
+	const data = JSON.parse(reply || "{}");
+	throw new Error(data.error || `HTTP ${response.status}`);
+};
+
+/** The reply to one line of JSON-RPC, or null when none is due. */
+const replyTo = async (line, server) => {
+	let message = null;
+	try {
+		message = JSON.parse(line);
+	} catch {
+		// Sent on as is: the server answers with a parse error.
+	}
+	const id = message?.id ?? null;
+	try {
+		const isImport =
+			message?.method === "tools/call" &&
+			message.params?.name === IMPORT_TOOL.name;
+		if (!isImport) {
+			return await relay(line, message, server);
+		}
+		const result = await callImportTool(message.params.arguments);
+		return id === null ? null : JSON.stringify({ jsonrpc: "2.0", id, result });
+	} catch (error) {
+		return id === null
+			? null
+			: JSON.stringify({
+					jsonrpc: "2.0",
+					id,
+					error: { code: -32_603, message: error.message },
+				});
+	}
+};
+
+/**
  * Relays newline-delimited JSON-RPC from stdin to the remote MCP endpoint,
  * one message at a time and in order, and writes the replies to stdout.
+ * import_chat_export is answered here instead (see IMPORT_TOOL).
  */
 const mcp = async () => {
-	const { url, token } = requireToken();
+	const server = requireToken();
 	const rl = createInterface({ input: process.stdin, terminal: false });
 	for await (const line of rl) {
-		if (!line.trim()) {
-			continue;
-		}
-		let id = null;
-		try {
-			id = JSON.parse(line)?.id ?? null;
-		} catch {
-			// Sent on as is: the server answers with a parse error.
-		}
-		try {
-			const response = await fetch(`${url}/mcp`, {
-				method: "POST",
-				headers: {
-					authorization: `Bearer ${token}`,
-					"content-type": "application/json",
-					accept: "application/json, text/event-stream",
-					"user-agent": `ecoquery-cli/${VERSION}`,
-				},
-				body: line,
-				signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-			});
-			if (response.status === 202) {
-				continue;
-			}
-			const reply = await response.text();
-			const isJsonRpc = reply.includes('"jsonrpc"');
-			if (isJsonRpc) {
-				process.stdout.write(`${reply.trim()}\n`);
-				continue;
-			}
-			const data = JSON.parse(reply || "{}");
-			throw new Error(data.error || `HTTP ${response.status}`);
-		} catch (error) {
-			if (id !== null) {
-				process.stdout.write(
-					`${JSON.stringify({ jsonrpc: "2.0", id, error: { code: -32_603, message: error.message } })}\n`
-				);
+		if (line.trim()) {
+			const reply = await replyTo(line, server);
+			if (reply !== null) {
+				process.stdout.write(`${reply}\n`);
 			}
 		}
 	}
@@ -476,6 +1169,9 @@ const COMMANDS = {
 	footprint,
 	status: footprint,
 	kinds,
+	import: importChats,
+	imports,
+	export: exportUsage,
 	mcp,
 	hook: (args) => {
 		if (args[0] !== "claude-code") {

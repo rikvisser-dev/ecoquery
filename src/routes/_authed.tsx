@@ -42,7 +42,6 @@ const tabs = [
 	{ to: "/dashboard", label: "Overview" },
 	{ to: "/insights", label: "Insights" },
 	{ to: "/log", label: "Log usage" },
-	{ to: "/import", label: "Import chats" },
 	{ to: "/history", label: "History" },
 	{ to: "/settings", label: "Settings" },
 ] as const;

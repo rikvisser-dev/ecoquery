@@ -40,7 +40,6 @@
 		"@tanstack/react-start": "1.170.1",
 		"better-auth": "^1.5.3",
 		"drizzle-orm": "^0.45.1",
-		"fflate": "^0.8.4",
 		"lucide-react": "^0.577.0",
 		"posthog-js": "^1.459.2",
 		"posthog-node": "^6.9.2",

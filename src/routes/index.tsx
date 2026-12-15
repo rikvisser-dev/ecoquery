@@ -172,8 +172,9 @@ function Home() {
 							Count your own
 						</h2>
 						<p className="mt-5 max-w-[34rem] text-lg">
-							Import your ChatGPT or Claude history, or log usage by hand. The
-							export file is read in your browser and only the counts are
+							Let your AI agents log their own use, import your ChatGPT or
+							Claude history with the ecoquery CLI, or log usage by hand.
+							Exports are read on your own computer and only the counts are
 							stored.
 						</p>
 					</div>

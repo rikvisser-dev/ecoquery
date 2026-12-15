@@ -15,13 +15,10 @@ import {
 import {
 	addManualEntry,
 	deleteEntry,
-	deleteImport,
 	deleteMyUsage,
 	getDashboard,
 	getHistory,
-	getImports,
 	getSettings,
-	saveImport,
 	saveSettings,
 } from "#/server/usage";
 
@@ -112,13 +109,6 @@ export const historyQuery = (
 		queryFn: () => getHistory({ data: search }),
 	});
 
-/** Chat exports the user has imported. */
-export const importsQuery = (userId: string) =>
-	queryOptions({
-		queryKey: [...USAGE, userId, "imports"],
-		queryFn: () => getImports(),
-	});
-
 /** The grid and monthly budget chosen in Settings. */
 export const settingsQuery = (userId: string) =>
 	queryOptions({
@@ -148,16 +138,6 @@ export const addManualEntryMutation = mutationOptions({
 
 export const deleteEntryMutation = mutationOptions({
 	mutationFn: (id: number) => deleteEntry({ data: { id } }),
-	meta: { invalidates: [USAGE] },
-});
-
-export const saveImportMutation = mutationOptions({
-	mutationFn: (chats: DataOf<typeof saveImport>) => saveImport({ data: chats }),
-	meta: { invalidates: [USAGE] },
-});
-
-export const deleteImportMutation = mutationOptions({
-	mutationFn: (id: string) => deleteImport({ data: { id } }),
 	meta: { invalidates: [USAGE] },
 });
 

@@ -8,7 +8,6 @@ const FOOTPRINT_PATHS = [
 	"/dashboard",
 	"/insights",
 	"/log",
-	"/import",
 	"/history",
 	"/settings",
 ];

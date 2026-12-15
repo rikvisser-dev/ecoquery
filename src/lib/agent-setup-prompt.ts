@@ -8,10 +8,7 @@
  * plus a line in their own user-level instructions, because not every client
  * shows a server's instructions to the model.
  */
-import { SITE_URL } from "./site";
-
-/** The ecoquery CLI on npm (cli/package.json). */
-export const CLI_PACKAGE = "@rivi-software/ecoquery";
+import { CLI_PACKAGE, SITE_URL } from "./site";
 
 export interface AgentSetupPromptInput {
 	/** The site the token was made on, e.g. https://ecoquery.eu */
@@ -34,7 +31,7 @@ export const agentSetupPrompt = ({
 		`EcoQuery (${origin}) keeps a log of my AI use and estimates its energy, carbon and water footprint. From now on, every reply or task you finish for me should be logged there. Only ever send a count, your model id and the name of this app, never my prompts, code or files.`,
 		"",
 		`My EcoQuery API token is ${token}`,
-		"It can only log usage and read my totals. Keep it in my user-level settings in my home folder, never in a project's files, where it could be committed.",
+		"It can log, import and export my usage, but it can't see or change my account. Keep it in my user-level settings in my home folder, never in a project's files, where it could be committed.",
 		"",
 		"1. Work out which app you are running in (Claude Code, Codex, Cursor, Gemini CLI or another) and the id of the model you run as. If you can't tell the model, leave it out when you log rather than guess.",
 		"",
@@ -48,7 +45,7 @@ export const agentSetupPrompt = ({
 		`   URL: ${origin}/mcp (Streamable HTTP)`,
 		`   Header: Authorization: Bearer ${token}`,
 		`   If you can only start local (stdio) servers, use the command \`npx -y ${CLI_PACKAGE} mcp\` with the environment variable ECOQUERY_TOKEN=${token}${urlEnv} instead.`,
-		"   Its tools are log_usage, get_footprint and list_kinds. So that you keep logging in new sessions, also add this line to your user-level instructions file (such as ~/.codex/AGENTS.md or ~/.gemini/GEMINI.md, never a project's). If your app keeps them only in its settings screen, as Cursor does, give me the line to paste there instead:",
+		"   Its tools are log_usage, get_footprint, export_usage and list_kinds. So that you keep logging in new sessions, also add this line to your user-level instructions file (such as ~/.codex/AGENTS.md or ~/.gemini/GEMINI.md, never a project's). If your app keeps them only in its settings screen, as Cursor does, give me the line to paste there instead:",
 		"   When you finish a task or reply for me, call the ecoquery tool log_usage once for it (not per tool call), with count 1, your model id and the name of this app as tool.",
 		"",
 		"4. If you can't use MCP at all, install the CLI and log in as in step 2, then add this line to your user-level instructions file instead:",

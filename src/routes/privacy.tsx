@@ -29,7 +29,7 @@ const STORED = [
 	],
 	[
 		"Usage agents log",
-		"If you make an API token, the same fields for each use an agent or the ecoquery CLI reports: date, tool, model, kind, count and an optional note. Without a note, a day's uses of one tool and model are kept as a single running total. The Claude Code hook sends only the model name, never the conversation.",
+		"If you make an API token, the same fields for each use an agent or the ecoquery CLI reports: date, tool, model, kind, count and an optional note. Without a note, a day's uses of one tool and model are kept as a single running total. The Claude Code hook sends only the model name, never the conversation. A token can also import and export your usage, but it can't see or change your account.",
 	],
 	[
 		"API tokens",
@@ -60,7 +60,7 @@ const PROCESSORS = [
 ];
 
 const NOT_STORED = [
-	"The text of your chats. Export files are read in your browser and only counts are sent.",
+	"The text of your chats. The ecoquery CLI reads export files on your own computer and sends only counts.",
 	"Advertising trackers or cookies for analytics. This site loads no third-party scripts or fonts.",
 	"Payment details. There is nothing to pay for.",
 	"Anything from the share buttons. They are plain links: no social network hears about your visit unless you click one.",
@@ -165,9 +165,11 @@ function Privacy() {
 						<Link className="link" to="/settings">
 							Settings
 						</Link>{" "}
-						you can download everything stored about your usage as JSON or CSV,
-						clear all usage data, revoke API tokens, or delete your account.
-						Deleting the account removes all of the above straight away.
+						you can clear all usage data, revoke API tokens, or delete your
+						account. Deleting the account removes all of the above straight
+						away. With an API token, the ecoquery CLI (
+						<code>ecoquery export</code>) or the EcoQuery MCP server exports
+						everything stored about your usage as JSON or CSV.
 					</p>
 				</div>
 			</section>

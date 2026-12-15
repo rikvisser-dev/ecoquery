@@ -1,7 +1,7 @@
 /**
  * A small Model Context Protocol server over Streamable HTTP, stateless and
  * JSON-only: each POST carries one JSON-RPC message and gets one JSON reply,
- * with no session and no server-sent events. That is all three tools need.
+ * with no session and no server-sent events. That is all its tools need.
  *
  * The protocol work lives here, without Cloudflare imports, so it can be
  * tested in Node. The data work is passed in as `McpTools`.
@@ -9,15 +9,19 @@
 import { ZodError } from "zod";
 
 import { agentLogSchema, describeKinds, footprintSchema } from "./agent-log";
+import { CLI_PACKAGE } from "./site";
+import type { ExportFormat } from "./usage-export";
+import { exportToolSchema, MAX_TOOL_ENTRIES } from "./usage-export";
 
-export const SERVER_INFO = { name: "ecoquery", version: "1.0.0" } as const;
+export const SERVER_INFO = { name: "ecoquery", version: "1.1.0" } as const;
 
 /** Newest first. A client asking for one of these gets it back. */
 const SUPPORTED_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 const INSTRUCTIONS = `EcoQuery keeps a log of AI usage and estimates its energy, carbon and water footprint.
 Call log_usage once at the end of every task or reply you finish for the user, with count 1 and your exact model id. Leave kind out unless you know better: a text model's agent turn counts as a long or reasoning prompt. Add a short note only if the user wants one; never put the user's content in it.
-Call get_footprint when the user asks what their AI use has cost.`;
+Call get_footprint when the user asks what their AI use has cost, and export_usage when they want the logged usage itself, entry by entry.
+To import a ChatGPT or Claude data export, call import_chat_export if you have it (the local ecoquery server adds it), or else run \`npx -y ${CLI_PACKAGE} import <file>\`. Both count responses on this computer and send only the counts. Never open the export yourself: it holds the user's conversations.`;
 
 const ERROR = {
 	parse: -32_700,
@@ -27,6 +31,12 @@ const ERROR = {
 } as const;
 
 export interface McpTools {
+	/** A summary line, then the data */
+	export: (input: {
+		format: ExportFormat;
+		from?: string;
+		to?: string;
+	}) => Promise<[string, string]>;
 	footprint: (input: { days: number }) => Promise<string>;
 	log: (input: unknown) => Promise<string>;
 }
@@ -97,6 +107,32 @@ const TOOLS = [
 		annotations: { readOnlyHint: true },
 	},
 	{
+		name: "export_usage",
+		title: "Export AI usage",
+		description: `The user's logged and imported AI usage, entry by entry, with each entry's estimated energy: for a table, a file or your own analysis. Holds the newest ${MAX_TOOL_ENTRIES.toLocaleString("en")} entries at most; the summary says how to get older ones.`,
+		inputSchema: {
+			type: "object",
+			properties: {
+				from: {
+					type: "string",
+					description: "YYYY-MM-DD. Only entries on or after this day.",
+				},
+				to: {
+					type: "string",
+					description: "YYYY-MM-DD. Only entries on or before this day.",
+				},
+				format: {
+					type: "string",
+					enum: ["csv", "json"],
+					description:
+						"csv, the default, has a row per entry. json also holds the user's chat imports and settings.",
+				},
+			},
+			additionalProperties: false,
+		},
+		annotations: { readOnlyHint: true },
+	},
+	{
 		name: "list_kinds",
 		title: "List usage kinds",
 		description:
@@ -152,8 +188,11 @@ const fail = (
 	error: { code, message },
 });
 
-const text = (body: string, isError = false) => ({
-	content: [{ type: "text", text: body }],
+const text = (body: string | string[], isError = false) => ({
+	content: (Array.isArray(body) ? body : [body]).map((t) => ({
+		type: "text",
+		text: t,
+	})),
 	isError,
 });
 
@@ -178,6 +217,9 @@ const callTool = async (
 		}
 		if (name === "get_footprint") {
 			return text(await tools.footprint(footprintSchema.parse(args ?? {})));
+		}
+		if (name === "export_usage") {
+			return text(await tools.export(exportToolSchema.parse(args ?? {})));
 		}
 		if (name === "list_kinds") {
 			return text(describeKinds());

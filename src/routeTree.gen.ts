@@ -25,12 +25,13 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AuthedDashboardRouteImport } from './routes/_authed/dashboard'
 import { Route as AuthedHistoryRouteImport } from './routes/_authed/history'
-import { Route as AuthedImportRouteImport } from './routes/_authed/import'
 import { Route as AuthedInsightsRouteImport } from './routes/_authed/insights'
 import { Route as AuthedLogRouteImport } from './routes/_authed/log'
 import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiV1ExportRouteImport } from './routes/api/v1/export'
 import { Route as ApiV1FootprintRouteImport } from './routes/api/v1/footprint'
+import { Route as ApiV1ImportsRouteImport } from './routes/api/v1/imports'
 import { Route as ApiV1KindsRouteImport } from './routes/api/v1/kinds'
 import { Route as ApiV1UsageRouteImport } from './routes/api/v1/usage'
 
@@ -113,11 +114,6 @@ const AuthedHistoryRoute = AuthedHistoryRouteImport.update({
   path: '/history',
   getParentRoute: () => AuthedRoute,
 } as any)
-const AuthedImportRoute = AuthedImportRouteImport.update({
-  id: '/import',
-  path: '/import',
-  getParentRoute: () => AuthedRoute,
-} as any)
 const AuthedInsightsRoute = AuthedInsightsRouteImport.update({
   id: '/insights',
   path: '/insights',
@@ -138,9 +134,19 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1ExportRoute = ApiV1ExportRouteImport.update({
+  id: '/api/v1/export',
+  path: '/api/v1/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1FootprintRoute = ApiV1FootprintRouteImport.update({
   id: '/api/v1/footprint',
   path: '/api/v1/footprint',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ImportsRoute = ApiV1ImportsRouteImport.update({
+  id: '/api/v1/imports',
+  path: '/api/v1/imports',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1KindsRoute = ApiV1KindsRouteImport.update({
@@ -170,12 +176,13 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/dashboard': typeof AuthedDashboardRoute
   '/history': typeof AuthedHistoryRoute
-  '/import': typeof AuthedImportRoute
   '/insights': typeof AuthedInsightsRoute
   '/log': typeof AuthedLogRoute
   '/settings': typeof AuthedSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/export': typeof ApiV1ExportRoute
   '/api/v1/footprint': typeof ApiV1FootprintRoute
+  '/api/v1/imports': typeof ApiV1ImportsRoute
   '/api/v1/kinds': typeof ApiV1KindsRoute
   '/api/v1/usage': typeof ApiV1UsageRoute
 }
@@ -195,12 +202,13 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/dashboard': typeof AuthedDashboardRoute
   '/history': typeof AuthedHistoryRoute
-  '/import': typeof AuthedImportRoute
   '/insights': typeof AuthedInsightsRoute
   '/log': typeof AuthedLogRoute
   '/settings': typeof AuthedSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/export': typeof ApiV1ExportRoute
   '/api/v1/footprint': typeof ApiV1FootprintRoute
+  '/api/v1/imports': typeof ApiV1ImportsRoute
   '/api/v1/kinds': typeof ApiV1KindsRoute
   '/api/v1/usage': typeof ApiV1UsageRoute
 }
@@ -222,12 +230,13 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/_authed/dashboard': typeof AuthedDashboardRoute
   '/_authed/history': typeof AuthedHistoryRoute
-  '/_authed/import': typeof AuthedImportRoute
   '/_authed/insights': typeof AuthedInsightsRoute
   '/_authed/log': typeof AuthedLogRoute
   '/_authed/settings': typeof AuthedSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/export': typeof ApiV1ExportRoute
   '/api/v1/footprint': typeof ApiV1FootprintRoute
+  '/api/v1/imports': typeof ApiV1ImportsRoute
   '/api/v1/kinds': typeof ApiV1KindsRoute
   '/api/v1/usage': typeof ApiV1UsageRoute
 }
@@ -249,12 +258,13 @@ export interface FileRouteTypes {
     | '/signup'
     | '/dashboard'
     | '/history'
-    | '/import'
     | '/insights'
     | '/log'
     | '/settings'
     | '/api/auth/$'
+    | '/api/v1/export'
     | '/api/v1/footprint'
+    | '/api/v1/imports'
     | '/api/v1/kinds'
     | '/api/v1/usage'
   fileRoutesByTo: FileRoutesByTo
@@ -274,12 +284,13 @@ export interface FileRouteTypes {
     | '/signup'
     | '/dashboard'
     | '/history'
-    | '/import'
     | '/insights'
     | '/log'
     | '/settings'
     | '/api/auth/$'
+    | '/api/v1/export'
     | '/api/v1/footprint'
+    | '/api/v1/imports'
     | '/api/v1/kinds'
     | '/api/v1/usage'
   id:
@@ -300,12 +311,13 @@ export interface FileRouteTypes {
     | '/signup'
     | '/_authed/dashboard'
     | '/_authed/history'
-    | '/_authed/import'
     | '/_authed/insights'
     | '/_authed/log'
     | '/_authed/settings'
     | '/api/auth/$'
+    | '/api/v1/export'
     | '/api/v1/footprint'
+    | '/api/v1/imports'
     | '/api/v1/kinds'
     | '/api/v1/usage'
   fileRoutesById: FileRoutesById
@@ -326,7 +338,9 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiV1ExportRoute: typeof ApiV1ExportRoute
   ApiV1FootprintRoute: typeof ApiV1FootprintRoute
+  ApiV1ImportsRoute: typeof ApiV1ImportsRoute
   ApiV1KindsRoute: typeof ApiV1KindsRoute
   ApiV1UsageRoute: typeof ApiV1UsageRoute
 }
@@ -445,13 +459,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedHistoryRouteImport
       parentRoute: typeof AuthedRoute
     }
-    '/_authed/import': {
-      id: '/_authed/import'
-      path: '/import'
-      fullPath: '/import'
-      preLoaderRoute: typeof AuthedImportRouteImport
-      parentRoute: typeof AuthedRoute
-    }
     '/_authed/insights': {
       id: '/_authed/insights'
       path: '/insights'
@@ -480,11 +487,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/export': {
+      id: '/api/v1/export'
+      path: '/api/v1/export'
+      fullPath: '/api/v1/export'
+      preLoaderRoute: typeof ApiV1ExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/footprint': {
       id: '/api/v1/footprint'
       path: '/api/v1/footprint'
       fullPath: '/api/v1/footprint'
       preLoaderRoute: typeof ApiV1FootprintRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/imports': {
+      id: '/api/v1/imports'
+      path: '/api/v1/imports'
+      fullPath: '/api/v1/imports'
+      preLoaderRoute: typeof ApiV1ImportsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/kinds': {
@@ -507,7 +528,6 @@ declare module '@tanstack/react-router' {
 interface AuthedRouteChildren {
   AuthedDashboardRoute: typeof AuthedDashboardRoute
   AuthedHistoryRoute: typeof AuthedHistoryRoute
-  AuthedImportRoute: typeof AuthedImportRoute
   AuthedInsightsRoute: typeof AuthedInsightsRoute
   AuthedLogRoute: typeof AuthedLogRoute
   AuthedSettingsRoute: typeof AuthedSettingsRoute
@@ -516,7 +536,6 @@ interface AuthedRouteChildren {
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedDashboardRoute: AuthedDashboardRoute,
   AuthedHistoryRoute: AuthedHistoryRoute,
-  AuthedImportRoute: AuthedImportRoute,
   AuthedInsightsRoute: AuthedInsightsRoute,
   AuthedLogRoute: AuthedLogRoute,
   AuthedSettingsRoute: AuthedSettingsRoute,
@@ -541,7 +560,9 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiV1ExportRoute: ApiV1ExportRoute,
   ApiV1FootprintRoute: ApiV1FootprintRoute,
+  ApiV1ImportsRoute: ApiV1ImportsRoute,
   ApiV1KindsRoute: ApiV1KindsRoute,
   ApiV1UsageRoute: ApiV1UsageRoute,
 }

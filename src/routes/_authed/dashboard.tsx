@@ -109,12 +109,16 @@ function Dashboard() {
 					Nothing logged yet
 				</h1>
 				<p className="text-ink-soft mx-auto mt-5 max-w-lg">
-					Import a ChatGPT or Claude data export to backfill your history, or
-					log usage by hand.
+					Connect your AI agents so they log their own use, or log usage by
+					hand. To add your ChatGPT or Claude history,{" "}
+					<Link className="link" hash="your-data" to="/settings">
+						import its data export
+					</Link>{" "}
+					with the ecoquery CLI.
 				</p>
 				<div className="mt-8 flex justify-center gap-4">
-					<Link className="btn-primary" to="/import">
-						Import chats
+					<Link className="btn-primary" hash="agents" to="/settings">
+						Connect an agent
 					</Link>
 					<Link className="btn-secondary" to="/log">
 						Log usage

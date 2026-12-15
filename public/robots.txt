@@ -3,7 +3,6 @@ Allow: /
 Disallow: /api/
 Disallow: /dashboard
 Disallow: /log
-Disallow: /import
 Disallow: /history
 Disallow: /settings
 Disallow: /forgot-password
