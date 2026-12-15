@@ -7,7 +7,6 @@ import { Receipt } from "#/components/receipt";
 import { Reveal } from "#/components/reveal";
 import { ShareBar } from "#/components/share-bar";
 import { Slider } from "#/components/slider";
-import { DATASET, record } from "#/data";
 import type { InteractionKind } from "#/lib/impact";
 import {
 	AVERAGE_QUERY,
@@ -24,8 +23,33 @@ import {
 } from "#/lib/impact";
 import { seo } from "#/lib/site";
 
+// Cuts a publisher name before its first bracket, comma or slash.
+const PUBLISHER_SEPARATOR = /[(,/]/u;
+
+/**
+ * The page shows how many figures the dataset has and who published the
+ * sources behind EXCLUDED, but the dataset is a 250 KB module. Read here, it
+ * reaches a server-rendered page as these few values, and the browser
+ * downloads it only when someone comes here from another page.
+ */
+const loadDatasetFacts = async () => {
+	const { DATASET, record } = await import("#/data");
+	const sources: Record<string, { url: string; name: string; year: string }> =
+		{};
+	for (const { basis } of EXCLUDED) {
+		const { source } = record(basis);
+		sources[basis] = {
+			url: source.url,
+			name: source.publisher.split(PUBLISHER_SEPARATOR)[0].trim(),
+			year: source.published.slice(0, 4),
+		};
+	}
+	return { figures: DATASET.length, sources };
+};
+
 export const Route = createFileRoute("/")({
 	head: () => seo("home"),
+	loader: loadDatasetFacts,
 	component: Home,
 });
 
@@ -43,8 +67,6 @@ const STANDARD_WH = totalWhPerUnit("text-standard");
 const PER_DAY = 50;
 /** The average user's daily messages, quoted next to the heavy-user figure. */
 const AVERAGE_USER_PER_DAY = 3.7;
-// Cuts a publisher name before its first bracket, comma or slash.
-const PUBLISHER_SEPARATOR = /[(,/]/u;
 
 /**
  * The receipt sizes on offer. The default is the average query, not the
@@ -82,6 +104,7 @@ function roughly(n: number): string {
 
 function Home() {
 	const { session } = Route.useRouteContext();
+	const figures = Route.useLoaderData({ select: (d) => d.figures });
 	const [mode, setMode] = useState<Mode>("average");
 	// Each button carries its mode in data-mode, so one handler serves them all.
 	const onMode = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
@@ -112,7 +135,7 @@ function Home() {
 						both out. Where published figures disagree, this site uses the
 						higher ones and shows the range.{" "}
 						<Link className="link" to="/data">
-							All {DATASET.length} figures
+							All {figures} figures
 						</Link>
 					</p>
 					<div className="caption mt-9 mb-2.5">Print a receipt for</div>
@@ -347,6 +370,7 @@ function Share() {
 
 /** What the per-prompt figures do not cover, each with its source. */
 function LeftOut() {
+	const sources = Route.useLoaderData({ select: (d) => d.sources });
 	return (
 		<section className="page-wrap pt-20">
 			<h2 className="display max-w-[18ch] text-[clamp(36px,4.6vw,64px)]">
@@ -358,7 +382,7 @@ function LeftOut() {
 			</p>
 			<ul className="m-0 mt-10 grid list-none gap-x-10 p-0 md:grid-cols-2">
 				{EXCLUDED.map((x) => {
-					const { source } = record(x.basis);
+					const source = sources[x.basis];
 					return (
 						<li className="border-t-2 py-6" key={x.title}>
 							<div className="numeral text-[52px]">{x.figure}</div>
@@ -370,8 +394,7 @@ function LeftOut() {
 								rel="noreferrer"
 								target="_blank"
 							>
-								{source.publisher.split(PUBLISHER_SEPARATOR)[0].trim()},{" "}
-								{source.published.slice(0, 4)}
+								{source.name}, {source.year}
 							</a>
 						</li>
 					);

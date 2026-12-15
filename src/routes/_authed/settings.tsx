@@ -5,7 +5,8 @@ import { useCallback, useState } from "react";
 import { AgentTokens } from "#/components/agent-tokens";
 import { CopyBlock } from "#/components/copy-block";
 import { NumberField } from "#/components/number-field";
-import { authClient, useAfterSignOut } from "#/lib/auth-client";
+import { useAfterSignOut } from "#/lib/after-sign-out";
+import { authClient } from "#/lib/auth-client";
 import type { GridKey } from "#/lib/impact";
 import { DEFAULT_GRID, formatEnergy, GRIDS } from "#/lib/impact";
 import {

@@ -9,11 +9,11 @@ import {
 	estimateEnergyWh,
 	GRIDS,
 	INTERACTION_TYPES,
-	totalWhPerUnit,
 } from "#/lib/impact";
 import { normaliseModelId } from "#/lib/models";
 import { requireUser } from "./auth";
 import { limitWrites } from "./rate-limit";
+import { energyWh } from "./usage-energy";
 
 const kindSchema = z.enum(
 	Object.keys(INTERACTION_TYPES) as [keyof typeof INTERACTION_TYPES]
@@ -25,17 +25,6 @@ const modelSchema = z
 	.max(60)
 	.transform((m) => normaliseModelId(m) || null)
 	.nullish();
-
-/**
- * Energy for a row, worked out from its count with the current model rather
- * than read from the stored `energy_wh`, so revised figures apply to past
- * usage too. The coefficients are numbers from our own code, not user input.
- */
-export const energyWh = sql<number>`(${usageEntry.count} * case ${usageEntry.kind} ${sql.raw(
-	Object.keys(INTERACTION_TYPES)
-		.map((k) => `when '${k}' then ${totalWhPerUnit(k)}`)
-		.join(" ")
-)} else 0 end)`;
 
 /** A usage row, with its energy from the current model. */
 const entryColumns = { ...getTableColumns(usageEntry), energyWh };

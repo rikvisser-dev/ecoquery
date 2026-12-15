@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { Frame } from "#/lib/dither";
-import { BAYER8, fbm, hash, noise } from "#/lib/dither";
+import { BAYER8, fbm, fbmAbove, hash, noise } from "#/lib/dither";
 import { isLand } from "#/lib/land";
 
 /** The current --color-ink as RGB, so illustrations follow the palette. */
@@ -19,6 +19,9 @@ function inkColor(): [number, number, number] {
 	// biome-ignore lint/suspicious/noBitwiseOperators: unpacks 0xRRGGBB
 	return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
+
+/** Time between frames: about 14 a second, for a stepped look. */
+const FRAME_MS = 70;
 
 /**
  * A low-resolution canvas redrawn about 14 times a second while it is on
@@ -48,6 +51,8 @@ export function DitherScene({
 			return;
 		}
 		const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		// Read once rather than every frame: the palette never changes.
+		const [red, green, blue] = inkColor();
 		let W = 0;
 		let H = 0;
 		let img: ImageData;
@@ -58,18 +63,22 @@ export function DitherScene({
 			cv.width = W;
 			cv.height = H;
 			img = ctx.createImageData(W, H);
+			// Every pixel is ink; frames only switch them on and off.
+			const d = img.data;
+			for (let i = 0; i < d.length; i += 4) {
+				d[i] = red;
+				d[i + 1] = green;
+				d[i + 2] = blue;
+			}
 		};
 		const draw = (t: number) => {
 			const ink = frameRef.current(W, H, t);
-			const INK = inkColor();
 			const d = img.data;
 			for (let y = 0; y < H; y += 1) {
+				const alpha = y * W * 4 + 3;
+				const bayerRow = (y % 8) * 8;
 				for (let x = 0; x < W; x += 1) {
-					const i = (y * W + x) * 4;
-					d[i] = INK[0];
-					d[i + 1] = INK[1];
-					d[i + 2] = INK[2];
-					d[i + 3] = ink(x, y) > BAYER8[(x % 8) + (y % 8) * 8] ? 255 : 0;
+					d[alpha + x * 4] = ink(x, y) > BAYER8[(x % 8) + bayerRow] ? 255 : 0;
 				}
 			}
 			ctx.putImageData(img, 0, 0);
@@ -83,24 +92,30 @@ export function DitherScene({
 		draw(100);
 		window.addEventListener("resize", onResize);
 
+		// The loop runs only while the canvas is on screen, so a scene scrolled
+		// out of view costs nothing.
 		let raf = 0;
 		let last = 0;
 		const loop = (t: number) => {
-			if (t - last > 70) {
+			if (t - last > FRAME_MS) {
 				last = t;
-				const r = cv.getBoundingClientRect();
-				if (r.bottom > 0 && r.top < window.innerHeight) {
-					draw(t);
-				}
+				draw(t);
 			}
 			raf = requestAnimationFrame(loop);
 		};
+		const visibility = new IntersectionObserver((entries) => {
+			cancelAnimationFrame(raf);
+			if (entries.at(-1)?.isIntersecting) {
+				raf = requestAnimationFrame(loop);
+			}
+		});
 		if (!still) {
-			raf = requestAnimationFrame(loop);
+			visibility.observe(cv);
 		}
 
 		return () => {
 			cancelAnimationFrame(raf);
+			visibility.disconnect();
 			window.removeEventListener("resize", onResize);
 		};
 	}, [cell, fixed]);
@@ -120,19 +135,71 @@ export function DitherScene({
 const TILT = (23.44 * Math.PI) / 180;
 const TILT_COS = Math.cos(TILT);
 const TILT_SIN = Math.sin(TILT);
+/** Fractal noise above this is cloud. */
+const CLOUD = 0.68;
 
 /**
- * A lit Earth with real continents, clouds, stars and a satellite. It turns
- * west to east, as the Earth does. Drag to spin.
+ * For each pixel of an N-cell globe, the point of the Earth it shows before
+ * the Earth turns, and how lit it is: everything that is the same in every
+ * frame. Only longitude changes as the globe spins.
  */
-export function Globe({ className }: { className?: string }) {
-	const spin = useRef(0);
-	const dragX = useRef<number | null>(null);
+const globeGeometry = (N: number) => {
+	const pixels = N * N;
+	const onDisc = new Uint8Array(pixels);
+	const light = new Float64Array(pixels);
+	const lat = new Float64Array(pixels);
+	const cosLat = new Float64Array(pixels);
+	const north = new Float64Array(pixels);
+	const lon = new Float64Array(pixels);
+	for (let y = 0; y < N; y += 1) {
+		for (let x = 0; x < N; x += 1) {
+			const nx = (x / N) * 2.5 - 1.25;
+			const ny = (y / N) * 2.5 - 1.25;
+			const r2 = nx * nx + ny * ny;
+			if (r2 <= 1) {
+				const i = y * N + x;
+				const nz = Math.sqrt(1 - r2);
+				// Screen (y points down) to the tilted globe: north up, east right.
+				north[i] = nx * TILT_SIN - ny * TILT_COS;
+				const east = nx * TILT_COS + ny * TILT_SIN;
+				lat[i] = Math.asin(north[i]);
+				cosLat[i] = Math.cos(lat[i]);
+				lon[i] = Math.atan2(east, nz);
+				light[i] = Math.max(0, -0.5 * nx - 0.45 * ny + 0.74 * nz);
+				onDisc[i] = 1;
+			}
+		}
+	}
+	return { N, onDisc, light, lat, cosLat, north, lon };
+};
 
-	const frame: Frame = useCallback((N, _H, t) => {
+/** Ink for a pixel off the disc: a twinkling star, or the halo round the Earth. */
+const space = (x: number, y: number, N: number, twinkle: number) => {
+	if (hash(x, y, 1) > 0.994 && hash(x, y, twinkle) > 0.3) {
+		return 1;
+	}
+	const nx = (x / N) * 2.5 - 1.25;
+	const ny = (y / N) * 2.5 - 1.25;
+	return Math.max(0, 0.3 - (Math.sqrt(nx * nx + ny * ny) - 1) * 2.4);
+};
+
+/**
+ * Frames of a lit Earth with real continents, clouds, stars and a satellite.
+ * `spin` is how far it has been dragged, in radians. The pixels' positions on
+ * the Earth are worked out once, and noise is skipped where it can't show:
+ * on the night side, and in octaves that can't change cloud to clear.
+ */
+const globeFrames = (spin: () => number): Frame => {
+	let geometry: ReturnType<typeof globeGeometry> | undefined;
+	return (N, _H, t) => {
+		if (geometry?.N !== N) {
+			geometry = globeGeometry(N);
+		}
+		const { onDisc, light, lat, cosLat, north, lon } = geometry;
 		// Longitude at the centre of the disc. Turning eastward brings places to
 		// the west into view, so it falls over time. Starts over Europe and Africa.
-		const lon0 = 0.35 - t * 0.000_22 + spin.current;
+		const lon0 = 0.35 - t * 0.000_22 + spin();
+		const drift = t * 0.000_04;
 		const twinkle = Math.floor(t / 400);
 		const o = t * 0.0008;
 		const sx = Math.cos(o) * 1.13;
@@ -145,37 +212,42 @@ export function Globe({ className }: { className?: string }) {
 			if (satVisible && Math.abs(x - px) < 1.6 && Math.abs(y - py) < 1.6) {
 				return 1;
 			}
-			const nx = (x / N) * 2.5 - 1.25;
-			const ny = (y / N) * 2.5 - 1.25;
-			const r2 = nx * nx + ny * ny;
-			if (r2 > 1) {
-				if (hash(x, y, 1) > 0.994 && hash(x, y, twinkle) > 0.3) {
-					return 1; // star
-				}
-				return Math.max(0, 0.3 - (Math.sqrt(r2) - 1) * 2.4); // halo
+			const i = y * N + x;
+			if (!onDisc[i]) {
+				return space(x, y, N, twinkle);
 			}
-			const nz = Math.sqrt(1 - r2);
-			// Screen (y points down) to the tilted globe: north up, east right.
-			const north = nx * TILT_SIN - ny * TILT_COS;
-			const east = nx * TILT_COS + ny * TILT_SIN;
-			const lat = Math.asin(north);
-			const lon = Math.atan2(east, nz) + lon0;
-			const land = isLand(lat, lon);
-			const cl = Math.cos(lat);
-			const X = cl * Math.sin(lon);
-			const Z = cl * Math.cos(lon);
-			const cloud =
-				fbm(X * 2.6 + t * 0.000_04, north * 3.4 + 20, Z * 2.6) > 0.68;
-			const light = Math.max(0, -0.5 * nx - 0.45 * ny + 0.74 * nz);
+			const lit = light[i];
+			if (lit === 0) {
+				return 1; // night: dark whatever is below
+			}
+			const l = lon[i] + lon0;
+			const cl = cosLat[i];
 			let shade = 1;
-			if (cloud) {
+			if (
+				fbmAbove(
+					cl * Math.sin(l) * 2.6 + drift,
+					north[i] * 3.4 + 20,
+					cl * Math.cos(l) * 2.6,
+					CLOUD
+				)
+			) {
 				shade = 1.25;
-			} else if (land) {
+			} else if (isLand(lat[i], l)) {
 				shade = 0.4;
 			}
-			return 1 - light * shade;
+			return 1 - lit * shade;
 		};
-	}, []);
+	};
+};
+
+/**
+ * A lit Earth with real continents, clouds, stars and a satellite. It turns
+ * west to east, as the Earth does. Drag to spin.
+ */
+export function Globe({ className }: { className?: string }) {
+	const spin = useRef(0);
+	const dragX = useRef<number | null>(null);
+	const frame = useMemo(() => globeFrames(() => spin.current), []);
 
 	const endDrag = useCallback(() => {
 		dragX.current = null;

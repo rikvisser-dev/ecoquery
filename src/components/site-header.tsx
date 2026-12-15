@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useCallback } from "react";
 
-import { authClient, useAfterSignOut } from "#/lib/auth-client";
+import { useAfterSignOut } from "#/lib/after-sign-out";
 
 /** Signed-in pages. Matched on the address so it flips in step with the other links. */
 const FOOTPRINT_PATHS = [
@@ -61,6 +61,9 @@ export function SiteHeader({ user }: Props) {
 		select: (s) => FOOTPRINT_PATHS.includes(s.location.pathname),
 	});
 	const signOut = useCallback(async () => {
+		// Loaded on demand: the auth client is a sizeable library, and every
+		// page would otherwise download it for this one button.
+		const { authClient } = await import("#/lib/auth-client");
 		await authClient.signOut();
 		await afterSignOut();
 	}, [afterSignOut]);
