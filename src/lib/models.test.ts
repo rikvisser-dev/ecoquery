@@ -38,6 +38,13 @@ describe("model ids and labels", () => {
 	});
 
 	it.each([
+		["claude-opus-5-5[1m]", "claude-opus-5-5"],
+		["claude-opus-5-5 [1m] ", "claude-opus-5-5"],
+	])("drops a bracketed tag after the name: %s is %s", (raw, id) => {
+		expect(normaliseModelId(raw)).toBe(id);
+	});
+
+	it.each([
 		["o3", "o3"],
 		["gpt-4-5", "GPT-4.5"],
 		["gpt-4-1-mini", "GPT-4.1 Mini"],
