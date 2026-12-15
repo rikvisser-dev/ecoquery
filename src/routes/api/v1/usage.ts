@@ -18,7 +18,7 @@ export const Route = createFileRoute("/api/v1/usage")({
 		handlers: {
 			POST: async ({ request }) => {
 				try {
-					const userId = await authenticate(request);
+					const agentUser = await authenticate(request);
 					const body: unknown = await request.json().catch(() => null);
 					if (body === null) {
 						return Response.json(
@@ -27,8 +27,8 @@ export const Route = createFileRoute("/api/v1/usage")({
 						);
 					}
 					const [entry, gPerKwh] = await Promise.all([
-						logAgentUsage(userId, body),
-						userGridIntensity(userId),
+						logAgentUsage(agentUser, body),
+						userGridIntensity(agentUser),
 					]);
 					return Response.json(
 						{ entry, message: describeEntry(entry, gPerKwh) },

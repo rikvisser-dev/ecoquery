@@ -24,7 +24,7 @@ export const Route = createFileRoute("/mcp")({
 			DELETE: () => new Response(null, { status: 405, headers: ALLOW }),
 			POST: async ({ request }) => {
 				try {
-					const userId = await authenticate(request);
+					const agentUser = await authenticate(request);
 					const parsed = parseMcpBody(await request.text());
 					if ("error" in parsed) {
 						return Response.json(parsed.error, { status: 400 });
@@ -32,13 +32,13 @@ export const Route = createFileRoute("/mcp")({
 					const reply = await handleMcpMessage(parsed.message, {
 						log: async (input) => {
 							const [entry, gPerKwh] = await Promise.all([
-								logAgentUsage(userId, input),
-								userGridIntensity(userId),
+								logAgentUsage(agentUser, input),
+								userGridIntensity(agentUser),
 							]);
 							return describeEntry(entry, gPerKwh);
 						},
 						footprint: async ({ days }) =>
-							describeFootprint(await getFootprint(userId, days)),
+							describeFootprint(await getFootprint(agentUser, days)),
 					});
 					return reply
 						? Response.json(reply)

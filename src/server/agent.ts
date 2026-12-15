@@ -15,8 +15,13 @@ import {
 	sql,
 } from "drizzle-orm";
 
+import { drizzle } from "drizzle-orm/d1";
+
 import { db } from "#/db";
-import { apiToken, usageEntry, userSettings } from "#/db/schema";
+import * as schema from "#/db/schema";
+import { apiToken, usageEntry, user, userSettings } from "#/db/schema";
+import { toShard } from "#/db/shard-routing";
+import { usageDb } from "#/db/shards";
 import type { AgentEntry, Footprint } from "#/lib/agent-log";
 import { footprintStart, toAgentEntry } from "#/lib/agent-log";
 import { bearerToken, hashToken } from "#/lib/api-token";
@@ -28,6 +33,19 @@ import { energyWh } from "./usage";
 /** last_used_at is rewritten at most this often, to save D1 writes */
 const LAST_USED_RESOLUTION_MS = 3_600_000;
 
+/**
+ * The primary database without a read-replica session. Only asked when a
+ * replica doesn't know a token, which happens for a few seconds after the
+ * token is made: exactly when someone runs `ecoquery login`.
+ */
+const primary = drizzle(env.DB, { schema });
+
+/** Whose usage a request is about, and which database holds it. */
+export interface AgentUser {
+	shard: number;
+	userId: string;
+}
+
 /** A failure with the HTTP status it should be answered with. */
 export class ApiError extends Error {
 	readonly status: number;
@@ -37,8 +55,20 @@ export class ApiError extends Error {
 	}
 }
 
+const findToken = (client: typeof db, tokenHash: string) =>
+	client
+		.select({
+			id: apiToken.id,
+			userId: apiToken.userId,
+			lastUsedAt: apiToken.lastUsedAt,
+			shard: user.shard,
+		})
+		.from(apiToken)
+		.innerJoin(user, eq(user.id, apiToken.userId))
+		.where(eq(apiToken.tokenHash, tokenHash));
+
 /** The user an API token belongs to. Throws a 401 ApiError if there is none. */
-export const authenticate = async (request: Request): Promise<string> => {
+export const authenticate = async (request: Request): Promise<AgentUser> => {
 	const token = bearerToken(request.headers.get("authorization"));
 	if (!token) {
 		throw new ApiError(
@@ -47,14 +77,11 @@ export const authenticate = async (request: Request): Promise<string> => {
 		);
 	}
 	const tokenHash = await hashToken(token);
-	const [row] = await db
-		.select({
-			id: apiToken.id,
-			userId: apiToken.userId,
-			lastUsedAt: apiToken.lastUsedAt,
-		})
-		.from(apiToken)
-		.where(eq(apiToken.tokenHash, tokenHash));
+	let rows = await findToken(db, tokenHash);
+	if (rows.length === 0) {
+		rows = await findToken(primary, tokenHash);
+	}
+	const [row] = rows;
 	if (!row) {
 		throw new ApiError(401, "This API token is not valid or was revoked.");
 	}
@@ -69,7 +96,7 @@ export const authenticate = async (request: Request): Promise<string> => {
 				.then(() => undefined)
 		);
 	}
-	return row.userId;
+	return { userId: row.userId, shard: toShard(row.shard) };
 };
 
 const limitWrite = async (userId: string): Promise<void> => {
@@ -80,8 +107,11 @@ const limitWrite = async (userId: string): Promise<void> => {
 };
 
 /** The carbon intensity the user has chosen, in g CO₂ per kWh. */
-export const userGridIntensity = async (userId: string): Promise<number> => {
-	const [row] = await db
+export const userGridIntensity = async ({
+	userId,
+	shard,
+}: AgentUser): Promise<number> => {
+	const [row] = await usageDb(shard)
 		.select({ grid: userSettings.grid })
 		.from(userSettings)
 		.where(eq(userSettings.userId, userId));
@@ -96,11 +126,12 @@ export const userGridIntensity = async (userId: string): Promise<number> => {
  * atomic batch, so two reports at once cannot both insert.
  */
 export const logAgentUsage = async (
-	userId: string,
+	{ userId, shard }: AgentUser,
 	raw: unknown
 ): Promise<AgentEntry> => {
 	const entry = toAgentEntry(raw, new Date());
 	await limitWrite(userId);
+	const db = usageDb(shard);
 
 	const values = {
 		userId,
@@ -168,9 +199,10 @@ const MAX_TOOLS_LISTED = 8;
 
 /** Everything logged from `days` days ago up to today, from every source. */
 export const getFootprint = async (
-	userId: string,
+	agentUser: AgentUser,
 	days: number
 ): Promise<Footprint> => {
+	const { userId, shard } = agentUser;
 	const now = new Date();
 	const from = footprintStart(days, now);
 	// Imports are stored on the 1st of each month, so they count from the
@@ -187,7 +219,7 @@ export const getFootprint = async (
 		)
 	);
 	const [byTool, gPerKwh] = await Promise.all([
-		db
+		usageDb(shard)
 			.select({
 				tool: usageEntry.tool,
 				count: sql<number>`sum(${usageEntry.count})`,
@@ -197,7 +229,7 @@ export const getFootprint = async (
 			.where(inRange)
 			.groupBy(usageEntry.tool)
 			.orderBy(desc(sql`sum(${energyWh})`)),
-		userGridIntensity(userId),
+		userGridIntensity(agentUser),
 	]);
 	return {
 		days,

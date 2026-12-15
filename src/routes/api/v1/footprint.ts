@@ -9,7 +9,7 @@ export const Route = createFileRoute("/api/v1/footprint")({
 		handlers: {
 			GET: async ({ request }) => {
 				try {
-					const userId = await authenticate(request);
+					const agentUser = await authenticate(request);
 					const days = new URL(request.url).searchParams.get("days");
 					const parsed = footprintSchema.safeParse({
 						days: days ? Number(days) : undefined,
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/api/v1/footprint")({
 							{ status: 400 }
 						);
 					}
-					const footprint = await getFootprint(userId, parsed.data.days);
+					const footprint = await getFootprint(agentUser, parsed.data.days);
 					return Response.json({
 						footprint,
 						message: describeFootprint(footprint),

@@ -39,7 +39,7 @@ The site runs on Cloudflare Workers with a D1 database (EU jurisdiction), manage
 
 ## Logging by agents
 
-Signed-in users make API tokens under **Settings → Agents**. A token can log usage and read totals, nothing else. Only a SHA-256 hash is stored (`api_token` table, `src/lib/api-token.ts`).
+Signed-in users make API tokens under **Settings → Agents**. A token can log usage and read totals, nothing else. Only a SHA-256 hash is stored (`api_token` table, `src/lib/api-token.ts`). Tokens live in the primary database with the auth tables. A request looks up the token's owner and their shard, and reads and writes usage there (`src/server/agent.ts`). Replicas can lag a few seconds behind a new token, so a token a replica doesn't know is looked up again on the primary.
 
 | Way in | Where | What it's for |
 | --- | --- | --- |
