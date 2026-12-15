@@ -26,8 +26,10 @@ export type AnalyticsEvent =
 	| "usage_entry_deleted"
 	| "usage_cleared"
 	| "settings_saved"
+	| "role_saved"
 	| "api_token_created"
-	| "api_token_revoked";
+	| "api_token_revoked"
+	| "github_disconnected";
 
 let client: Promise<PostHog> | undefined;
 

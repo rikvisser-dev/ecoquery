@@ -186,6 +186,7 @@ const WRITES: {
 		write: "choosing a role",
 		save: (client) => mutate(client, saveRoleMutation, "coding"),
 		changes: ["settings"],
+		event: "role_saved",
 	},
 	{
 		write: "making a token",
@@ -203,6 +204,7 @@ const WRITES: {
 		write: "disconnecting GitHub",
 		save: (client) => mutate(client, disconnectGitHubMutation, undefined),
 		changes: ["signInMethods"],
+		event: "github_disconnected",
 	},
 ];
 

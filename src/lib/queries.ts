@@ -175,7 +175,7 @@ export const saveSettingsMutation = mutationOptions({
 export const saveRoleMutation = mutationOptions({
 	mutationFn: (role: DataOf<typeof saveRole>["role"]) =>
 		saveRole({ data: { role } }),
-	meta: { invalidates: [SETTINGS] },
+	meta: { invalidates: [SETTINGS], event: "role_saved" },
 });
 
 export const createApiTokenMutation = mutationOptions({
@@ -190,5 +190,5 @@ export const revokeApiTokenMutation = mutationOptions({
 
 export const disconnectGitHubMutation = mutationOptions({
 	mutationFn: () => disconnectGitHub(),
-	meta: { invalidates: [SIGN_IN_METHODS] },
+	meta: { invalidates: [SIGN_IN_METHODS], event: "github_disconnected" },
 });
