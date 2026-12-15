@@ -13,7 +13,7 @@ import { useEffect } from "react";
 
 import { SiteHeader } from "#/components/site-header";
 import { initAnalytics, setSignedIn } from "#/lib/analytics";
-import { seo } from "#/lib/site";
+import { OPERATOR, seo } from "#/lib/site";
 import { getSession } from "#/server/auth";
 
 import appCss from "../styles.css?url";
@@ -46,7 +46,16 @@ const RootLayout = () => {
 			</main>
 			<footer className="border-t-2">
 				<div className="page-wrap caption flex flex-wrap justify-between gap-x-8 gap-y-2 py-4 pb-12">
-					<span>EcoQuery · Estimates, not measurements</span>
+					<span className="flex flex-col gap-y-2">
+						<span>EcoQuery · Estimates, not measurements</span>
+						<span>
+							Created and operated by{" "}
+							<a className="link" href={OPERATOR.url} rel="noopener">
+								{OPERATOR.name}
+							</a>{" "}
+							· © {OPERATOR.since}
+						</span>
+					</span>
 					<span className="flex flex-wrap gap-x-6 gap-y-2">
 						<Link className="link" to="/privacy">
 							Privacy

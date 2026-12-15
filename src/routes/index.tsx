@@ -22,7 +22,7 @@ import {
 	TRAINING,
 	totalWhPerUnit,
 } from "#/lib/impact";
-import { seo } from "#/lib/site";
+import { SITE_STRUCTURED_DATA, seo } from "#/lib/site";
 
 // Cuts a publisher name before its first bracket, comma or slash.
 const PUBLISHER_SEPARATOR = /[(,/]/u;
@@ -507,7 +507,15 @@ const Calculator = () => {
 };
 
 export const Route = createFileRoute("/")({
-	head: () => seo("home"),
+	head: () => ({
+		...seo("home"),
+		scripts: [
+			{
+				type: "application/ld+json",
+				children: JSON.stringify(SITE_STRUCTURED_DATA),
+			},
+		],
+	}),
 	loader: loadDatasetFacts,
 	component: Home,
 });

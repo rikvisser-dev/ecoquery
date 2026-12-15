@@ -2,6 +2,7 @@
 	"name": "ecoquery",
 	"private": true,
 	"license": "SEE LICENSE IN LICENSE.md",
+	"author": "RIVI Software (https://rivi.software)",
 	"type": "module",
 	"imports": {
 		"#/*": "./src/*"

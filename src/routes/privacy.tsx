@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { OPERATOR } from "#/lib/site";
+
 const STORED = [
 	[
 		"Your account",
@@ -77,7 +79,14 @@ const Privacy = () => (
 			<h1 className="display mt-4 text-6xl sm:text-7xl">
 				What this site stores
 			</h1>
-			<p className="text-ink-soft mt-6 max-w-[38rem] text-[15px]">
+			<p className="mt-6 max-w-[38rem] text-[15px]">
+				EcoQuery is created and operated by{" "}
+				<a className="link" href={OPERATOR.url} rel="noopener">
+					{OPERATOR.name}
+				</a>
+				, which is responsible for everything described on this page.
+			</p>
+			<p className="text-ink-soft mt-3 max-w-[38rem] text-[15px]">
 				The public pages need no account and set no cookies. They only send
 				anonymous visit and error statistics. If you sign up to track your own
 				usage, this is everything that is kept.
@@ -100,7 +109,7 @@ const Privacy = () => (
 			<h2 className="display m-0 text-3xl">Research and insights</h2>
 			<div className="max-w-[38rem] space-y-3">
 				<p className="m-0">
-					RIVI Software combines the usage people log and import, and the
+					{OPERATOR.name} combines the usage people log and import, and the
 					anonymous analytics, into totals and averages across many accounts.
 					For example: how often people use AI tools each month, or how that
 					changes over time. These figures are used for research and insights
@@ -113,8 +122,8 @@ const Privacy = () => (
 				</p>
 				<p className="text-ink-soft m-0">
 					You can opt out at any time by emailing{" "}
-					<a className="link" href="mailto:privacy@rivi.software">
-						privacy@rivi.software
+					<a className="link" href={`mailto:${OPERATOR.privacyEmail}`}>
+						{OPERATOR.privacyEmail}
 					</a>
 					. Deleting your account also removes your data from future figures.
 					Figures that were already published stay as they are, since they
@@ -127,9 +136,9 @@ const Privacy = () => (
 			<h2 className="display m-0 text-3xl">Services used</h2>
 			<div className="max-w-[38rem]">
 				<p className="text-ink-soft m-0 mb-4">
-					Two companies process data on this site&apos;s behalf. Neither may use
-					it for its own purposes. Your data is never sold, and nothing that
-					identifies you is shared with anyone else.
+					Two companies process data on {OPERATOR.name}&apos;s behalf. Neither
+					may use it for its own purposes. Your data is never sold, and nothing
+					that identifies you is shared with anyone else.
 				</p>
 				<dl className="m-0">
 					{PROCESSORS.map(([name, detail, policy]) => (
@@ -155,7 +164,7 @@ const Privacy = () => (
 					>
 						privacy statement
 					</a>
-					, not on this site&apos;s behalf.
+					, not on {OPERATOR.name}&apos;s behalf.
 				</p>
 			</div>
 		</section>
@@ -190,18 +199,18 @@ const Privacy = () => (
 		</section>
 
 		<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
-			<h2 className="display m-0 text-3xl">Who runs this site</h2>
+			<h2 className="display m-0 text-3xl">Who runs EcoQuery</h2>
 			<div className="max-w-[38rem] space-y-3">
 				<p className="m-0">
-					EcoQuery is owned and operated by{" "}
-					<a className="link" href="https://rivi.software" rel="noopener">
-						RIVI Software
+					EcoQuery is created, owned and operated by{" "}
+					<a className="link" href={OPERATOR.url} rel="noopener">
+						{OPERATOR.name}
 					</a>
-					, which is responsible for the data described on this page. For
-					questions about your data, or to use your rights to see, correct or
-					delete it, email{" "}
-					<a className="link" href="mailto:privacy@rivi.software">
-						privacy@rivi.software
+					, which decides what is stored and is responsible for the data
+					described on this page. For questions about your data, or to use your
+					rights to see, correct or delete it, email{" "}
+					<a className="link" href={`mailto:${OPERATOR.privacyEmail}`}>
+						{OPERATOR.privacyEmail}
 					</a>
 					.
 				</p>

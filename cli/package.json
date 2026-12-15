@@ -14,6 +14,7 @@
 	"homepage": "https://ecoquery.eu",
 	"bugs": "https://github.com/rivi-software/ecoquery/issues",
 	"license": "PolyForm-Shield-1.0.0",
+	"author": "RIVI Software (https://rivi.software)",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/rivi-software/ecoquery.git",

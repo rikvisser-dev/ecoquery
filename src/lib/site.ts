@@ -8,6 +8,21 @@
 export const SITE_URL = "https://ecoquery.eu";
 export const SITE_NAME = "EcoQuery";
 
+/**
+ * The company that created and operates EcoQuery, and is responsible for the
+ * data it keeps. Named in the footer, the privacy page, sign-up, emails and
+ * the home page's structured data.
+ */
+export const OPERATOR = {
+	name: "RIVI Software",
+	url: "https://rivi.software",
+	privacyEmail: "privacy@rivi.software",
+	/** The year EcoQuery was first published, for the copyright notice. */
+	since: 2026,
+	/** RIVI Software's Organization record on its own site, so search engines link the two. */
+	schemaId: "https://rivi.software/#organization",
+} as const;
+
 /** The ecoquery CLI on npm (cli/package.json). */
 export const CLI_PACKAGE = "@rivi-software/ecoquery";
 
@@ -68,6 +83,31 @@ export type PageKey = keyof typeof PAGES;
 
 export const absoluteUrl = (path: string): string =>
 	new URL(path, SITE_URL).toString();
+
+/**
+ * Schema.org data for the home page: EcoQuery is a website that RIVI Software
+ * created and publishes.
+ */
+export const SITE_STRUCTURED_DATA = {
+	"@context": "https://schema.org",
+	"@graph": [
+		{
+			"@type": "WebSite",
+			"@id": `${SITE_URL}/#website`,
+			name: SITE_NAME,
+			url: `${SITE_URL}/`,
+			inLanguage: "en",
+			creator: { "@id": OPERATOR.schemaId },
+			publisher: { "@id": OPERATOR.schemaId },
+		},
+		{
+			"@type": "Organization",
+			"@id": OPERATOR.schemaId,
+			name: OPERATOR.name,
+			url: `${OPERATOR.url}/`,
+		},
+	],
+};
 
 /** Title, description, canonical link and Open Graph / Twitter card tags for a public page. */
 export const seo = (key: PageKey) => {
