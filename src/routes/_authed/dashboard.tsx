@@ -20,7 +20,7 @@ import {
 	INTERACTION_TYPES,
 	impactFromEnergy,
 } from "#/lib/impact";
-import { buildInsights } from "#/lib/insights";
+import { buildInsights, usageSummary } from "#/lib/insights";
 import { modelLabel } from "#/lib/models";
 import {
 	daysInMonth,
@@ -344,14 +344,10 @@ const Dashboard = () => {
 	kinds.sort((a, b) => b.energyWh - a.energyWh);
 	const [top] = kinds;
 	const topShare = Math.round((top.energyWh / data.totals.energyWh) * 100);
-	const insights = buildInsights({
-		budgetWh: budget,
-		byKind: data.byKind,
-		byModel: data.byModel,
-		byMonth: data.byMonth,
-		day: data.day,
-		month: data.month,
-	}).slice(0, TOP_INSIGHTS);
+	const insights = buildInsights(usageSummary(data, settings)).slice(
+		0,
+		TOP_INSIGHTS
+	);
 	const recent = data.recent.slice(0, RECENT_ENTRIES);
 	const firstMonth = data.byMonth[0]?.month ?? data.month;
 

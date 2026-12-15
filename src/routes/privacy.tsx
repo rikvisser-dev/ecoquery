@@ -30,7 +30,10 @@ const STORED = [
 		"API tokens",
 		"The name you give each token, its first ten characters, a SHA-256 hash of the rest, when it was made and roughly when it was last used. The token itself is shown once and not kept.",
 	],
-	["Settings", "Your carbon assumption and monthly budget."],
+	[
+		"Settings",
+		"Your carbon assumption and monthly budget, and what you mainly use AI for if you choose to say. That choice only changes how your insights are worded.",
+	],
 	[
 		"Anonymous analytics",
 		"Which pages are visited, clicks, the browser, an approximate location from the IP address, and errors the site runs into. Sent through this site to PostHog in the EU without cookies, and never linked to your account or the usage you log.",

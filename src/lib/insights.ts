@@ -6,12 +6,25 @@
  * (impact.ts). Savings are per average month of the user's own usage, and
  * each one states its assumption ("if half of these…") in the text, because
  * nobody can know from counts alone which prompts needed the heavier model.
+ *
+ * The arithmetic follows the usage. The steps under each tip follow what the
+ * person mainly uses AI for (role.ts, advice.ts): their own choice, or else
+ * what their usage points to.
  */
+import type { Advice } from "./advice";
+import { howFor } from "./advice";
 import type { InteractionKind } from "./impact";
-import { formatEnergy, INTERACTION_TYPES, totalWhPerUnit } from "./impact";
+import {
+	AGENT_SESSION,
+	formatEnergy,
+	INTERACTION_TYPES,
+	totalWhPerUnit,
+} from "./impact";
 import { modelInfo, modelLabel } from "./models";
 import type { MonthRow } from "./months";
 import { daysInMonth } from "./months";
+import type { Role } from "./role";
+import { roleInUse, usageMix } from "./role";
 
 export interface KindRow {
 	count: number;
@@ -20,8 +33,18 @@ export interface KindRow {
 }
 
 export interface ModelRow extends KindRow {
+	/** The part of `count` that agents logged */
+	agentCount: number;
 	/** Null when the usage was logged without a model */
 	model: string | null;
+	tool: string;
+}
+
+export interface ToolRow {
+	/** The part of `count` that agents logged */
+	agentCount: number;
+	count: number;
+	energyWh: number;
 	tool: string;
 }
 
@@ -31,20 +54,42 @@ export interface UsageSummary {
 	byKind: KindRow[];
 	byModel: ModelRow[];
 	byMonth: MonthRow[];
+	byTool: ToolRow[];
 	/** Day of the current month, 1 to 31 */
 	day: number;
 	/** Current month, YYYY-MM */
 	month: string;
+	/** What the user said they mainly use AI for (role.ts), if they did */
+	role: string | null;
 }
+
+/** What the insights read, from the dashboard's data and the user's settings. */
+export const usageSummary = (
+	data: Omit<UsageSummary, "budgetWh" | "role">,
+	settings: { monthlyBudgetWh: number | null; role: string | null }
+): UsageSummary => ({
+	budgetWh: settings.monthlyBudgetWh,
+	byKind: data.byKind,
+	byModel: data.byModel,
+	byMonth: data.byMonth,
+	byTool: data.byTool,
+	day: data.day,
+	month: data.month,
+	role: settings.role,
+});
 
 export type InsightIcon = InteractionKind | "bolt" | "cloud";
 
 export interface Insight {
+	/** Dataset records a claim in the text or the steps rests on */
+	basis?: readonly string[];
 	body: string;
 	icon: InsightIcon;
 	id: string;
 	/** Energy an average month would save, in Wh. Absent for plain facts. */
 	savingWh?: number;
+	/** How to go about it, worded for the user's role */
+	steps?: readonly string[];
 	title: string;
 	tone: "warning" | "saving" | "info";
 }
@@ -86,6 +131,16 @@ const TREND_THRESHOLD = 0.2;
 const OUTSIZED_GAP = 0.2;
 /** Share of text requests without a model above which to ask for one. */
 const UNKNOWN_MODEL_SHARE = 0.5;
+/**
+ * What a text turn logged by an agent counts as (AGENT_TEXT_KIND in
+ * agent-log.ts), whichever model ran it. So a lighter model saves nothing
+ * here, and the changes that count are fewer turns, or asking elsewhere.
+ */
+const AGENT_KIND: InteractionKind = "text-reasoning";
+/** Share of agent turns assumed to be questions a chat could have answered. */
+const AGENT_QUESTION_SHARE = 0.1;
+/** Agents named in a tip; with more than this, "your agents". */
+const MAX_AGENTS_NAMED = 2;
 /** Suggested budget, as a share of a typical month. */
 const SUGGESTED_BUDGET_SHARE = 0.8;
 
@@ -97,17 +152,39 @@ const perMonth = (n: number) =>
 const sum = <T>(rows: T[], pick: (row: T) => number) =>
 	rows.reduce((n, r) => n + pick(r), 0);
 
+/** The steps for a change, and the records they rest on, for this role. */
+const how = (advice: Advice, role: Role): Pick<Insight, "basis" | "steps"> => {
+	const { basis, steps } = howFor(advice, role);
+	return basis ? { basis, steps } : { steps };
+};
+
+/** Prompts typed into a chat: what is left of a row without its agent turns. */
+const typedCount = (row: ModelRow): number =>
+	row.kind === AGENT_KIND ? row.count - row.agentCount : row.count;
+
+/** Text turns agents logged, which count as reasoning prompts. */
+const agentTurns = (s: UsageSummary): number =>
+	sum(
+		s.byModel.filter((m) => m.kind === AGENT_KIND),
+		(m) => m.agentCount
+	);
+
 /** Months with any usage, so averages are not diluted by gaps. */
 const activeMonths = (rows: MonthRow[]) =>
 	Math.max(1, rows.filter((r) => r.count > 0).length);
 
-const modelSwap = (row: ModelRow, months: number): Insight | null => {
+const modelSwap = (
+	row: ModelRow,
+	months: number,
+	role: Role
+): Insight | null => {
 	if (!isKind(row.kind)) {
 		return null;
 	}
 	const generic = LIGHTER_KIND[row.kind];
 	const share = MOVABLE_SHARE[row.kind];
-	if (!(generic && share)) {
+	const count = typedCount(row);
+	if (!(generic && share && count > 0)) {
 		return null;
 	}
 	const info = row.model ? modelInfo(row.model) : undefined;
@@ -116,7 +193,7 @@ const modelSwap = (row: ModelRow, months: number): Insight | null => {
 		? { kind: lighter.kind, name: lighter.label }
 		: generic;
 	const savingWh =
-		(row.count / months) * share * (answerWh(row.kind) - answerWh(target.kind));
+		(count / months) * share * (answerWh(row.kind) - answerWh(target.kind));
 	if (savingWh <= 0) {
 		return null;
 	}
@@ -135,20 +212,67 @@ const modelSwap = (row: ModelRow, months: number): Insight | null => {
 		icon: row.kind,
 		tone: "saving",
 		title: `Move ${shareWords} of your ${what} to ${target.name}`,
-		body: `${counted} You send about ${perMonth(row.count / months)} a month. If ${shareWords} of them went to ${target.name}, you would save about ${formatEnergy(savingWh)} a month. The training share each prompt carries stays the same.`,
+		body: `${counted} You send about ${perMonth(count / months)} a month. If ${shareWords} of them went to ${target.name}, you would save about ${formatEnergy(savingWh)} a month. The training share each prompt carries stays the same.`,
 		savingWh,
+		...how(row.kind === "text-reasoning" ? "reasoning" : "standard", role),
 	};
 };
 
-const modelSwaps = (s: UsageSummary, months: number): Insight[] => {
+const modelSwaps = (s: UsageSummary, months: number, role: Role): Insight[] => {
 	const swaps = s.byModel
-		.map((row) => modelSwap(row, months))
+		.map((row) => modelSwap(row, months, role))
 		.filter((i): i is Insight => i !== null);
 	swaps.sort((a, b) => (b.savingWh ?? 0) - (a.savingWh ?? 0));
 	return swaps.slice(0, MAX_MODEL_SWAPS);
 };
 
-const mediaTips = (s: UsageSummary, months: number): Insight[] => {
+/** "Claude Code", "Claude Code and Cursor", or "your agents" for more. */
+const agentNames = (s: UsageSummary): string => {
+	const agents = s.byTool.filter((t) => t.agentCount > 0);
+	if (agents.length === 0 || agents.length > MAX_AGENTS_NAMED) {
+		return "your agents";
+	}
+	agents.sort((a, b) => b.agentCount - a.agentCount);
+	return agents.map((t) => t.tool).join(" and ");
+};
+
+/**
+ * For usage agents log. A lighter model doesn't change what a turn counts as,
+ * so the saving that can be counted is in turns that needed no agent, and the
+ * rest is said without a figure.
+ */
+const agentTips = (s: UsageSummary, months: number, role: Role): Insight[] => {
+	const turns = agentTurns(s);
+	if (turns === 0) {
+		return [];
+	}
+	const where = agentNames(s);
+	const standard = answerWh("text-standard");
+	const savingWh =
+		(turns / months) * AGENT_QUESTION_SHARE * (answerWh(AGENT_KIND) - standard);
+	return [
+		{
+			id: "agent-questions",
+			icon: AGENT_KIND,
+			tone: "saving",
+			title: `Ask quick questions in a chat, not in ${where}`,
+			body: `A turn in ${where} counts as a long or reasoning prompt here, about ${times(answerWh(AGENT_KIND), standard)} times the energy of a standard chat prompt to answer, because an agent rereads a long context and usually makes several model calls. You log about ${perMonth(turns / months)} turns a month. If one in ten were questions a chat could have answered, asking them there would save about ${formatEnergy(savingWh)} a month.`,
+			savingWh,
+			...how("agent-questions", role),
+		},
+		{
+			id: "agent-sessions",
+			icon: AGENT_KIND,
+			tone: "info",
+			title: "Agent turns are not equal, and your total can't tell them apart",
+			body: `Each one counts here as ${formatEnergy(totalWhPerUnit(AGENT_KIND))}, however long it ran. Two developers who worked out their own Claude Code use put a median session at ${formatEnergy(AGENT_SESSION.lowWh)} and at ${formatEnergy(AGENT_SESSION.highWh)}: the heavier one ran sessions of about ten million tokens, with subagents. Both are estimates from token counts, not measurements, so these habits cut energy this page cannot count.`,
+			...how("agent-sessions", role),
+			basis: AGENT_SESSION.basis,
+		},
+	];
+};
+
+const mediaTips = (s: UsageSummary, months: number, role: Role): Insight[] => {
 	const out: Insight[] = [];
 	const images = s.byKind.find((k) => k.kind === "image")?.count ?? 0;
 	const clips = s.byKind.find((k) => k.kind === "video")?.count ?? 0;
@@ -163,6 +287,7 @@ const mediaTips = (s: UsageSummary, months: number): Insight[] => {
 			title: "Draft video with stills first",
 			body: `Each clip uses about as much as ${times(answerWh("video"), standard)} standard prompts, and you make about ${perMonth(clips / months)} a month. If half were drafts you could have planned with a still image, skipping them would save about ${formatEnergy(savingWh)} a month.`,
 			savingWh,
+			...how("video", role),
 		});
 	}
 	if (images > 0) {
@@ -174,13 +299,18 @@ const mediaTips = (s: UsageSummary, months: number): Insight[] => {
 			title: "Ask for one image, not four",
 			body: `Each image costs about ${times(answerWh("image"), standard)} standard prompts. You make about ${perMonth(images / months)} a month; if a quarter were regenerations a more precise description would have avoided, that is ${formatEnergy(savingWh)} a month.`,
 			savingWh,
+			...how("image", role),
 		});
 	}
 	return out;
 };
 
 /** Follow-up corrections a clearer first prompt would avoid. */
-const askOnceTip = (s: UsageSummary, months: number): Insight | null => {
+const askOnceTip = (
+	s: UsageSummary,
+	months: number,
+	role: Role
+): Insight | null => {
 	const chat = s.byKind.filter((k) => k.kind.startsWith("text-"));
 	const prompts = sum(chat, (k) => k.count);
 	if (prompts === 0) {
@@ -197,6 +327,7 @@ const askOnceTip = (s: UsageSummary, months: number): Insight | null => {
 		title: "Ask once, well",
 		body: `Every correction is a whole new prompt, training share and all. If one in ten of your ${perMonth(prompts / months)} prompts a month was a follow-up that context, format and length up front would have avoided, that is ${formatEnergy(savingWh)} a month.`,
 		savingWh,
+		...how("ask-once", role),
 	};
 };
 
@@ -284,12 +415,20 @@ const outsizedModel = (s: UsageSummary): Insight | null => {
 	if (totalWh <= 0 || totalCount <= 0) {
 		return null;
 	}
-	const perModel = new Map<string, { energyWh: number; count: number }>();
+	const perModel = new Map<
+		string,
+		{ count: number; energyWh: number; typed: number }
+	>();
 	for (const row of s.byModel) {
 		if (row.model) {
-			const acc = perModel.get(row.model) ?? { energyWh: 0, count: 0 };
+			const acc = perModel.get(row.model) ?? {
+				count: 0,
+				energyWh: 0,
+				typed: 0,
+			};
 			acc.energyWh += row.energyWh;
 			acc.count += row.count;
+			acc.typed += typedCount(row);
 			perModel.set(row.model, acc);
 		}
 	}
@@ -297,6 +436,7 @@ const outsizedModel = (s: UsageSummary): Insight | null => {
 		model,
 		energyShare: m.energyWh / totalWh,
 		countShare: m.count / totalCount,
+		mostlyAgents: m.typed < m.count / 2,
 	}));
 	shares.sort(
 		(a, b) => b.energyShare - b.countShare - (a.energyShare - a.countShare)
@@ -311,7 +451,9 @@ const outsizedModel = (s: UsageSummary): Insight | null => {
 		icon: "text-reasoning",
 		tone: "info",
 		title: `${name} is ${pct(top.countShare)} of your requests and ${pct(top.energyShare)} of your energy`,
-		body: "Requests are not equal. Choosing a lighter model for the everyday part of that work is the single biggest lever you have.",
+		body: top.mostlyAgents
+			? "Requests are not equal. Most of these are agent turns, which count the same whichever model runs them, so the lever is fewer turns."
+			: "Requests are not equal. Choosing a lighter model for the everyday part of that work is the single biggest lever you have.",
 	};
 };
 
@@ -339,13 +481,15 @@ const TONE_ORDER = { warning: 0, saving: 1, info: 2 } as const;
 /** Every insight that applies, most urgent first, then by saving. */
 export const buildInsights = (s: UsageSummary): Insight[] => {
 	const months = activeMonths(s.byMonth);
+	const { role } = roleInUse(s.role, usageMix(s.byModel));
 	const candidates = [
 		paceInsight(s),
 		trendInsight(s),
 		outsizedModel(s),
-		...modelSwaps(s, months),
-		...mediaTips(s, months),
-		askOnceTip(s, months),
+		...modelSwaps(s, months, role),
+		...agentTips(s, months, role),
+		...mediaTips(s, months, role),
+		askOnceTip(s, months, role),
 		suggestBudget(s),
 		unknownModels(s),
 	];
@@ -394,3 +538,12 @@ export const whatIfSavingWh = (s: UsageSummary, w: WhatIf): number => {
 /** Average energy of a month with usage, in Wh. */
 export const typicalMonthWh = (s: UsageSummary): number =>
 	sum(s.byMonth, (m) => m.energyWh) / activeMonths(s.byMonth);
+
+const DAYS_PER_MONTH = 365 / 12;
+
+/**
+ * A typical month as standard chat prompts a day, training share included:
+ * a yardstick for how much someone uses, in the site's own unit.
+ */
+export const standardPromptsPerDay = (s: UsageSummary): number =>
+	typicalMonthWh(s) / DAYS_PER_MONTH / totalWhPerUnit("text-standard");

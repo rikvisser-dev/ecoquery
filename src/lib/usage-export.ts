@@ -53,7 +53,11 @@ export interface ExportedEntry {
 export interface UsageExport {
 	entries: ExportedEntry[];
 	imports: unknown[];
-	settings: { grid: string; monthlyBudgetWh: number | null };
+	settings: {
+		grid: string;
+		monthlyBudgetWh: number | null;
+		role: string | null;
+	};
 	/** True when a limit left older entries out */
 	truncated: boolean;
 }

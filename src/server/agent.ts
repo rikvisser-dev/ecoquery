@@ -436,6 +436,7 @@ export const exportUsage = async (
 			.select({
 				grid: userSettings.grid,
 				monthlyBudgetWh: userSettings.monthlyBudgetWh,
+				role: userSettings.role,
 			})
 			.from(userSettings)
 			.where(eq(userSettings.userId, userId)),

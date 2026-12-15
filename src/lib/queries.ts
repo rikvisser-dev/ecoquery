@@ -19,6 +19,7 @@ import {
 	getDashboard,
 	getHistory,
 	getSettings,
+	saveRole,
 	saveSettings,
 } from "#/server/usage";
 
@@ -109,7 +110,7 @@ export const historyQuery = (
 		queryFn: () => getHistory({ data: search }),
 	});
 
-/** The grid and monthly budget chosen in Settings. */
+/** The grid and monthly budget chosen in Settings, and the role on Insights. */
 export const settingsQuery = (userId: string) =>
 	queryOptions({
 		queryKey: [...SETTINGS, userId],
@@ -150,6 +151,13 @@ export const deleteMyUsageMutation = mutationOptions({
 export const saveSettingsMutation = mutationOptions({
 	mutationFn: (settings: DataOf<typeof saveSettings>) =>
 		saveSettings({ data: settings }),
+	meta: { invalidates: [SETTINGS] },
+});
+
+/** Only the wording of the insights depends on the role. */
+export const saveRoleMutation = mutationOptions({
+	mutationFn: (role: DataOf<typeof saveRole>["role"]) =>
+		saveRole({ data: { role } }),
 	meta: { invalidates: [SETTINGS] },
 });
 

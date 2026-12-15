@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { Basis } from "#/components/basis";
 import { ShareBar } from "#/components/share-bar";
-import { DATASET, record, SOURCE_COUNT } from "#/data";
+import { DATASET, SOURCE_COUNT } from "#/data";
 import {
 	DEFAULT_GRID,
 	EXCLUDED,
@@ -16,9 +17,6 @@ import {
 	WATER,
 } from "#/lib/impact";
 import { seo } from "#/lib/site";
-
-// Cuts a publisher name before its first bracket, comma or slash.
-const PUBLISHER_SEPARATOR = /[(,/]/u;
 
 const Section = ({
 	n,
@@ -37,32 +35,6 @@ const Section = ({
 		<div className="min-w-0">{children}</div>
 	</section>
 );
-
-/** Links to the documents behind a figure. */
-const Basis = ({ ids }: { ids: readonly string[] }) => {
-	const seen = new Set<string>();
-	const sources = ids
-		.map(record)
-		.filter((d) => !seen.has(d.source.url) && seen.add(d.source.url));
-	return (
-		<span className="data">
-			Based on:{" "}
-			{sources.map((d, i) => (
-				<span key={d.id}>
-					{i > 0 && ", "}
-					<a
-						className="link"
-						href={d.source.url}
-						rel="noreferrer"
-						target="_blank"
-					>
-						{d.source.publisher.split(PUBLISHER_SEPARATOR)[0].trim()}
-					</a>
-				</span>
-			))}
-		</span>
-	);
-};
 
 const Methodology = () => {
 	const vendor = DATASET.filter((d) => d.source.type === "vendor").length;

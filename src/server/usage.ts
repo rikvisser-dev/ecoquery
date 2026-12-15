@@ -11,6 +11,7 @@ import {
 	INTERACTION_TYPES,
 } from "#/lib/impact";
 import { normaliseModelId } from "#/lib/models";
+import { ROLE_KEYS } from "#/lib/role";
 
 import { requireUser } from "./auth";
 import { limitWrites } from "./rate-limit";
@@ -29,6 +30,9 @@ const modelSchema = z
 
 /** A usage row, with its energy from the current model. */
 const entryColumns = { ...getTableColumns(usageEntry), energyWh };
+
+/** The part of a group's count that agents logged. */
+const agentCount = sql<number>`sum(case when ${usageEntry.source} = 'agent' then ${usageEntry.count} else 0 end)`;
 
 export const getDashboard = createServerFn({ method: "GET" })
 	.middleware([requireUser])
@@ -70,6 +74,8 @@ export const getDashboard = createServerFn({ method: "GET" })
 				.select({
 					tool: usageEntry.tool,
 					energyWh: sql<number>`sum(${energyWh})`,
+					count: sql<number>`sum(${usageEntry.count})`,
+					agentCount,
 				})
 				.from(usageEntry)
 				.where(mine)
@@ -83,6 +89,7 @@ export const getDashboard = createServerFn({ method: "GET" })
 					kind: usageEntry.kind,
 					energyWh: sql<number>`sum(${energyWh})`,
 					count: sql<number>`sum(${usageEntry.count})`,
+					agentCount,
 				})
 				.from(usageEntry)
 				.where(mine)
@@ -149,9 +156,12 @@ export const deleteEntry = createServerFn({ method: "POST" })
 export const DEFAULT_SETTINGS = {
 	grid: DEFAULT_GRID,
 	monthlyBudgetWh: null,
+	role: null,
 } as {
 	grid: string;
 	monthlyBudgetWh: number | null;
+	/** What they mainly use AI for (src/lib/role.ts), once they say */
+	role: string | null;
 };
 
 export const getSettings = createServerFn({ method: "GET" })
@@ -162,6 +172,7 @@ export const getSettings = createServerFn({ method: "GET" })
 			.select({
 				grid: userSettings.grid,
 				monthlyBudgetWh: userSettings.monthlyBudgetWh,
+				role: userSettings.role,
 			})
 			.from(userSettings)
 			.where(eq(userSettings.userId, context.userId));
@@ -182,6 +193,25 @@ export const saveSettings = createServerFn({ method: "POST" })
 			.insert(userSettings)
 			.values({ userId: context.userId, ...data })
 			.onConflictDoUpdate({ target: userSettings.userId, set: data });
+	});
+
+/**
+ * Saves what the user mainly uses AI for, or null to have it worked out from
+ * their usage again. On its own, so it never overwrites the estimates.
+ */
+export const saveRole = createServerFn({ method: "POST" })
+	.middleware([limitWrites])
+	.validator(z.object({ role: z.enum(ROLE_KEYS).nullable() }))
+	.handler(async ({ context, data }) => {
+		const db = usageDb(context.shard);
+		await db
+			.insert(userSettings)
+			// A first row says its grid: the column's own default is an older one
+			.values({ userId: context.userId, grid: DEFAULT_GRID, role: data.role })
+			.onConflictDoUpdate({
+				target: userSettings.userId,
+				set: { role: data.role },
+			});
 	});
 
 const PAGE_SIZE = 25;
