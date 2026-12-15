@@ -95,8 +95,9 @@ function SetupSteps({ token }: { token: string }) {
 				].join("\n")}
 			/>
 			<CopyBlock
-				label="Any MCP client (the agent logs its own work)"
-				text={`claude mcp add --transport http ecoquery ${origin}/mcp --header "Authorization: Bearer ${token}"`}
+				hint="Claude logs its own work through the EcoQuery MCP server, in every project. Use this or the commands above, not both, or each reply counts twice."
+				label="Claude Code over MCP, instead of the hooks"
+				text={`claude mcp add --transport http --scope user ecoquery ${origin}/mcp --header "Authorization: Bearer ${token}"`}
 			/>
 			<CopyBlock
 				label="Cursor, Windsurf and others: mcp.json"
