@@ -10,27 +10,24 @@ export interface Placement {
 const VIEWPORT_MARGIN = 12;
 const DEFAULT_PLACEMENT: Placement = { align: "start", side: "bottom" };
 
-/**
- * Shared behaviour for a popover hanging off a trigger. A press or focus
- * anywhere outside `root` dismisses it, as does Escape, which also hands
- * focus back to the trigger. It opens upwards or right-aligned when there is
- * no room below or to the right.
- */
-export const usePopover = ({
-	anchorRef,
-	onDismiss,
-	open,
-	popoverRef,
-	rootRef,
-}: {
+interface DismissOptions {
 	anchorRef: RefObject<HTMLElement | null>;
 	onDismiss: () => void;
 	open: boolean;
-	popoverRef: RefObject<HTMLElement | null>;
 	rootRef: RefObject<HTMLElement | null>;
-}): Placement => {
-	const [placement, setPlacement] = useState(DEFAULT_PLACEMENT);
+}
 
+/**
+ * Closes something that opened from a trigger: a press or focus anywhere
+ * outside `root` dismisses it, as does Escape, which also hands focus back
+ * to the trigger.
+ */
+export const useDismiss = ({
+	anchorRef,
+	onDismiss,
+	open,
+	rootRef,
+}: DismissOptions): void => {
 	useEffect(() => {
 		if (!open) {
 			return;
@@ -59,6 +56,25 @@ export const usePopover = ({
 			document.removeEventListener("keydown", onKeyDown);
 		};
 	}, [open, onDismiss, rootRef, anchorRef]);
+};
+
+/**
+ * Shared behaviour for a popover hanging off a trigger: it is dismissed as
+ * by useDismiss, and opens upwards or right-aligned when there is no room
+ * below or to the right.
+ */
+export const usePopover = ({
+	anchorRef,
+	onDismiss,
+	open,
+	popoverRef,
+	rootRef,
+}: DismissOptions & {
+	popoverRef: RefObject<HTMLElement | null>;
+}): Placement => {
+	const [placement, setPlacement] = useState(DEFAULT_PLACEMENT);
+
+	useDismiss({ anchorRef, onDismiss, open, rootRef });
 
 	// Measured before paint, so a flipped popover never flashes on the wrong
 	// side, and again whenever the page scrolls or resizes underneath it

@@ -41,7 +41,7 @@ const RootLayout = () => {
 	return (
 		<div className="flex min-h-screen flex-col">
 			<SiteHeader user={session?.user ?? null} />
-			<main className="flex-1">
+			<main className="flex-1" id="main">
 				<Outlet />
 			</main>
 			<footer className="border-t-2">

@@ -83,6 +83,8 @@
 }
 
 :root {
+  /* The sticky header, border included. Sticky bars below it start here. */
+  --header-height: 4.125rem;
   /* 50% and 25% ordered-dither fills in the ink colour, 2 CSS px per cell */
   --d50: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2'%3E%3Crect width='1' height='1' fill='%230e3b2e'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%230e3b2e'/%3E%3C/svg%3E");
   --d25: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2'%3E%3Crect width='1' height='1' fill='%230e3b2e'/%3E%3C/svg%3E");
@@ -95,22 +97,12 @@
     border-color: var(--color-ink);
   }
 
-  /* Links to a part of a page land it below the sticky header, which wraps
-     onto three lines on phones (133px tall) and two on tablets (101px). */
+  /* Links to a part of a page land it below the sticky header, which is one
+     row at every width */
   html {
     background: var(--color-paper);
     scroll-behavior: smooth;
-    scroll-padding-top: 9.5rem;
-  }
-  @media (min-width: 48rem) {
-    html {
-      scroll-padding-top: 7.5rem;
-    }
-  }
-  @media (min-width: 64rem) {
-    html {
-      scroll-padding-top: 6rem;
-    }
+    scroll-padding-top: calc(var(--header-height) + 1.75rem);
   }
 
   body {
@@ -456,6 +448,222 @@
     animation:
       progress-in 10ms 180ms steps(1) forwards,
       progress-run 600ms 180ms steps(8) infinite;
+  }
+
+  /*
+   * The site header is one row at every width. On phones its links fold into
+   * a menu that drops down under it; signed in, wider screens keep the
+   * account's own links behind its initials.
+   */
+  .site-header {
+    height: var(--header-height);
+  }
+  /* Once the page scrolls under the header, it casts a dithered shadow */
+  .site-header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -8px;
+    height: 6px;
+    background: var(--d25) 0 0 / 4px 4px;
+    image-rendering: pixelated;
+    opacity: 0;
+    pointer-events: none;
+  }
+  @supports (animation-timeline: scroll()) {
+    .site-header::after {
+      animation: header-shadow steps(3) both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 48px;
+    }
+  }
+
+  /* Off screen until reached from the keyboard */
+  .skip-link {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 50;
+    border: 2px solid var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
+    padding: 9px 16px;
+    font: 500 12px/1.3 var(--font-mono);
+    font-stretch: 87.5%;
+    transform: translateY(calc(-100% - 24px));
+  }
+  .skip-link:focus {
+    transform: none;
+  }
+
+  /* The account's initials, on paper they are printed in ink */
+  .avatar {
+    position: relative;
+    z-index: 0;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font: 700 11px/1 var(--font-mono);
+    font-stretch: 87.5%;
+    letter-spacing: 0.04em;
+    transition: transform 120ms steps(2);
+  }
+  .avatar-lg {
+    width: 40px;
+    height: 40px;
+    font-size: 13px;
+  }
+
+  .account-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    border: 0;
+    background: none;
+    color: var(--color-ink);
+    padding: 0;
+    font: 500 12px/1.3 var(--font-mono);
+    font-stretch: 87.5%;
+    cursor: pointer;
+  }
+  /* Like the primary button, the initials lift off a dithered shadow */
+  .account-trigger .avatar::after {
+    content: "";
+    position: absolute;
+    inset: 4px -4px -4px 4px;
+    z-index: -1;
+    background: var(--d50) 0 0 / 4px 4px;
+    image-rendering: pixelated;
+    opacity: 0;
+  }
+  .account-trigger:hover .avatar,
+  .account-trigger[aria-expanded="true"] .avatar {
+    transform: translate(-2px, -2px);
+  }
+  .account-trigger:hover .avatar::after,
+  .account-trigger[aria-expanded="true"] .avatar::after {
+    opacity: 1;
+  }
+  .account-chevron {
+    transition: transform 120ms steps(2);
+  }
+  .account-trigger[aria-expanded="true"] .account-chevron {
+    transform: rotate(180deg);
+  }
+
+  /* Hangs from the header: its top border lies on the header's own */
+  .popover.account-popover {
+    top: calc(50% + (var(--header-height) - 2px) / 2);
+  }
+  .account-panel {
+    position: relative;
+    border: 2px solid var(--color-ink);
+    background: var(--color-card);
+  }
+  .account-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    border: 0;
+    background: none;
+    color: inherit;
+    padding: 8px 10px;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  /* The current page carries the same square as a chosen menu option */
+  .account-item::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+  }
+  .account-item:hover,
+  .account-item:focus-visible {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .account-item:focus-visible {
+    outline-offset: -3px;
+  }
+  .account-item[aria-current="page"] {
+    font-weight: 700;
+  }
+  .account-item[aria-current="page"]::before {
+    background: currentColor;
+  }
+  .account-item:disabled {
+    cursor: progress;
+    opacity: 0.6;
+  }
+
+  .menu-button {
+    padding-inline: 12px;
+  }
+  .menu-button[aria-expanded="true"] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  /* Phones: feeds out under the header like the popovers */
+  .mobile-menu {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    right: 0;
+    animation: feed-down 220ms steps(6) backwards;
+  }
+  .mobile-menu::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -8px;
+    height: 6px;
+    background: var(--d50) 0 0 / 4px 4px;
+    image-rendering: pixelated;
+  }
+  .mobile-menu-scroll {
+    max-height: calc(100dvh - var(--header-height) - 8px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-bottom: 2px solid var(--color-ink);
+    background: var(--color-paper);
+  }
+  .menu-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 2px solid var(--color-shade);
+    padding: 15px 0;
+    font: 500 15px/1.3 var(--font-mono);
+    font-stretch: 87.5%;
+  }
+  .menu-link::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+  }
+  .menu-link svg {
+    margin-left: auto;
+    transition: transform 120ms steps(2);
+  }
+  .menu-link:hover svg {
+    transform: translateX(4px);
+  }
+  .menu-link.is-active {
+    font-weight: 700;
+  }
+  .menu-link.is-active::before {
+    background: currentColor;
   }
 
   .tab {
@@ -1522,6 +1730,11 @@
 @keyframes progress-run {
   to {
     background-position: 32px 0;
+  }
+}
+@keyframes header-shadow {
+  to {
+    opacity: 1;
   }
 }
 @keyframes grow-y {
