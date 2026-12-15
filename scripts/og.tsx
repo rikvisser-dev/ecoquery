@@ -9,6 +9,7 @@
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+
 import { Resvg } from "@resvg/resvg-js";
 import type { ReactNode } from "react";
 import satori from "satori";
@@ -110,19 +111,19 @@ const SEPARATOR = svgSrc(
 );
 
 /** Deterministic pseudo-random numbers, so builds produce identical images. */
-function random(seed: number) {
+const random = (seed: number) => {
 	let s = seed;
 	return () => {
 		s = (s * 1_664_525 + 1_013_904_223) % 2 ** 32;
 		return s / 2 ** 32;
 	};
-}
+};
 
 /**
  * A sphere lit from the upper left, shaded with a 4×4 Bayer dither like the
  * home page globe, with a few stray pixels around it.
  */
-function globe(size: number, cells = 120) {
+const globe = (size: number, cells = 120) => {
 	const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 	const r = cells / 2 - 4;
 	const c = cells / 2;
@@ -159,7 +160,7 @@ function globe(size: number, cells = 120) {
 	return svgSrc(
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${cells} ${cells}" shape-rendering="crispEdges"><path d="${rects.join("")}" fill="${C.ink}"/></svg>`
 	);
-}
+};
 const GLOBE_SIZE = 400;
 const GLOBE = globe(GLOBE_SIZE);
 
@@ -187,10 +188,10 @@ const avg = impactFromEnergy(AVERAGE_QUERY.totalWh);
 const short = INTERACTION_TYPES["text-short"].whPerUnit;
 const reasoning = INTERACTION_TYPES["text-reasoning"].whPerUnit;
 /** Published low to high energy for one use, e.g. "0.03-0.2 Wh". */
-function range(kind: InteractionKind) {
+const range = (kind: InteractionKind) => {
 	const { lowWh, highWh } = INTERACTION_TYPES[kind];
 	return `${lowWh}-${highWh} Wh`;
-}
+};
 const vendorCount = DATASET.filter((d) => d.source.type === "vendor").length;
 
 const AVERAGE_TAPE: [string, string][] = [
@@ -280,180 +281,177 @@ const CARDS: Record<PageKey, Card> = {
 	},
 };
 
-function Rule() {
-	return (
+const Rule = () => (
+	<div
+		style={{
+			display: "flex",
+			height: 2,
+			margin: "12px 0",
+			backgroundImage: DASH,
+			backgroundRepeat: "repeat-x",
+		}}
+	/>
+);
+
+const Receipt = ({ card }: { card: Card }): ReactNode => (
+	<div style={{ display: "flex", flexDirection: "column", width: 382 }}>
+		{/* Printer slot */}
 		<div
 			style={{
 				display: "flex",
-				height: 2,
-				margin: "12px 0",
-				backgroundImage: DASH,
-				backgroundRepeat: "repeat-x",
+				alignItems: "center",
+				height: 20,
+				margin: "0 -4px 0 -14px",
+				padding: "0 12px",
+				background: C.ink,
 			}}
-		/>
-	);
-}
-
-function Receipt({ card }: { card: Card }): ReactNode {
-	return (
-		<div style={{ display: "flex", flexDirection: "column", width: 382 }}>
-			{/* Printer slot */}
+		>
 			<div
 				style={{
 					display: "flex",
-					alignItems: "center",
-					height: 20,
-					margin: "0 -4px 0 -14px",
-					padding: "0 12px",
-					background: C.ink,
+					flex: 1,
+					height: 4,
+					background: C.inkSoft,
 				}}
-			>
-				<div
-					style={{
-						display: "flex",
-						flex: 1,
-						height: 4,
-						background: C.inkSoft,
-					}}
-				/>
-			</div>
-			{/* Slip, lifted up and left off its dithered shadow */}
+			/>
+		</div>
+		{/* Slip, lifted up and left off its dithered shadow */}
+		<div
+			style={{
+				display: "flex",
+				margin: "10px 0 0 10px",
+				backgroundImage: DITHER,
+				backgroundRepeat: "repeat",
+			}}
+		>
 			<div
 				style={{
 					display: "flex",
-					margin: "10px 0 0 10px",
-					backgroundImage: DITHER,
-					backgroundRepeat: "repeat",
+					flexDirection: "column",
+					width: 372,
+					transform: "translate(-10px, -10px)",
 				}}
 			>
 				<div
 					style={{
 						display: "flex",
 						flexDirection: "column",
-						width: 372,
-						transform: "translate(-10px, -10px)",
+						// satori sizes boxes content-box: 372 minus padding
+						width: 328,
+						padding: "20px 22px 16px",
+						background: C.card,
+						fontFamily: "Martian Mono",
+						fontSize: 15,
+						color: C.ink,
 					}}
 				>
 					<div
 						style={{
 							display: "flex",
-							flexDirection: "column",
-							width: 328, // satori sizes boxes content-box: 372 minus padding
-							padding: "20px 22px 16px",
-							background: C.card,
-							fontFamily: "Martian Mono",
-							fontSize: 15,
-							color: C.ink,
+							justifyContent: "space-between",
+							fontSize: 12,
+							letterSpacing: 2,
+							textTransform: "uppercase",
+						}}
+					>
+						<span>EcoQuery</span>
+						<span>Impact receipt</span>
+					</div>
+					<Rule />
+					<div
+						style={{
+							fontSize: 12,
+							letterSpacing: 2,
+							textTransform: "uppercase",
+						}}
+					>
+						Item
+					</div>
+					<div
+						style={{
+							marginTop: 4,
+							fontWeight: 700,
+							lineHeight: 1.45,
+						}}
+					>
+						{card.item}
+					</div>
+					<Rule />
+					{card.rows.map(([label, value]) => (
+						<div
+							key={label}
+							style={{
+								display: "flex",
+								alignItems: "center",
+								gap: 10,
+								margin: "5px 0",
+							}}
+						>
+							<span>{label}</span>
+							<div
+								style={{
+									display: "flex",
+									flex: 1,
+									height: 2,
+									marginTop: 6,
+									backgroundImage: LEADER,
+									backgroundRepeat: "repeat-x",
+								}}
+							/>
+							<span style={{ fontWeight: 700, fontSize: 24 }}>
+								{plain(value)}
+							</span>
+						</div>
+					))}
+					<Rule />
+					<div style={{ lineHeight: 1.45 }}>{card.footnote}</div>
+					<div
+						style={{
+							display: "flex",
+							position: "relative",
+							height: 38,
+							marginTop: 14,
+							backgroundImage: BARCODE,
+							backgroundRepeat: "repeat",
+							backgroundSize: "14px 38px",
 						}}
 					>
 						<div
 							style={{
 								display: "flex",
-								justifyContent: "space-between",
-								fontSize: 12,
-								letterSpacing: 2,
-								textTransform: "uppercase",
-							}}
-						>
-							<span>EcoQuery</span>
-							<span>Impact receipt</span>
-						</div>
-						<Rule />
-						<div
-							style={{
-								fontSize: 12,
-								letterSpacing: 2,
-								textTransform: "uppercase",
-							}}
-						>
-							Item
-						</div>
-						<div
-							style={{
-								marginTop: 4,
+								position: "absolute",
+								right: -6,
+								top: 2,
+								transform: "rotate(-12deg)",
+								padding: "2px 10px",
+								background: C.card,
+								border: `3px solid ${C.stamp}`,
+								color: C.stamp,
 								fontWeight: 700,
-								lineHeight: 1.45,
+								fontSize: 17,
+								letterSpacing: 3,
+								textTransform: "uppercase",
 							}}
 						>
-							{card.item}
-						</div>
-						<Rule />
-						{card.rows.map(([label, value]) => (
-							<div
-								key={label}
-								style={{
-									display: "flex",
-									alignItems: "center",
-									gap: 10,
-									margin: "5px 0",
-								}}
-							>
-								<span>{label}</span>
-								<div
-									style={{
-										display: "flex",
-										flex: 1,
-										height: 2,
-										marginTop: 6,
-										backgroundImage: LEADER,
-										backgroundRepeat: "repeat-x",
-									}}
-								/>
-								<span style={{ fontWeight: 700, fontSize: 24 }}>
-									{plain(value)}
-								</span>
-							</div>
-						))}
-						<Rule />
-						<div style={{ lineHeight: 1.45 }}>{card.footnote}</div>
-						<div
-							style={{
-								display: "flex",
-								position: "relative",
-								height: 38,
-								marginTop: 14,
-								backgroundImage: BARCODE,
-								backgroundRepeat: "repeat",
-								backgroundSize: "14px 38px",
-							}}
-						>
-							<div
-								style={{
-									display: "flex",
-									position: "absolute",
-									right: -6,
-									top: 2,
-									transform: "rotate(-12deg)",
-									padding: "2px 10px",
-									background: C.card,
-									border: `3px solid ${C.stamp}`,
-									color: C.stamp,
-									fontWeight: 700,
-									fontSize: 17,
-									letterSpacing: 3,
-									textTransform: "uppercase",
-								}}
-							>
-								{card.stamp}
-							</div>
+							{card.stamp}
 						</div>
 					</div>
-					{/* Torn edge */}
-					<div
-						style={{
-							display: "flex",
-							height: 8,
-							backgroundImage: ZIGZAG,
-							backgroundRepeat: "repeat-x",
-						}}
-					/>
 				</div>
+				{/* Torn edge */}
+				<div
+					style={{
+						display: "flex",
+						height: 8,
+						backgroundImage: ZIGZAG,
+						backgroundRepeat: "repeat-x",
+					}}
+				/>
 			</div>
 		</div>
-	);
-}
+	</div>
+);
 
-function Image({ card }: { card: Card }): ReactNode {
+const Image = ({ card }: { card: Card }): ReactNode => {
 	const { host } = new URL(SITE_URL);
 	// Repeated so the tape always runs off the right edge.
 	const tape = [...card.tape, ...card.tape, ...card.tape];
@@ -533,7 +531,7 @@ function Image({ card }: { card: Card }): ReactNode {
 			>
 				{tape.map(([label, text], i) => (
 					<div
-						// biome-ignore lint/suspicious/noArrayIndexKey: the tape repeats its items
+						// Index keys: the tape repeats its items, so labels are not unique
 						key={i}
 						style={{ display: "flex", flexShrink: 0, marginLeft: 24 }}
 					>
@@ -618,7 +616,7 @@ function Image({ card }: { card: Card }): ReactNode {
 			</div>
 		</div>
 	);
-}
+};
 
 const outDir = new URL("../public/og/", import.meta.url);
 await mkdir(outDir, { recursive: true });

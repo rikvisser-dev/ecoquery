@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+
 import { ShareBar } from "#/components/share-bar";
 import { DATASET, record, SOURCE_COUNT } from "#/data";
 import {
@@ -19,12 +20,7 @@ import { seo } from "#/lib/site";
 // Cuts a publisher name before its first bracket, comma or slash.
 const PUBLISHER_SEPARATOR = /[(,/]/u;
 
-export const Route = createFileRoute("/methodology")({
-	head: () => seo("methodology"),
-	component: Methodology,
-});
-
-function Section({
+const Section = ({
 	n,
 	title,
 	children,
@@ -32,20 +28,18 @@ function Section({
 	n: string;
 	title: string;
 	children: React.ReactNode;
-}) {
-	return (
-		<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[14rem_1fr]">
-			<div>
-				<div className="kicker">{n}</div>
-				<h2 className="display mt-2 text-3xl">{title}</h2>
-			</div>
-			<div className="min-w-0">{children}</div>
-		</section>
-	);
-}
+}) => (
+	<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[14rem_1fr]">
+		<div>
+			<div className="kicker">{n}</div>
+			<h2 className="display mt-2 text-3xl">{title}</h2>
+		</div>
+		<div className="min-w-0">{children}</div>
+	</section>
+);
 
 /** Links to the documents behind a figure. */
-function Basis({ ids }: { ids: readonly string[] }) {
+const Basis = ({ ids }: { ids: readonly string[] }) => {
 	const seen = new Set<string>();
 	const sources = ids
 		.map(record)
@@ -68,9 +62,9 @@ function Basis({ ids }: { ids: readonly string[] }) {
 			))}
 		</span>
 	);
-}
+};
 
-function Methodology() {
+const Methodology = () => {
 	const vendor = DATASET.filter((d) => d.source.type === "vendor").length;
 	const unchecked = DATASET.filter((d) => !d.verified).length;
 
@@ -94,7 +88,7 @@ function Methodology() {
 					(training, water for power stations, which grid), it is counted. The
 					single most extreme published case is shown as the high end of the
 					range rather than used as the headline. The totals here are therefore
-					deliberately on the high side, and higher than the companies' own
+					deliberately on the high side, and higher than the companies&apos; own
 					figures.
 				</p>
 				<p className="text-ink-soft mt-4">
@@ -147,10 +141,10 @@ function Methodology() {
 			<Section n="02" title="Training">
 				<p className="m-0 max-w-[44rem]">
 					Every text prompt carries <strong>{TRAINING.whPerPrompt} Wh</strong>{" "}
-					as its share of the energy used to pretrain the model: OpenAI's figure
-					for a recent flagship model, spread over the queries it had served by
-					October 2026. It is the only published per-query figure, and a company
-					self-report. OpenAI advises against adding it to the cost of
+					as its share of the energy used to pretrain the model: OpenAI&apos;s
+					figure for a recent flagship model, spread over the queries it had
+					served by October 2026. It is the only published per-query figure, and
+					a company self-report. OpenAI advises against adding it to the cost of
 					answering; this site adds it, because the model was trained to serve
 					those queries. It will fall as a model serves more queries, but it
 					leaves out post-training and the experiments that come before a final
@@ -172,8 +166,8 @@ function Methodology() {
 						<dd className="m-0 mt-3">
 							CO₂e per kWh, the grids US data centres draw on, where most
 							chatbot traffic is served. That is 48% above the US average and
-							above the world average of {GRIDS.world.gPerKwh} g; OpenAI's own
-							figures for its US sites work out at 455 to 517 g. This is
+							above the world average of {GRIDS.world.gPerKwh} g; OpenAI&apos;s
+							own figures for its US sites work out at 455 to 517 g. This is
 							location-based: it counts the electricity actually drawn, with no
 							credit for certificates a company buys. Signed-in users can pick
 							another grid.
@@ -195,12 +189,13 @@ function Methodology() {
 						<dd className="m-0 mt-3">
 							of water per kWh, in two parts:{" "}
 							<strong>{WATER.onsiteLPerKwh} L</strong> for cooling at the data
-							centre, Google's fleet average and the highest a company reports
-							(others report from {WATER.onsiteRange[0]}; the US average is
-							0.36), and <strong>{WATER.electricityLPerKwh} L</strong> consumed
-							generating the electricity, for the places US data centres are
-							(older US averages give {WATER.electricityRange[0]} to 3.14).
-							Company per-prompt figures mostly count only the first part.
+							centre, Google&apos;s fleet average and the highest a company
+							reports (others report from {WATER.onsiteRange[0]}; the US average
+							is 0.36), and <strong>{WATER.electricityLPerKwh} L</strong>{" "}
+							consumed generating the electricity, for the places US data
+							centres are (older US averages give {WATER.electricityRange[0]} to
+							3.14). Company per-prompt figures mostly count only the first
+							part.
 						</dd>
 						<dd className="m-0 mt-2">
 							<Basis
@@ -243,8 +238,8 @@ function Methodology() {
 					assistant response counts as the kind of use its model belongs to,
 					where the export names the model, and as one standard chat prompt (
 					{formatEnergy(totalWhPerUnit("text-standard"))} with training) where
-					it doesn't. Each generated image in a ChatGPT export counts as one
-					image. Exports do not say how long a model worked, so long or
+					it doesn&apos;t. Each generated image in a ChatGPT export counts as
+					one image. Exports do not say how long a model worked, so long or
 					reasoning-heavy conversations can be undercounted. The CLI reads the
 					file on your computer; only daily counts are sent, and monthly totals
 					are kept.
@@ -270,4 +265,9 @@ function Methodology() {
 			</Section>
 		</div>
 	);
-}
+};
+
+export const Route = createFileRoute("/methodology")({
+	head: () => seo("methodology"),
+	component: Methodology,
+});

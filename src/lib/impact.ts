@@ -146,10 +146,10 @@ export const INTERACTION_TYPES = {
 >;
 
 /** Energy per use with the training share added: the figure the site shows. */
-export function totalWhPerUnit(kind: string): number {
+export const totalWhPerUnit = (kind: string): number => {
 	const type = typeOf(kind);
 	return type.whPerUnit + type.trainingWh;
-}
+};
 
 /**
  * The average query, as opposed to the typical (median) one. OpenAI's mean
@@ -225,9 +225,8 @@ export type GridKey = keyof typeof GRIDS;
 
 export const DEFAULT_GRID: GridKey = "usDataCentres";
 
-export function gridIntensity(grid: string | null | undefined): number {
-	return GRIDS[grid as GridKey]?.gPerKwh ?? GRID_G_CO2_PER_KWH;
-}
+export const gridIntensity = (grid: string | null | undefined): number =>
+	GRIDS[grid as GridKey]?.gPerKwh ?? GRID_G_CO2_PER_KWH;
 
 /**
  * Water consumed per kWh, in litres, in two parts.
@@ -258,38 +257,37 @@ export interface Impact {
 	waterOnsiteMl: number;
 }
 
-function typeOf(kind: string) {
+const typeOf = (kind: string) => {
 	const type = INTERACTION_TYPES[kind as InteractionKind];
 	if (!type) {
 		throw new Error(`Unknown interaction kind: ${kind}`);
 	}
 	return type;
-}
+};
 
 /** Energy for some usage, training share included. */
-export function estimateEnergyWh(kind: string, count: number): number {
-	return totalWhPerUnit(kind) * count;
-}
+export const estimateEnergyWh = (kind: string, count: number): number =>
+	totalWhPerUnit(kind) * count;
 
 /**
  * Low and high energy for the same usage, from the published spread. Both
  * include the training share: there is only the one figure for it.
  */
-export function energyRangeWh(
+export const energyRangeWh = (
 	kind: string,
 	count: number
-): { lowWh: number; highWh: number } {
+): { lowWh: number; highWh: number } => {
 	const type = typeOf(kind);
 	return {
 		lowWh: (type.lowWh + type.trainingWh) * count,
 		highWh: (type.highWh + type.trainingWh) * count,
 	};
-}
+};
 
-export function impactFromEnergy(
+export const impactFromEnergy = (
 	energyWh: number,
 	gPerKwh: number = GRID_G_CO2_PER_KWH
-): Impact {
+): Impact => {
 	const kwh = energyWh / 1000;
 	const waterOnsiteMl = kwh * WATER.onsiteLPerKwh * 1000;
 	return {
@@ -298,7 +296,7 @@ export function impactFromEnergy(
 		waterMl: waterOnsiteMl + kwh * WATER.electricityLPerKwh * 1000,
 		waterOnsiteMl,
 	};
-}
+};
 
 /**
  * What the figures above leave out. Shown on the site so the totals are not
@@ -343,7 +341,7 @@ export const EQUIVALENTS = {
 	kettleLitreWh: 110,
 };
 
-export function formatEnergy(wh: number): string {
+export const formatEnergy = (wh: number): string => {
 	if (wh >= 1_000_000) {
 		return `${(wh / 1_000_000).toFixed(2)} MWh`;
 	}
@@ -354,9 +352,9 @@ export function formatEnergy(wh: number): string {
 		return `${wh.toFixed(0)} Wh`;
 	}
 	return `${wh.toFixed(2)} Wh`;
-}
+};
 
-export function formatCo2(g: number): string {
+export const formatCo2 = (g: number): string => {
 	if (g >= 1_000_000) {
 		return `${(g / 1_000_000).toFixed(2)} t CO₂e`;
 	}
@@ -367,10 +365,10 @@ export function formatCo2(g: number): string {
 		return `${g.toFixed(0)} g CO₂e`;
 	}
 	return `${g.toFixed(2)} g CO₂e`;
-}
+};
 
 /** Carbon always in kilograms, e.g. "0.742 kg". Takes grams. */
-export function formatKg(g: number): string {
+export const formatKg = (g: number): string => {
 	const kg = g / 1000;
 	if (kg === 0) {
 		return "0 kg";
@@ -379,14 +377,12 @@ export function formatKg(g: number): string {
 	const index = [100, 10, 1, 0.1].findIndex((min) => kg >= min);
 	const decimals = index === -1 ? 4 : index;
 	return `${kg.toFixed(decimals)} kg`;
-}
+};
 
 /** Carbon always in kilograms with the unit spelled out, e.g. "0.742 kg CO₂e". */
-export function formatKgCo2(g: number): string {
-	return `${formatKg(g)} CO₂e`;
-}
+export const formatKgCo2 = (g: number): string => `${formatKg(g)} CO₂e`;
 
-export function formatWater(ml: number): string {
+export const formatWater = (ml: number): string => {
 	if (ml >= 1000) {
 		return `${(ml / 1000).toFixed(2)} L`;
 	}
@@ -394,13 +390,13 @@ export function formatWater(ml: number): string {
 		return `${ml.toFixed(0)} mL`;
 	}
 	return `${ml.toFixed(1)} mL`;
-}
+};
 
 /** One-line everyday comparison for an amount of energy. */
-export function comparison(
+export const comparison = (
 	energyWh: number,
 	gPerKwh: number = GRID_G_CO2_PER_KWH
-): string {
+): string => {
 	const ledHours = energyWh * EQUIVALENTS.ledBulbHoursPerWh;
 	if (ledHours < 1) {
 		return `About ${Math.max(1, Math.round(ledHours * 60))} minutes of a 10 W LED bulb.`;
@@ -413,4 +409,4 @@ export function comparison(
 	const charges = energyWh * EQUIVALENTS.phoneChargesPerWh;
 	const kmText = km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString();
 	return `About ${kmText} km in a petrol car, or ${Math.round(charges).toLocaleString()} phone charges.`;
-}
+};

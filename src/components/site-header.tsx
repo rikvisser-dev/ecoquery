@@ -4,19 +4,19 @@ import { useCallback } from "react";
 import { useAfterSignOut } from "#/lib/after-sign-out";
 
 /** Signed-in pages. Matched on the address so it flips in step with the other links. */
-const FOOTPRINT_PATHS = [
+const FOOTPRINT_PATHS = new Set([
 	"/dashboard",
 	"/insights",
 	"/log",
 	"/history",
 	"/settings",
-];
+]);
 
 interface Props {
 	user: { name: string; email: string } | null;
 }
 
-function NavLink({
+const NavLink = ({
 	to,
 	exact,
 	active,
@@ -27,43 +27,43 @@ function NavLink({
 	/** Overrides the router's own match, for a link that stands for a whole section. */
 	active?: boolean;
 	children: string;
-}) {
-	return (
-		<Link
-			activeOptions={{ exact }}
-			activeProps={{ className: "is-active" }}
-			className={`nav-link ${active ? "is-active" : ""}`}
-			to={to}
-		>
-			{({ isActive }) => (
-				<>
-					{children}
-					{/* One indicator exists at a time, so it slides between links */}
-					{Boolean(active ?? isActive) && (
-						<span aria-hidden className="nav-indicator" />
-					)}
-				</>
-			)}
-		</Link>
-	);
-}
+}) => (
+	<Link
+		activeOptions={{ exact }}
+		activeProps={{ className: "is-active" }}
+		className={`nav-link ${active ? "is-active" : ""}`}
+		to={to}
+	>
+		{({ isActive }) => (
+			<>
+				{children}
+				{/* One indicator exists at a time, so it slides between links */}
+				{Boolean(active ?? isActive) && (
+					<span aria-hidden className="nav-indicator" />
+				)}
+			</>
+		)}
+	</Link>
+);
 
 /** A strip under the header while the next page is loading. */
-function NavProgress() {
+const NavProgress = () => {
 	const loading = useRouterState({ select: (s) => s.status === "pending" });
 	return loading ? <div aria-hidden className="nav-progress" /> : null;
-}
+};
 
-export function SiteHeader({ user }: Props) {
+// Loaded on demand: the auth client is a sizeable library, and every page
+// would otherwise download it for the sign-out button.
+const loadAuthClient = () => import("#/lib/auth-client");
+
+export const SiteHeader = ({ user }: Props) => {
 	const afterSignOut = useAfterSignOut();
 	// "My footprint" covers every signed-in page, not just the overview.
 	const inFootprint = useRouterState({
-		select: (s) => FOOTPRINT_PATHS.includes(s.location.pathname),
+		select: (s) => FOOTPRINT_PATHS.has(s.location.pathname),
 	});
 	const signOut = useCallback(async () => {
-		// Loaded on demand: the auth client is a sizeable library, and every
-		// page would otherwise download it for this one button.
-		const { authClient } = await import("#/lib/auth-client");
+		const { authClient } = await loadAuthClient();
 		await authClient.signOut();
 		await afterSignOut();
 	}, [afterSignOut]);
@@ -114,4 +114,4 @@ export function SiteHeader({ user }: Props) {
 			<NavProgress />
 		</header>
 	);
-}
+};

@@ -46,20 +46,27 @@ const targetIndex = (
 	last: number
 ): number | undefined => {
 	switch (key) {
-		case "ArrowDown":
+		case "ArrowDown": {
 			return Math.min(from + 1, last);
-		case "ArrowUp":
+		}
+		case "ArrowUp": {
 			return Math.max(from - 1, 0);
-		case "PageDown":
+		}
+		case "PageDown": {
 			return Math.min(from + PAGE_STEP, last);
-		case "PageUp":
+		}
+		case "PageUp": {
 			return Math.max(from - PAGE_STEP, 0);
-		case "Home":
+		}
+		case "Home": {
 			return 0;
-		case "End":
+		}
+		case "End": {
 			return last;
-		default:
+		}
+		default: {
 			return undefined;
+		}
 	}
 };
 
@@ -242,6 +249,7 @@ export const Select = <T extends string>({
 					onClick={onTriggerClick}
 					onKeyDown={onKeyDown}
 					ref={triggerRef}
+					// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a styled select following the WAI-ARIA select-only combobox pattern
 					role="combobox"
 					type="button"
 				>
@@ -264,11 +272,11 @@ export const Select = <T extends string>({
 							onMouseDown={keepFocus}
 							onMouseMove={onListMouseMove}
 							ref={listRef}
+							// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the combobox's popup, from the same WAI-ARIA pattern
 							role="listbox"
 							tabIndex={-1}
 						>
 							{options.map((option, index) => (
-								// biome-ignore lint/a11y/useFocusableInteractive: options are highlighted through aria-activedescendant while focus stays on the trigger
 								<div
 									aria-selected={option.value === value}
 									className="menu-option"
@@ -276,6 +284,7 @@ export const Select = <T extends string>({
 									data-index={index}
 									id={`${id}-option-${index}`}
 									key={option.value}
+									// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- options are highlighted through aria-activedescendant while focus stays on the trigger
 									role="option"
 								>
 									<span aria-hidden className="menu-mark" />

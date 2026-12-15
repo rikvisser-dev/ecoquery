@@ -1,4 +1,5 @@
 import type { CaptureResult, PostHog } from "posthog-js";
+
 import { isServerErrorCopy } from "#/lib/server-error";
 import { stripQueryStrings } from "#/lib/url-privacy";
 
@@ -52,7 +53,7 @@ const beforeSend = (event: CaptureResult | null): CaptureResult | null => {
  * function calls with a bare 500 that has no content type, and TanStack throws
  * "expected content-type header to be set".
  */
-export function initAnalytics(): Promise<PostHog> | undefined {
+export const initAnalytics = (): Promise<PostHog> | undefined => {
 	if (typeof window === "undefined" || import.meta.env.DEV) {
 		return undefined;
 	}
@@ -78,9 +79,9 @@ export function initAnalytics(): Promise<PostHog> | undefined {
 		return posthog;
 	});
 	return client;
-}
+};
 
 /** Reports an error caught by a React error boundary (these never reach window.onerror). */
-export function captureError(error: unknown) {
-	void initAnalytics()?.then((posthog) => posthog.captureException(error));
-}
+export const captureError = (thrown: unknown) => {
+	void initAnalytics()?.then((posthog) => posthog.captureException(thrown));
+};

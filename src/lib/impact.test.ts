@@ -24,7 +24,7 @@ const TWO_MINUTES = /2 minutes/u;
 const TEN_HOURS = /10\.0 hours/u;
 const PETROL_CAR_KM = /km in a petrol car/u;
 
-describe("estimateEnergyWh", () => {
+describe(estimateEnergyWh, () => {
 	it("multiplies the per-unit figure, training share included, by the count", () => {
 		expect(estimateEnergyWh("text-standard", 10)).toBeCloseTo(
 			(1 + TRAINING.whPerPrompt) * 10
@@ -33,11 +33,13 @@ describe("estimateEnergyWh", () => {
 	});
 
 	it("rejects unknown kinds", () => {
-		expect(() => estimateEnergyWh("telepathy", 1)).toThrow();
+		expect(() => estimateEnergyWh("telepathy", 1)).toThrow(
+			"Unknown interaction kind: telepathy"
+		);
 	});
 });
 
-describe("impactFromEnergy", () => {
+describe(impactFromEnergy, () => {
 	it("uses the US data-centre grid by default", () => {
 		const impact = impactFromEnergy(1000);
 		expect(impact.co2g).toBe(GRIDS.usDataCentres.gPerKwh);
@@ -54,7 +56,7 @@ describe("impactFromEnergy", () => {
 	});
 });
 
-describe("gridIntensity", () => {
+describe(gridIntensity, () => {
 	it("falls back to the default grid for unknown or missing keys", () => {
 		expect(gridIntensity("eu")).toBe(GRIDS.eu.gPerKwh);
 		expect(gridIntensity("atlantis")).toBe(GRIDS.usDataCentres.gPerKwh);
@@ -63,18 +65,23 @@ describe("gridIntensity", () => {
 });
 
 describe("formatters", () => {
-	it("switch units as values grow", () => {
-		expect(formatEnergy(0.3)).toBe("0.30 Wh");
-		expect(formatEnergy(45)).toBe("45 Wh");
-		expect(formatEnergy(2190)).toBe("2.19 kWh");
-		expect(formatCo2(986)).toBe("986 g CO₂e");
-		expect(formatCo2(1500)).toBe("1.50 kg CO₂e");
-		expect(formatWater(0.33)).toBe("0.3 mL");
-		expect(formatWater(2410)).toBe("2.41 L");
-	});
+	it.each([
+		["formatEnergy", formatEnergy, 0.3, "0.30 Wh"],
+		["formatEnergy", formatEnergy, 45, "45 Wh"],
+		["formatEnergy", formatEnergy, 2190, "2.19 kWh"],
+		["formatCo2", formatCo2, 986, "986 g CO₂e"],
+		["formatCo2", formatCo2, 1500, "1.50 kg CO₂e"],
+		["formatWater", formatWater, 0.33, "0.3 mL"],
+		["formatWater", formatWater, 2410, "2.41 L"],
+	] as const)(
+		"switch units as values grow: %s(%s) is %s",
+		(_name, format, value, text) => {
+			expect(format(value)).toBe(text);
+		}
+	);
 });
 
-describe("comparison", () => {
+describe(comparison, () => {
 	it("picks a unit that suits the size", () => {
 		expect(comparison(0.3)).toMatch(TWO_MINUTES);
 		expect(comparison(100)).toMatch(TEN_HOURS);
@@ -82,28 +89,37 @@ describe("comparison", () => {
 	});
 });
 
-describe("formatKg", () => {
-	it("always uses kilograms, with more decimals for small amounts", () => {
-		expect(formatKg(0)).toBe("0 kg");
-		expect(formatKg(20.3)).toBe("0.0203 kg");
-		expect(formatKg(742)).toBe("0.742 kg");
-		expect(formatKg(4430)).toBe("4.43 kg");
-		expect(formatKg(56_700)).toBe("56.7 kg");
-		expect(formatKg(1_234_000)).toBe("1234 kg");
+describe(formatKg, () => {
+	it.each([
+		[0, "0 kg"],
+		[20.3, "0.0203 kg"],
+		[742, "0.742 kg"],
+		[4430, "4.43 kg"],
+		[56_700, "56.7 kg"],
+		[1_234_000, "1234 kg"],
+	])(
+		"always uses kilograms, with more decimals for small amounts: %s g is %s",
+		(grams, text) => {
+			expect(formatKg(grams)).toBe(text);
+		}
+	);
+
+	it("labels carbon as CO₂e", () => {
 		expect(formatKgCo2(742)).toBe("0.742 kg CO₂e");
 	});
 });
 
 describe("published ranges", () => {
-	it("brackets every central figure", () => {
-		for (const [kind, t] of Object.entries(INTERACTION_TYPES)) {
-			expect(t.lowWh, kind).toBeLessThan(t.whPerUnit);
-			expect(t.highWh, kind).toBeGreaterThan(t.whPerUnit);
+	it.each(Object.entries(INTERACTION_TYPES))(
+		"brackets the central figure for %s",
+		(kind, t) => {
+			expect(t.lowWh).toBeLessThan(t.whPerUnit);
+			expect(t.highWh).toBeGreaterThan(t.whPerUnit);
 			const r = energyRangeWh(kind, 10);
 			expect(r.lowWh).toBeCloseTo((t.lowWh + t.trainingWh) * 10);
 			expect(r.highWh).toBeCloseTo((t.highWh + t.trainingWh) * 10);
 		}
-	});
+	);
 });
 
 describe("every coefficient cites the dataset", () => {

@@ -154,7 +154,7 @@ const ICONS = {
 
 export type PixelIconName = keyof typeof ICONS;
 
-export function PixelIcon({
+export const PixelIcon = ({
 	name,
 	size = 14,
 	className,
@@ -162,19 +162,19 @@ export function PixelIcon({
 	name: PixelIconName;
 	size?: number;
 	className?: string;
-}) {
+}) => {
 	const rows = ICONS[name];
 	const w = rows[0].length;
 	const h = rows.length;
 	const s = Math.max(w, h);
 	let d = "";
-	rows.forEach((row, y) => {
+	for (const [y, row] of rows.entries()) {
 		for (let x = 0; x < row.length; x += 1) {
 			if (row[x] === "#") {
 				d += `M${x + (s - w) / 2} ${y + (s - h) / 2}h1v1h-1z`;
 			}
 		}
-	});
+	}
 	return (
 		<svg
 			aria-hidden="true"
@@ -188,4 +188,4 @@ export function PixelIcon({
 			<path d={d} fill="currentColor" />
 		</svg>
 	);
-}
+};

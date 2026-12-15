@@ -20,7 +20,7 @@ const formatDate = (date: Date | string | null): string =>
 	date ? DATE_FORMAT.format(new Date(date)) : "never";
 
 /** A prompt for the agent to set itself up, and the manual setup, with the new token filled in. */
-function SetupSteps({ token }: { token: string }) {
+const SetupSteps = ({ token }: { token: string }) => {
 	const { origin } = window.location;
 	const mcpConfig = JSON.stringify(
 		{
@@ -70,9 +70,9 @@ function SetupSteps({ token }: { token: string }) {
 			/>
 		</div>
 	);
-}
+};
 
-function TokenRow({ token }: { token: Token }) {
+const TokenRow = ({ token }: { token: Token }) => {
 	const [confirming, setConfirming] = useState(false);
 	const { mutate, isPending } = useMutation(revokeApiTokenMutation);
 	const confirm = useCallback(() => setConfirming(true), []);
@@ -108,10 +108,10 @@ function TokenRow({ token }: { token: Token }) {
 			)}
 		</li>
 	);
-}
+};
 
 /** Settings → Agents: make and revoke the tokens agents log with. */
-export function AgentTokens({ tokens }: { tokens: Token[] }) {
+export const AgentTokens = ({ tokens }: { tokens: Token[] }) => {
 	const [created, setCreated] = useState<string | null>(null);
 	const [status, setStatus] = useState<Status>(null);
 	const { mutate: create, isPending } = useMutation(createApiTokenMutation);
@@ -172,4 +172,4 @@ export function AgentTokens({ tokens }: { tokens: Token[] }) {
 			{created !== null && <SetupSteps token={created} />}
 		</div>
 	);
-}
+};

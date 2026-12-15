@@ -30,20 +30,20 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import nodePath from "node:path";
 import { createInterface } from "node:readline";
-import { parseArgs } from "node:util";
+import { parseArgs, promisify } from "node:util";
 import { inflateRawSync } from "node:zlib";
 
 const VERSION = "1.1.0";
 const DEFAULT_URL = "https://ecoquery.eu";
-const CONFIG_DIR = join(
-	process.env.XDG_CONFIG_HOME || join(homedir(), ".config"),
+const CONFIG_DIR = nodePath.join(
+	process.env.XDG_CONFIG_HOME || nodePath.join(homedir(), ".config"),
 	"ecoquery"
 );
-const CONFIG_FILE = join(CONFIG_DIR, "config.json");
-const CLAUDE_SETTINGS = join(
-	process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"),
+const CONFIG_FILE = nodePath.join(CONFIG_DIR, "config.json");
+const CLAUDE_SETTINGS = nodePath.join(
+	process.env.CLAUDE_CONFIG_DIR || nodePath.join(homedir(), ".claude"),
 	"settings.json"
 );
 /** Hooks must never hold up the agent for long. */
@@ -103,11 +103,13 @@ Usage:
 Environment:
   ECOQUERY_TOKEN, ECOQUERY_URL     Override the saved token and site.`;
 
-class CliError extends Error {}
+class CliError extends Error {
+	name = "CliError";
+}
 
 const readConfig = () => {
 	try {
-		return JSON.parse(readFileSync(CONFIG_FILE, "utf8"));
+		return JSON.parse(readFileSync(CONFIG_FILE, "utf-8"));
 	} catch {
 		return {};
 	}
@@ -191,28 +193,28 @@ const readStdin = async () => {
 	for await (const chunk of process.stdin) {
 		chunks.push(chunk);
 	}
-	return Buffer.concat(chunks).toString("utf8");
+	return Buffer.concat(chunks).toString("utf-8");
 };
 
 /** Asks for the token without echoing it, so it stays out of shell history. */
-const promptHidden = (question) =>
-	new Promise((resolve) => {
-		const rl = createInterface({
-			input: process.stdin,
-			output: process.stdout,
-			terminal: true,
-		});
-		rl._writeToOutput = (s) => {
-			if (s.startsWith(question)) {
-				process.stdout.write(s);
-			}
-		};
-		rl.question(question, (answer) => {
-			rl.close();
-			process.stdout.write("\n");
-			resolve(answer);
-		});
+const promptHidden = async (question) => {
+	const rl = createInterface({
+		input: process.stdin,
+		output: process.stdout,
+		terminal: true,
 	});
+	rl._writeToOutput = (s) => {
+		if (s.startsWith(question)) {
+			process.stdout.write(s);
+		}
+	};
+	// rl.question takes a callback; Node documents promisify for it.
+	const ask = promisify(rl.question).bind(rl);
+	const answer = await ask(question);
+	rl.close();
+	process.stdout.write("\n");
+	return answer;
+};
 
 const login = async (args) => {
 	const { values, positionals } = parseArgs({
@@ -328,7 +330,7 @@ const MS_PER_SECOND = 1000;
 const MAX_MODEL_LENGTH = 100;
 const MAX_FILE_NAME_LENGTH = 200;
 const PROVIDER_NAMES = { chatgpt: "ChatGPT", claude: "Claude" };
-const EXPORT_FORMATS = ["json", "csv"];
+const EXPORT_FORMATS = new Set(["json", "csv"]);
 
 const NOT_AN_EXPORT =
 	"Use the .zip from a ChatGPT or Claude data export, its conversations.json, or the folder it was unzipped into.";
@@ -374,7 +376,7 @@ const zipDirectory = (fd, fileSize) => {
 	const tailStart = fileSize - tailLength;
 	const tail = readAt(fd, tailStart, tailLength);
 	const end = tail.lastIndexOf(ZIP_END, tailLength - ZIP_END_SIZE);
-	if (end < 0) {
+	if (end === -1) {
 		throw new CliError(DAMAGED_ZIP);
 	}
 	const endAt = tailStart + end;
@@ -450,7 +452,7 @@ const zipFiles = (fd, fileSize) => {
 		const extraEnd = nameEnd + table.readUInt16LE(at + 30);
 		files.push(
 			withZip64Values(table, nameEnd, extraEnd, {
-				name: table.toString("utf8", at + ZIP_CENTRAL_FILE_SIZE, nameEnd),
+				name: table.toString("utf-8", at + ZIP_CENTRAL_FILE_SIZE, nameEnd),
 				encrypted: table.readUInt16LE(at + 8) % 2 === 1,
 				method: table.readUInt16LE(at + 10),
 				compressedSize: table.readUInt32LE(at + 20),
@@ -516,13 +518,15 @@ const conversationFiles = (path) => {
 		throw new CliError(`Nothing found at ${path}.`, { cause: error });
 	}
 	if (stats.isDirectory()) {
-		const names = readdirSync(path)
-			.filter((name) => CONVERSATIONS_FILE.test(name))
-			.sort();
+		const names = readdirSync(path).filter((name) =>
+			CONVERSATIONS_FILE.test(name)
+		);
+		// Sorted in place: toSorted needs Node 20 and the CLI supports Node 18.
+		names.sort();
 		if (names.length === 0) {
 			throw new CliError(`No conversations.json in ${path}. ${NOT_AN_EXPORT}`);
 		}
-		return names.map((name) => readFileSync(join(path, name)));
+		return names.map((name) => readFileSync(nodePath.join(path, name)));
 	}
 	if (!startsLikeZip(path, stats.size)) {
 		return [readFileSync(path)];
@@ -545,7 +549,7 @@ const conversationFiles = (path) => {
 const parseConversations = (bytes) => {
 	let text;
 	try {
-		text = bytes.toString("utf8").replace(BYTE_ORDER_MARK, "");
+		text = bytes.toString("utf-8").replace(BYTE_ORDER_MARK, "");
 	} catch (error) {
 		throw new CliError(
 			"This export's conversations are too big to read (over about 500 MB).",
@@ -701,7 +705,9 @@ export const countConversations = (conversations) => {
 };
 
 const expandHome = (path) =>
-	path === "~" || path.startsWith("~/") ? join(homedir(), path.slice(1)) : path;
+	path === "~" || path.startsWith("~/")
+		? nodePath.join(homedir(), path.slice(1))
+		: path;
 
 /**
  * Reads a ChatGPT or Claude export and returns exactly what an import sends:
@@ -710,17 +716,16 @@ const expandHome = (path) =>
  */
 export const readChatExport = (path) => {
 	const fullPath = expandHome(path);
-	let conversations = [];
-	for (const bytes of conversationFiles(fullPath)) {
-		conversations = conversations.concat(parseConversations(bytes));
-	}
+	const conversations = conversationFiles(fullPath).flatMap((bytes) =>
+		parseConversations(bytes)
+	);
 	const counted = countConversations(conversations);
 	if (counted.days.length === 0) {
 		throw new CliError("No AI responses found in this export.");
 	}
 	return {
 		...counted,
-		fileName: basename(fullPath).slice(0, MAX_FILE_NAME_LENGTH),
+		fileName: nodePath.basename(fullPath).slice(0, MAX_FILE_NAME_LENGTH),
 	};
 };
 
@@ -736,7 +741,8 @@ const describeCounts = ({ provider, conversations, days }) => {
 	const responses = plural(total - images, "response");
 	const what =
 		images > 0 ? `${responses} and ${plural(images, "image")}` : responses;
-	const dates = days.map((d) => d.date).sort();
+	const dates = days.map((d) => d.date);
+	dates.sort();
 	return `Your ${PROVIDER_NAMES[provider]} export has ${what} in ${plural(conversations, "conversation")}, ${dates[0]} to ${dates.at(-1)}.`;
 };
 
@@ -845,7 +851,7 @@ const exportUsage = async (args) => {
 	});
 	const format =
 		values.format ?? (CSV_FILE.test(values.output ?? "") ? "csv" : "json");
-	if (!EXPORT_FORMATS.includes(format)) {
+	if (!EXPORT_FORMATS.has(format)) {
 		throw new CliError("--format is json or csv.");
 	}
 	const query = new URLSearchParams({ format });
@@ -880,7 +886,7 @@ const readTail = (path, bytes) => {
 		const length = Math.min(size, bytes);
 		const buffer = Buffer.alloc(length);
 		readSync(fd, buffer, 0, length, size - length);
-		return buffer.toString("utf8");
+		return buffer.toString("utf-8");
 	} finally {
 		closeSync(fd);
 	}
@@ -937,7 +943,7 @@ const hookClaudeCode = async () => {
 /** The command Claude Code should run: this file, wherever it lives. */
 const hookCommand = () => {
 	const script = realpathSync(process.argv[1]);
-	if (script.includes(`${join("_npx", "")}`)) {
+	if (script.includes(`${nodePath.join("_npx", "")}`)) {
 		return `npx -y @rivi-software/ecoquery ${HOOK_MARKER}`;
 	}
 	return `"${process.execPath}" "${script}" ${HOOK_MARKER}`;
@@ -953,7 +959,7 @@ const readClaudeSettings = () => {
 		return {};
 	}
 	try {
-		return JSON.parse(readFileSync(CLAUDE_SETTINGS, "utf8"));
+		return JSON.parse(readFileSync(CLAUDE_SETTINGS, "utf-8"));
 	} catch (error) {
 		throw new CliError(
 			`${CLAUDE_SETTINGS} isn't valid JSON, so it was left alone. Fix it and try again.`,
@@ -963,7 +969,7 @@ const readClaudeSettings = () => {
 };
 
 const writeClaudeSettings = (config) => {
-	mkdirSync(dirname(CLAUDE_SETTINGS), { recursive: true });
+	mkdirSync(nodePath.dirname(CLAUDE_SETTINGS), { recursive: true });
 	writeFileSync(CLAUDE_SETTINGS, `${JSON.stringify(config, null, 2)}\n`);
 };
 
@@ -1104,7 +1110,8 @@ const relay = async (line, message, { url, token }) => {
 	if (response.status === 202) {
 		return null;
 	}
-	const reply = (await response.text()).trim();
+	const text = await response.text();
+	const reply = text.trim();
 	if (reply.includes('"jsonrpc"')) {
 		return message?.method === "tools/list" ? withLocalTools(reply) : reply;
 	}

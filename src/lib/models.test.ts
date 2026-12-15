@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { record } from "#/data";
+
 import { INTERACTION_TYPES } from "./impact";
 import {
 	kindForModel,
@@ -10,7 +11,7 @@ import {
 	normaliseModelId,
 } from "./models";
 
-describe("kindForModel", () => {
+describe(kindForModel, () => {
 	it.each([
 		["o3", "text-reasoning"],
 		["o1-mini", "text-reasoning"],
@@ -36,13 +37,15 @@ describe("model ids and labels", () => {
 		expect(normaliseModelId(" GPT-4.1 Mini ")).toBe("gpt-4-1-mini");
 	});
 
-	it("names known and unknown models readably", () => {
-		expect(modelLabel("o3")).toBe("o3");
-		expect(modelLabel("gpt-4-5")).toBe("GPT-4.5");
-		expect(modelLabel("gpt-4-1-mini")).toBe("GPT-4.1 Mini");
-		expect(modelLabel("claude-3-opus")).toBe("Claude 3 Opus");
-		expect(modelLabel("claude-opus-4-5")).toBe("Claude Opus 4.5");
-		expect(modelLabel("claude-3-5-sonnet")).toBe("Claude 3.5 Sonnet");
+	it.each([
+		["o3", "o3"],
+		["gpt-4-5", "GPT-4.5"],
+		["gpt-4-1-mini", "GPT-4.1 Mini"],
+		["claude-3-opus", "Claude 3 Opus"],
+		["claude-opus-4-5", "Claude Opus 4.5"],
+		["claude-3-5-sonnet", "Claude 3.5 Sonnet"],
+	])("names known and unknown models readably: %s is %s", (id, label) => {
+		expect(modelLabel(id)).toBe(label);
 	});
 });
 

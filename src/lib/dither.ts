@@ -19,19 +19,18 @@ export type Frame = (
 	t: number
 ) => (x: number, y: number) => number;
 
-export function hash(x: number, y: number, z: number): number {
-	// biome-ignore lint/suspicious/noBitwiseOperators: 32-bit integer hash
+export const hash = (x: number, y: number, z: number): number => {
+	/* oxlint-disable no-bitwise, unicorn/prefer-math-trunc -- 32-bit integer hash: `| 0` and `>>>` wrap to 32 bits, which Math.trunc doesn't */
 	let n = (x * 374_761_393 + y * 668_265_263 + z * 1_274_126_177) | 0;
-	// biome-ignore lint/suspicious/noBitwiseOperators: 32-bit integer hash
 	n = Math.imul(n ^ (n >>> 13), 1_274_126_177);
-	// biome-ignore lint/suspicious/noBitwiseOperators: 32-bit integer hash
 	return ((n ^ (n >>> 16)) >>> 0) / 4_294_967_296;
-}
+	/* oxlint-enable no-bitwise, unicorn/prefer-math-trunc */
+};
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** Smooth value noise, 0..1 */
-export function noise(x: number, y: number, z: number): number {
+export const noise = (x: number, y: number, z: number): number => {
 	const xi = Math.floor(x);
 	const yi = Math.floor(y);
 	const zi = Math.floor(z);
@@ -54,16 +53,13 @@ export function noise(x: number, y: number, z: number): number {
 		),
 		w
 	);
-}
+};
 
 /** Three octaves of noise, 0..1 */
-export function fbm(x: number, y: number, z: number): number {
-	return (
-		noise(x, y, z) * 0.55 +
-		noise(x * 2.1, y * 2.1, z * 2.1) * 0.3 +
-		noise(x * 4.3, y * 4.3, z * 4.3) * 0.15
-	);
-}
+export const fbm = (x: number, y: number, z: number): number =>
+	noise(x, y, z) * 0.55 +
+	noise(x * 2.1, y * 2.1, z * 2.1) * 0.3 +
+	noise(x * 4.3, y * 4.3, z * 4.3) * 0.15;
 
 /**
  * Whether fbm(x, y, z) > threshold, for the same answer at less cost. Noise is
@@ -71,12 +67,12 @@ export function fbm(x: number, y: number, z: number): number {
  * once the sum is past the threshold, or can no longer reach it, they are
  * skipped. The sums are formed in fbm's order, so they round the same way.
  */
-export function fbmAbove(
+export const fbmAbove = (
 	x: number,
 	y: number,
 	z: number,
 	threshold: number
-): boolean {
+): boolean => {
 	const first = noise(x, y, z) * 0.55;
 	if (first + 0.45 <= threshold) {
 		return false;
@@ -89,4 +85,4 @@ export function fbmAbove(
 		return false;
 	}
 	return second + noise(x * 4.3, y * 4.3, z * 4.3) * 0.15 > threshold;
-}
+};

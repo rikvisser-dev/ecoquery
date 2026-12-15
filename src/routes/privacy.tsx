@@ -1,10 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/privacy")({
-	head: () => ({ meta: [{ title: "Privacy · EcoQuery" }] }),
-	component: Privacy,
-});
-
 const STORED = [
 	["Your account", "Name, email address and a hashed password."],
 	[
@@ -66,132 +61,134 @@ const NOT_STORED = [
 	"Anything from the share buttons. They are plain links: no social network hears about your visit unless you click one.",
 ];
 
-function Privacy() {
-	return (
-		<div className="page-wrap py-16">
-			<header className="max-w-3xl pb-14">
-				<h1 className="display mt-4 text-6xl sm:text-7xl">
-					What this site stores
-				</h1>
-				<p className="text-ink-soft mt-6 max-w-[38rem] text-[15px]">
-					The public pages need no account and set no cookies. They only send
-					anonymous visit and error statistics. If you sign up to track your own
-					usage, this is everything that is kept.
-				</p>
-			</header>
+const Privacy = () => (
+	<div className="page-wrap py-16">
+		<header className="max-w-3xl pb-14">
+			<h1 className="display mt-4 text-6xl sm:text-7xl">
+				What this site stores
+			</h1>
+			<p className="text-ink-soft mt-6 max-w-[38rem] text-[15px]">
+				The public pages need no account and set no cookies. They only send
+				anonymous visit and error statistics. If you sign up to track your own
+				usage, this is everything that is kept.
+			</p>
+		</header>
 
-			<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
-				<h2 className="display m-0 text-3xl">Stored</h2>
-				<dl className="m-0 max-w-[38rem]">
-					{STORED.map(([term, detail]) => (
-						<div className="border-b py-3 first:pt-0" key={term}>
-							<dt className="font-bold">{term}</dt>
-							<dd className="text-ink-soft m-0">{detail}</dd>
+		<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
+			<h2 className="display m-0 text-3xl">Stored</h2>
+			<dl className="m-0 max-w-[38rem]">
+				{STORED.map(([term, detail]) => (
+					<div className="border-b py-3 first:pt-0" key={term}>
+						<dt className="font-bold">{term}</dt>
+						<dd className="text-ink-soft m-0">{detail}</dd>
+					</div>
+				))}
+			</dl>
+		</section>
+
+		<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
+			<h2 className="display m-0 text-3xl">Research and insights</h2>
+			<div className="max-w-[38rem] space-y-3">
+				<p className="m-0">
+					RIVI Software combines the usage people log and import, and the
+					anonymous analytics, into totals and averages across many accounts.
+					For example: how often people use AI tools each month, or how that
+					changes over time. These figures are used for research and insights
+					and may be published.
+				</p>
+				<p className="m-0">
+					Only combined figures ever leave the database. They never include your
+					name, email address, notes, or anything else that could identify you,
+					and groups too small to hide a single person are left out.
+				</p>
+				<p className="text-ink-soft m-0">
+					You can opt out at any time by emailing{" "}
+					<a className="link" href="mailto:privacy@rivi.software">
+						privacy@rivi.software
+					</a>
+					. Deleting your account also removes your data from future figures.
+					Figures that were already published stay as they are, since they
+					contain nothing about you personally.
+				</p>
+			</div>
+		</section>
+
+		<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
+			<h2 className="display m-0 text-3xl">Services used</h2>
+			<div className="max-w-[38rem]">
+				<p className="text-ink-soft m-0 mb-4">
+					Two companies process data on this site&apos;s behalf. Neither may use
+					it for its own purposes. Your data is never sold, and nothing that
+					identifies you is shared with anyone else.
+				</p>
+				<dl className="m-0">
+					{PROCESSORS.map(([name, detail, policy]) => (
+						<div className="border-b py-3 first:pt-0" key={name}>
+							<dt className="font-bold">{name}</dt>
+							<dd className="text-ink-soft m-0">
+								{detail}{" "}
+								<a className="link" href={policy} rel="noopener">
+									Their privacy policy
+								</a>
+								.
+							</dd>
 						</div>
 					))}
 				</dl>
-			</section>
+			</div>
+		</section>
 
-			<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
-				<h2 className="display m-0 text-3xl">Research and insights</h2>
-				<div className="max-w-[38rem] space-y-3">
-					<p className="m-0">
-						RIVI Software combines the usage people log and import, and the
-						anonymous analytics, into totals and averages across many accounts.
-						For example: how often people use AI tools each month, or how that
-						changes over time. These figures are used for research and insights
-						and may be published.
-					</p>
-					<p className="m-0">
-						Only combined figures ever leave the database. They never include
-						your name, email address, notes, or anything else that could
-						identify you, and groups too small to hide a single person are left
-						out.
-					</p>
-					<p className="text-ink-soft m-0">
-						You can opt out at any time by emailing{" "}
-						<a className="link" href="mailto:privacy@rivi.software">
-							privacy@rivi.software
-						</a>
-						. Deleting your account also removes your data from future figures.
-						Figures that were already published stay as they are, since they
-						contain nothing about you personally.
-					</p>
-				</div>
-			</section>
+		<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
+			<h2 className="display m-0 text-3xl">Not stored</h2>
+			<ul className="m-0 max-w-[38rem] list-none space-y-3 p-0">
+				{NOT_STORED.map((line) => (
+					<li className="flex gap-3" key={line}>
+						<span aria-hidden className="bg-ink mt-2 size-2 shrink-0" />
+						{line}
+					</li>
+				))}
+			</ul>
+		</section>
 
-			<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
-				<h2 className="display m-0 text-3xl">Services used</h2>
-				<div className="max-w-[38rem]">
-					<p className="text-ink-soft m-0 mb-4">
-						Two companies process data on this site's behalf. Neither may use it
-						for its own purposes. Your data is never sold, and nothing that
-						identifies you is shared with anyone else.
-					</p>
-					<dl className="m-0">
-						{PROCESSORS.map(([name, detail, policy]) => (
-							<div className="border-b py-3 first:pt-0" key={name}>
-								<dt className="font-bold">{name}</dt>
-								<dd className="text-ink-soft m-0">
-									{detail}{" "}
-									<a className="link" href={policy} rel="noopener">
-										Their privacy policy
-									</a>
-									.
-								</dd>
-							</div>
-						))}
-					</dl>
-				</div>
-			</section>
+		<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
+			<h2 className="display m-0 text-3xl">Your controls</h2>
+			<div className="max-w-[38rem] space-y-3">
+				<p className="m-0">
+					In{" "}
+					<Link className="link" to="/settings">
+						Settings
+					</Link>{" "}
+					you can clear all usage data, revoke API tokens, or delete your
+					account. Deleting the account removes all of the above straight away.
+					With an API token, the ecoquery CLI (<code>ecoquery export</code>) or
+					the EcoQuery MCP server exports everything stored about your usage as
+					JSON or CSV.
+				</p>
+			</div>
+		</section>
 
-			<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
-				<h2 className="display m-0 text-3xl">Not stored</h2>
-				<ul className="m-0 max-w-[38rem] list-none space-y-3 p-0">
-					{NOT_STORED.map((line) => (
-						<li className="flex gap-3" key={line}>
-							<span aria-hidden className="bg-ink mt-2 size-2 shrink-0" />
-							{line}
-						</li>
-					))}
-				</ul>
-			</section>
+		<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
+			<h2 className="display m-0 text-3xl">Who runs this site</h2>
+			<div className="max-w-[38rem] space-y-3">
+				<p className="m-0">
+					EcoQuery is owned and operated by{" "}
+					<a className="link" href="https://rivi.software" rel="noopener">
+						RIVI Software
+					</a>
+					, which is responsible for the data described on this page. For
+					questions about your data, or to use your rights to see, correct or
+					delete it, email{" "}
+					<a className="link" href="mailto:privacy@rivi.software">
+						privacy@rivi.software
+					</a>
+					.
+				</p>
+			</div>
+		</section>
+	</div>
+);
 
-			<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
-				<h2 className="display m-0 text-3xl">Your controls</h2>
-				<div className="max-w-[38rem] space-y-3">
-					<p className="m-0">
-						In{" "}
-						<Link className="link" to="/settings">
-							Settings
-						</Link>{" "}
-						you can clear all usage data, revoke API tokens, or delete your
-						account. Deleting the account removes all of the above straight
-						away. With an API token, the ecoquery CLI (
-						<code>ecoquery export</code>) or the EcoQuery MCP server exports
-						everything stored about your usage as JSON or CSV.
-					</p>
-				</div>
-			</section>
-
-			<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
-				<h2 className="display m-0 text-3xl">Who runs this site</h2>
-				<div className="max-w-[38rem] space-y-3">
-					<p className="m-0">
-						EcoQuery is owned and operated by{" "}
-						<a className="link" href="https://rivi.software" rel="noopener">
-							RIVI Software
-						</a>
-						, which is responsible for the data described on this page. For
-						questions about your data, or to use your rights to see, correct or
-						delete it, email{" "}
-						<a className="link" href="mailto:privacy@rivi.software">
-							privacy@rivi.software
-						</a>
-						.
-					</p>
-				</div>
-			</section>
-		</div>
-	);
-}
+export const Route = createFileRoute("/privacy")({
+	head: () => ({ meta: [{ title: "Privacy · EcoQuery" }] }),
+	component: Privacy,
+});

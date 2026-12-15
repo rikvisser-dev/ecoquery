@@ -1,5 +1,6 @@
-import { waitUntil } from "cloudflare:workers";
 import { getRequest } from "@tanstack/react-start/server";
+import { waitUntil } from "cloudflare:workers";
+
 import { POSTHOG_KEY } from "#/lib/analytics";
 import { isReportable } from "#/lib/expected-error";
 import { POSTHOG_API_HOST } from "#/server/posthog-proxy";

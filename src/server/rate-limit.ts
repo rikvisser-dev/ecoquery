@@ -1,7 +1,8 @@
-import { env } from "cloudflare:workers";
 import { createMiddleware } from "@tanstack/react-start";
+import { env } from "cloudflare:workers";
 
 import { ExpectedError } from "#/lib/expected-error";
+
 import { requireUser } from "./auth";
 
 /**

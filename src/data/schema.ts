@@ -80,9 +80,9 @@ const num = (v: number) =>
  * The headline figure of a record. Where a source gives a central value and
  * other values too (a range, or a second case), `formatAlso` shows those.
  */
-export function formatValue(
+export const formatValue = (
 	d: Pick<Datum, "value" | "low" | "high" | "unit">
-): string {
+): string => {
 	if (d.value !== null) {
 		return `${num(d.value)} ${d.unit}`;
 	}
@@ -90,11 +90,11 @@ export function formatValue(
 		return `${num(d.low)} to ${num(d.high)} ${d.unit}`;
 	}
 	return `not stated (${d.unit})`;
-}
+};
 
-export function formatAlso(
+export const formatAlso = (
 	d: Pick<Datum, "value" | "low" | "high">
-): string | null {
+): string | null => {
 	if (d.value === null) {
 		return null;
 	}
@@ -102,7 +102,7 @@ export function formatAlso(
 		(v): v is number => v !== null && v !== d.value
 	);
 	return others.length ? others.map(num).join(" and ") : null;
-}
+};
 
 const CSV_SPECIAL = /[",\n]/u;
 
@@ -111,7 +111,7 @@ const csvCell = (v: unknown) => {
 	return CSV_SPECIAL.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 
-export function toCsv(rows: Datum[]): string {
+export const toCsv = (rows: Datum[]): string => {
 	const header = [
 		"id",
 		"topic",
@@ -157,4 +157,4 @@ export function toCsv(rows: Datum[]): string {
 			.join(",")
 	);
 	return [header.join(","), ...lines].join("\n");
-}
+};

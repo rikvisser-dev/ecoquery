@@ -24,15 +24,8 @@ import {
 } from "#/lib/insights";
 import { modelInfo, modelLabel } from "#/lib/models";
 import { dashboardQuery } from "#/lib/queries";
-import { useGridIntensity, useSettings } from "../_authed";
 
-export const Route = createFileRoute("/_authed/insights")({
-	loader: async ({ context }) => {
-		await context.queryClient.ensureQueryData(dashboardQuery(context.user.id));
-	},
-	head: () => ({ meta: [{ title: "Insights · EcoQuery" }] }),
-	component: Insights,
-});
+import { useGridIntensity, useSettings } from "../_authed";
 
 const kindLabel = (kind: string) =>
 	INTERACTION_TYPES[kind as InteractionKind]?.label ?? kind;
@@ -50,7 +43,7 @@ const figure = (
 };
 
 /** The published figure for a model, where the dataset has one. */
-function PublishedFigure({ model }: { model: string | null }) {
+const PublishedFigure = ({ model }: { model: string | null }) => {
 	const basis = model ? modelInfo(model)?.basis : undefined;
 	if (!basis) {
 		return <span className="text-ink-soft">None published</span>;
@@ -69,7 +62,7 @@ function PublishedFigure({ model }: { model: string | null }) {
 			</span>
 		</span>
 	);
-}
+};
 
 /** One row per model, merging the kinds a model was logged under. */
 const groupByModel = (rows: ModelRow[]) => {
@@ -87,7 +80,9 @@ const groupByModel = (rows: ModelRow[]) => {
 		acc.kinds.add(r.kind);
 		map.set(key, acc);
 	}
-	return [...map.values()].sort((a, b) => b.energyWh - a.energyWh);
+	const groups = [...map.values()];
+	groups.sort((a, b) => b.energyWh - a.energyWh);
+	return groups;
 };
 
 const SLIDERS: { key: keyof WhatIf; label: string }[] = [
@@ -101,13 +96,13 @@ const SLIDERS: { key: keyof WhatIf; label: string }[] = [
 
 const PERCENT = 100;
 
-function WhatIfPanel({
+const WhatIfPanel = ({
 	summary,
 	gPerKwh,
 }: {
 	summary: UsageSummary;
 	gPerKwh: number;
-}) {
+}) => {
 	const [whatIf, setWhatIf] = useState<WhatIf>({
 		reasoningToStandard: 0.5,
 		standardToSmall: 0.25,
@@ -158,9 +153,9 @@ function WhatIfPanel({
 			/>
 		</div>
 	);
-}
+};
 
-function Insights() {
+const Insights = () => {
 	const { user } = Route.useRouteContext();
 	const { data } = useSuspenseQuery(dashboardQuery(user.id));
 	const settings = useSettings();
@@ -285,4 +280,12 @@ function Insights() {
 			</section>
 		</div>
 	);
-}
+};
+
+export const Route = createFileRoute("/_authed/insights")({
+	loader: async ({ context }) => {
+		await context.queryClient.ensureQueryData(dashboardQuery(context.user.id));
+	},
+	head: () => ({ meta: [{ title: "Insights · EcoQuery" }] }),
+	component: Insights,
+});

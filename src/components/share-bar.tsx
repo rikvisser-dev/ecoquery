@@ -1,28 +1,33 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+
 import type { PageKey } from "#/lib/site";
 import { absoluteUrl, PAGES } from "#/lib/site";
+
+const subscribe = () => () => {
+	// Nothing to unsubscribe from: whether the browser can share never changes.
+};
 
 /**
  * Share links for a public page. Plain links, no third-party scripts: nothing
  * loads from those sites until someone clicks. The device's own share sheet
  * is offered where the browser has one.
  */
-export function ShareBar({
+export const ShareBar = ({
 	page,
 	className = "",
 }: {
 	page: PageKey;
 	className?: string;
-}) {
+}) => {
 	const { path, title, shareText } = PAGES[page];
 	const url = absoluteUrl(path);
-	const [canShare, setCanShare] = useState(false);
+	// False on the server and while hydrating, so both renders agree.
+	const canShare = useSyncExternalStore(
+		subscribe,
+		() => typeof navigator.share === "function",
+		() => false
+	);
 	const [copied, setCopied] = useState(false);
-
-	// Checked after mount so the server and first client render agree.
-	useEffect(() => {
-		setCanShare(typeof navigator.share === "function");
-	}, []);
 
 	useEffect(() => {
 		if (!copied) {
@@ -51,7 +56,7 @@ export function ShareBar({
 			setCopied(true);
 		} catch {
 			// Clipboard blocked (insecure origin or denied): fall back to a prompt.
-			// biome-ignore lint/suspicious/noAlert: the only way left to hand over the link
+			// oxlint-disable-next-line no-alert -- the only way left to hand over the link
 			window.prompt("Copy this link", url);
 		}
 	}, [url]);
@@ -91,4 +96,4 @@ export function ShareBar({
 			))}
 		</div>
 	);
-}
+};

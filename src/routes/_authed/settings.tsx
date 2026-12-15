@@ -15,22 +15,15 @@ import {
 	saveSettingsMutation,
 } from "#/lib/queries";
 import { CLI_PACKAGE } from "#/lib/site";
-import { useSettings } from "../_authed";
 
-export const Route = createFileRoute("/_authed/settings")({
-	loader: async ({ context }) => {
-		await context.queryClient.ensureQueryData(apiTokensQuery(context.user.id));
-	},
-	head: () => ({ meta: [{ title: "Settings · EcoQuery" }] }),
-	component: Settings,
-});
+import { useSettings } from "../_authed";
 
 type Status = { ok: boolean; text: string } | null;
 
 /** How far the budget's − and + buttons move it */
 const BUDGET_STEP_WH = 10;
 
-function StatusLine({ status }: { status: Status }) {
+const StatusLine = ({ status }: { status: Status }) => {
 	if (!status) {
 		return null;
 	}
@@ -42,9 +35,9 @@ function StatusLine({ status }: { status: Status }) {
 			{status.text}
 		</span>
 	);
-}
+};
 
-function Section({
+const Section = ({
 	id,
 	title,
 	description,
@@ -55,20 +48,18 @@ function Section({
 	title: string;
 	description: string;
 	children: React.ReactNode;
-}) {
-	return (
-		<section
-			className="grid gap-x-10 gap-y-5 border-t-2 py-9 lg:grid-cols-[18rem_1fr]"
-			id={id}
-		>
-			<div>
-				<h2 className="display m-0 text-3xl">{title}</h2>
-				<p className="text-ink-soft mt-2 text-xs">{description}</p>
-			</div>
-			<div className="max-w-xl min-w-0">{children}</div>
-		</section>
-	);
-}
+}) => (
+	<section
+		className="grid gap-x-10 gap-y-5 border-t-2 py-9 lg:grid-cols-[18rem_1fr]"
+		id={id}
+	>
+		<div>
+			<h2 className="display m-0 text-3xl">{title}</h2>
+			<p className="text-ink-soft mt-2 text-xs">{description}</p>
+		</div>
+		<div className="max-w-xl min-w-0">{children}</div>
+	</section>
+);
 
 const IMPORT_COMMANDS = [
 	`npm install -g ${CLI_PACKAGE}`,
@@ -81,7 +72,7 @@ const EXPORT_COMMANDS = [
 	"ecoquery export --output ecoquery-usage.csv",
 ].join("\n");
 
-function Settings() {
+const Settings = () => {
 	const { user } = Route.useRouteContext();
 	const settings = useSettings();
 	const { data: tokens } = useSuspenseQuery(apiTokensQuery(user.id));
@@ -140,15 +131,15 @@ function Settings() {
 			</Section>
 		</div>
 	);
-}
+};
 
-function EstimateForm({
+const EstimateForm = ({
 	grid: savedGrid,
 	budget,
 }: {
 	grid: GridKey;
 	budget: number | null;
-}) {
+}) => {
 	const [grid, setGrid] = useState<GridKey>(
 		savedGrid in GRIDS ? savedGrid : DEFAULT_GRID
 	);
@@ -240,9 +231,15 @@ function EstimateForm({
 			</div>
 		</form>
 	);
-}
+};
 
-function ProfileForm({ name, onSaved }: { name: string; onSaved: () => void }) {
+const ProfileForm = ({
+	name,
+	onSaved,
+}: {
+	name: string;
+	onSaved: () => void;
+}) => {
 	const [status, setStatus] = useState<Status>(null);
 
 	const onSubmit = useCallback(
@@ -279,9 +276,9 @@ function ProfileForm({ name, onSaved }: { name: string; onSaved: () => void }) {
 			</div>
 		</form>
 	);
-}
+};
 
-function PasswordForm() {
+const PasswordForm = () => {
 	const [status, setStatus] = useState<Status>(null);
 
 	const onSubmit = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
@@ -330,9 +327,9 @@ function PasswordForm() {
 			</div>
 		</form>
 	);
-}
+};
 
-function DataActions() {
+const DataActions = () => {
 	const [confirming, setConfirming] = useState(false);
 	const [status, setStatus] = useState<Status>(null);
 	const { mutate: deleteUsage, isPending: deleting } = useMutation(
@@ -406,9 +403,9 @@ function DataActions() {
 			</div>
 		</div>
 	);
-}
+};
 
-function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
+const DeleteAccount = ({ onDeleted }: { onDeleted: () => void }) => {
 	const [status, setStatus] = useState<Status>(null);
 
 	const onSubmit = useCallback(
@@ -450,4 +447,12 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
 			</div>
 		</form>
 	);
-}
+};
+
+export const Route = createFileRoute("/_authed/settings")({
+	loader: async ({ context }) => {
+		await context.queryClient.ensureQueryData(apiTokensQuery(context.user.id));
+	},
+	head: () => ({ meta: [{ title: "Settings · EcoQuery" }] }),
+	component: Settings,
+});

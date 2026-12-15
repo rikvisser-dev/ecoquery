@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { stripQueryStrings, withoutQuery } from "./url-privacy";
 
-describe("withoutQuery", () => {
+describe(withoutQuery, () => {
 	it("drops the token from a password-reset link", () => {
 		expect(
 			withoutQuery("https://ecoquery.eu/reset-password?token=abc123&error=x")
@@ -35,7 +35,7 @@ describe("withoutQuery", () => {
 	});
 });
 
-describe("stripQueryStrings", () => {
+describe(stripQueryStrings, () => {
 	it("cleans URLs at any depth and leaves other values alone", () => {
 		const properties = {
 			$current_url: "https://ecoquery.eu/reset-password?token=abc123",
@@ -54,7 +54,7 @@ describe("stripQueryStrings", () => {
 
 		stripQueryStrings(properties);
 
-		expect(properties).toEqual({
+		expect(properties).toStrictEqual({
 			$current_url: "https://ecoquery.eu/reset-password",
 			$referrer: "https://www.google.com/search",
 			$initial_person_info: {

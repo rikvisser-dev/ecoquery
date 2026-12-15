@@ -115,14 +115,14 @@ describe("budget pace", () => {
 	});
 });
 
-describe("trend and suggested budget", () => {
-	const months = (energy: number[]) =>
-		energy.map((energyWh, i) => ({
-			month: `2026-${String(i + 7).padStart(2, "0")}`,
-			count: 1,
-			energyWh,
-		}));
+const months = (energy: number[]) =>
+	energy.map((energyWh, i) => ({
+		month: `2026-${String(i + 7).padStart(2, "0")}`,
+		count: 1,
+		energyWh,
+	}));
 
+describe("trend and suggested budget", () => {
 	it("spots a month well above the ones before", () => {
 		const s = summary([row("text-standard", 1)], {
 			byMonth: months([100, 100, 100, 200]),

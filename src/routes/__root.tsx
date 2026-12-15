@@ -15,6 +15,7 @@ import { SiteHeader } from "#/components/site-header";
 import { initAnalytics } from "#/lib/analytics";
 import { seo } from "#/lib/site";
 import { getSession } from "#/server/auth";
+
 import appCss from "../styles.css?url";
 
 /**
@@ -29,26 +30,7 @@ interface RouterContext {
 	queryClient: QueryClient;
 }
 
-export const Route = createRootRouteWithContext<RouterContext>()({
-	beforeLoad: async () => ({ session: await getSession() }),
-	head: () => ({
-		meta: [
-			{ charSet: "utf-8" },
-			{ name: "viewport", content: "width=device-width, initial-scale=1" },
-			{ name: "theme-color", content: "#f1efe4" },
-			// Defaults for every page; public pages override them with their own.
-			...seo("home").meta,
-		],
-		links: [
-			{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
-			{ rel: "stylesheet", href: appCss },
-		],
-	}),
-	shellComponent: RootDocument,
-	component: RootLayout,
-});
-
-function RootLayout() {
+const RootLayout = () => {
 	const { session } = Route.useRouteContext();
 	useEffect(() => {
 		initAnalytics();
@@ -74,35 +56,52 @@ function RootLayout() {
 			</footer>
 		</div>
 	);
-}
+};
 
-function RootDocument({ children }: { children: React.ReactNode }) {
-	return (
-		<html lang="en" suppressHydrationWarning>
-			<head>
-				<script
-					// biome-ignore lint/security/noDangerouslySetInnerHtml: fixed string, no user input
-					dangerouslySetInnerHTML={{ __html: HEAD_SCRIPT }}
-				/>
-				<HeadContent />
-			</head>
-			<body>
-				{children}
-				<TanStackDevtools
-					config={{ position: "bottom-right" }}
-					plugins={[
-						{
-							name: "Tanstack Router",
-							render: <TanStackRouterDevtoolsPanel />,
-						},
-						{
-							name: "TanStack Query",
-							render: <ReactQueryDevtoolsPanel />,
-						},
-					]}
-				/>
-				<Scripts />
-			</body>
-		</html>
-	);
-}
+const RootDocument = ({ children }: { children: React.ReactNode }) => (
+	<html lang="en" suppressHydrationWarning>
+		<head>
+			<script
+				// oxlint-disable-next-line react/no-danger -- fixed string, no user input
+				dangerouslySetInnerHTML={{ __html: HEAD_SCRIPT }}
+			/>
+			<HeadContent />
+		</head>
+		<body>
+			{children}
+			<TanStackDevtools
+				config={{ position: "bottom-right" }}
+				plugins={[
+					{
+						name: "Tanstack Router",
+						render: <TanStackRouterDevtoolsPanel />,
+					},
+					{
+						name: "TanStack Query",
+						render: <ReactQueryDevtoolsPanel />,
+					},
+				]}
+			/>
+			<Scripts />
+		</body>
+	</html>
+);
+
+export const Route = createRootRouteWithContext<RouterContext>()({
+	beforeLoad: async () => ({ session: await getSession() }),
+	head: () => ({
+		meta: [
+			{ charSet: "utf-8" },
+			{ name: "viewport", content: "width=device-width, initial-scale=1" },
+			{ name: "theme-color", content: "#f1efe4" },
+			// Defaults for every page; public pages override them with their own.
+			...seo("home").meta,
+		],
+		links: [
+			{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+			{ rel: "stylesheet", href: appCss },
+		],
+	}),
+	shellComponent: RootDocument,
+	component: RootLayout,
+});

@@ -66,12 +66,11 @@ export const PAGES = {
 
 export type PageKey = keyof typeof PAGES;
 
-export function absoluteUrl(path: string): string {
-	return new URL(path, SITE_URL).toString();
-}
+export const absoluteUrl = (path: string): string =>
+	new URL(path, SITE_URL).toString();
 
 /** Title, description, canonical link and Open Graph / Twitter card tags for a public page. */
-export function seo(key: PageKey) {
+export const seo = (key: PageKey) => {
 	const page: PageMeta = PAGES[key];
 	const url = absoluteUrl(page.path);
 	const image = absoluteUrl(`/og/${page.og}.png`);
@@ -95,4 +94,4 @@ export function seo(key: PageKey) {
 		],
 		links: [{ rel: "canonical", href: url }],
 	};
-}
+};

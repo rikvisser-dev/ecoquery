@@ -16,17 +16,17 @@ import {
 	todayIso,
 } from "./calendar";
 
-describe("isIsoDate", () => {
+describe(isIsoDate, () => {
 	it("accepts real days and rejects the rest", () => {
-		expect(isIsoDate("2024-02-29")).toBe(true);
-		expect(isIsoDate("2025-02-29")).toBe(false);
-		expect(isIsoDate("2025-13-01")).toBe(false);
-		expect(isIsoDate("2025-1-01")).toBe(false);
-		expect(isIsoDate("")).toBe(false);
+		expect(isIsoDate("2024-02-29")).toBeTruthy();
+		expect(isIsoDate("2025-02-29")).toBeFalsy();
+		expect(isIsoDate("2025-13-01")).toBeFalsy();
+		expect(isIsoDate("2025-1-01")).toBeFalsy();
+		expect(isIsoDate("")).toBeFalsy();
 	});
 });
 
-describe("todayIso", () => {
+describe(todayIso, () => {
 	it("uses the local calendar day, not the UTC one", () => {
 		expect(todayIso(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
 		expect(todayIso(new Date(2026, 11, 31, 0, 1))).toBe("2026-12-31");
@@ -65,7 +65,7 @@ describe("weeks", () => {
 	});
 });
 
-describe("monthGrid", () => {
+describe(monthGrid, () => {
 	it("is always six full weeks starting on a Monday", () => {
 		// February 2027 starts on a Monday and fills exactly four weeks
 		for (const month of ["2026-12-15", "2027-02-01", "2026-03-31"]) {
@@ -92,8 +92,8 @@ describe("ranges", () => {
 		expect(clampDate("2026-12-20", undefined, "2026-12-15")).toBe("2026-12-15");
 		expect(clampDate("2026-01-01", "2026-02-01")).toBe("2026-02-01");
 		expect(clampDate("2026-06-01")).toBe("2026-06-01");
-		expect(inRange("2026-12-15", undefined, "2026-12-15")).toBe(true);
-		expect(inRange("2026-12-16", undefined, "2026-12-15")).toBe(false);
+		expect(inRange("2026-12-15", undefined, "2026-12-15")).toBeTruthy();
+		expect(inRange("2026-12-16", undefined, "2026-12-15")).toBeFalsy();
 	});
 });
 

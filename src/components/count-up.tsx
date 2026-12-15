@@ -12,7 +12,7 @@ const subscribe = () => () => {
  * mounted by in-app navigation it counts up from zero, and later changes ease
  * from the old value to the new one.
  */
-export function useTween(target: number, ms = 900): number {
+export const useTween = (target: number, ms = 900): number => {
 	// True on the server and during hydration, false for client-side mounts.
 	const hydrating = useSyncExternalStore<boolean>(
 		subscribe,
@@ -26,16 +26,15 @@ export function useTween(target: number, ms = 900): number {
 		if (current.current === target) {
 			return;
 		}
-		if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-			current.current = target;
-			setValue(target);
-			return;
-		}
+		// With reduced motion the first frame jumps straight to the target.
+		const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
+			? 0
+			: ms;
 		const start = current.current;
 		const t0 = performance.now();
 		let raf = 0;
 		const tick = (now: number) => {
-			const p = Math.min(1, (now - t0) / ms);
+			const p = duration > 0 ? Math.min(1, (now - t0) / duration) : 1;
 			const v =
 				p === 1 ? target : start + (target - start) * (1 - (1 - p) ** 3);
 			current.current = v;
@@ -49,14 +48,12 @@ export function useTween(target: number, ms = 900): number {
 	}, [target, ms]);
 
 	return value;
-}
+};
 
-export function CountUp({
+export const CountUp = ({
 	value,
 	format,
 }: {
 	value: number;
 	format: (n: number) => string;
-}) {
-	return <>{format(useTween(value))}</>;
-}
+}) => <>{format(useTween(value))}</>;

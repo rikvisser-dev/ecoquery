@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
+
 import type { McpTools } from "./mcp";
 import { handleMcpMessage, parseMcpBody } from "./mcp";
 
 const tools = (): McpTools => ({
-	log: vi.fn(async () => "Logged."),
-	footprint: vi.fn(async ({ days }) => `Last ${days} days.`),
-	export: vi.fn(
-		async (): Promise<[string, string]> => ["1 entry.", "date,source\n"]
+	log: vi.fn<McpTools["log"]>(() => Promise.resolve("Logged.")),
+	footprint: vi.fn<McpTools["footprint"]>(({ days }) =>
+		Promise.resolve(`Last ${days} days.`)
+	),
+	export: vi.fn<McpTools["export"]>(() =>
+		Promise.resolve(["1 entry.", "date,source\n"])
 	),
 });
 
@@ -17,7 +20,7 @@ const request = (method: string, params?: Record<string, unknown>, id = 1) => ({
 	params,
 });
 
-describe("handleMcpMessage", () => {
+describe(handleMcpMessage, () => {
 	it("initializes with the client's version when supported", async () => {
 		const reply = await handleMcpMessage(
 			request("initialize", { protocolVersion: "2025-03-26" }),
@@ -42,18 +45,20 @@ describe("handleMcpMessage", () => {
 	});
 
 	it("answers ping and ignores notifications and client responses", async () => {
-		expect(await handleMcpMessage(request("ping"), tools())).toMatchObject({
+		await expect(
+			handleMcpMessage(request("ping"), tools())
+		).resolves.toMatchObject({
 			result: {},
 		});
-		expect(
-			await handleMcpMessage(
+		await expect(
+			handleMcpMessage(
 				{ jsonrpc: "2.0", method: "notifications/initialized" },
 				tools()
 			)
-		).toBeNull();
-		expect(
-			await handleMcpMessage({ jsonrpc: "2.0", id: 9, result: {} }, tools())
-		).toBeNull();
+		).resolves.toBeNull();
+		await expect(
+			handleMcpMessage({ jsonrpc: "2.0", id: 9, result: {} }, tools())
+		).resolves.toBeNull();
 	});
 
 	it("tells agents to import exports without opening them", async () => {
@@ -69,7 +74,7 @@ describe("handleMcpMessage", () => {
 		const reply = await handleMcpMessage(request("tools/list"), tools());
 		const listed = (reply as { result: { tools: { name: string }[] } }).result
 			.tools;
-		expect(listed.map((t) => t.name)).toEqual([
+		expect(listed.map((t) => t.name)).toStrictEqual([
 			"log_usage",
 			"get_footprint",
 			"export_usage",
@@ -134,7 +139,6 @@ describe("handleMcpMessage", () => {
 			request("tools/call", { name: "export_usage", arguments: range }),
 			t
 		);
-		expect(t.export).toHaveBeenCalledWith(range);
 		const replies = await Promise.all(
 			[
 				{ from: "2026-04-01", to: "2026-03-31" },
@@ -150,12 +154,13 @@ describe("handleMcpMessage", () => {
 		for (const reply of replies) {
 			expect(reply).toMatchObject({ result: { isError: true } });
 		}
-		expect(t.export).toHaveBeenCalledTimes(1);
+		// Only the valid range reached the export
+		expect(t.export).toHaveBeenCalledExactlyOnceWith(range);
 	});
 
 	it("returns tool failures as readable error results", async () => {
 		const t = tools();
-		t.log = vi.fn(() => Promise.reject(new Error("Too many requests.")));
+		vi.spyOn(t, "log").mockRejectedValue(new Error("Too many requests."));
 		const reply = await handleMcpMessage(
 			request("tools/call", { name: "log_usage", arguments: {} }),
 			t
@@ -169,25 +174,27 @@ describe("handleMcpMessage", () => {
 	});
 
 	it("errors on unknown tools, unknown methods and malformed messages", async () => {
-		expect(
-			await handleMcpMessage(
+		await expect(
+			handleMcpMessage(
 				request("tools/call", { name: "launch_rockets" }),
 				tools()
 			)
-		).toMatchObject({ error: { code: -32_602 } });
-		expect(
-			await handleMcpMessage(request("resources/list"), tools())
-		).toMatchObject({ error: { code: -32_601 } });
-		expect(await handleMcpMessage({ hello: "world" }, tools())).toMatchObject({
+		).resolves.toMatchObject({ error: { code: -32_602 } });
+		await expect(
+			handleMcpMessage(request("resources/list"), tools())
+		).resolves.toMatchObject({ error: { code: -32_601 } });
+		await expect(
+			handleMcpMessage({ hello: "world" }, tools())
+		).resolves.toMatchObject({
 			id: null,
 			error: { code: -32_600 },
 		});
 	});
 });
 
-describe("parseMcpBody", () => {
+describe(parseMcpBody, () => {
 	it("parses JSON and reports a parse error otherwise", () => {
-		expect(parseMcpBody('{"a":1}')).toEqual({ message: { a: 1 } });
+		expect(parseMcpBody('{"a":1}')).toStrictEqual({ message: { a: 1 } });
 		expect(parseMcpBody("{")).toMatchObject({
 			error: { error: { code: -32_700 } },
 		});

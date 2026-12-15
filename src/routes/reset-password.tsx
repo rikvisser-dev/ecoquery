@@ -5,19 +5,7 @@ import { AuthLayout, FormAlert, PasswordField } from "#/components/auth-layout";
 import { authClient } from "#/lib/auth-client";
 import { textParam } from "#/lib/search-params";
 
-export const Route = createFileRoute("/reset-password")({
-	// The emailed link lands here with ?token=, or ?error= if it is no longer valid.
-	validateSearch: (
-		search: Record<string, unknown>
-	): { token?: string; error?: string } => ({
-		token: textParam(search.token),
-		error: textParam(search.error),
-	}),
-	head: () => ({ meta: [{ title: "Choose a new password · EcoQuery" }] }),
-	component: ResetPassword,
-});
-
-function ResetPassword() {
+const ResetPassword = () => {
 	const { token, error: linkError } = Route.useSearch();
 	const router = useRouter();
 	const [error, setError] = useState<string | null>(null);
@@ -114,4 +102,16 @@ function ResetPassword() {
 			)}
 		</AuthLayout>
 	);
-}
+};
+
+export const Route = createFileRoute("/reset-password")({
+	// The emailed link lands here with ?token=, or ?error= if it is no longer valid.
+	validateSearch: (
+		search: Record<string, unknown>
+	): { token?: string; error?: string } => ({
+		token: textParam(search.token),
+		error: textParam(search.error),
+	}),
+	head: () => ({ meta: [{ title: "Choose a new password · EcoQuery" }] }),
+	component: ResetPassword,
+});

@@ -4,12 +4,7 @@ import { useCallback, useState } from "react";
 import { AuthLayout, FormAlert } from "#/components/auth-layout";
 import { authClient } from "#/lib/auth-client";
 
-export const Route = createFileRoute("/forgot-password")({
-	head: () => ({ meta: [{ title: "Reset password · EcoQuery" }] }),
-	component: ForgotPassword,
-});
-
-function ForgotPassword() {
+const ForgotPassword = () => {
 	const [sentTo, setSentTo] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
@@ -75,4 +70,9 @@ function ForgotPassword() {
 			)}
 		</AuthLayout>
 	);
-}
+};
+
+export const Route = createFileRoute("/forgot-password")({
+	head: () => ({ meta: [{ title: "Reset password · EcoQuery" }] }),
+	component: ForgotPassword,
+});

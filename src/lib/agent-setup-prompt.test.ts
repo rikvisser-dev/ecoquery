@@ -1,9 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+
 import { describe, expect, it, vi } from "vitest";
 
 import { agentSetupPrompt } from "./agent-setup-prompt";
+import type { McpTools } from "./mcp";
 import { handleMcpMessage } from "./mcp";
 import { CLI_PACKAGE, SITE_URL } from "./site";
 
@@ -21,7 +23,7 @@ const COMMANDS_USED = [
 	"mcp",
 ];
 
-describe("agentSetupPrompt", () => {
+describe(agentSetupPrompt, () => {
 	it("fills in the token and the site's MCP endpoint", () => {
 		const prompt = agentSetupPrompt({ origin: SITE_URL, token: TOKEN });
 		expect(prompt).toContain(`ecoquery login ${TOKEN}\n`);
@@ -51,7 +53,11 @@ describe("agentSetupPrompt", () => {
 	it("names every tool the MCP server offers", async () => {
 		const reply = await handleMcpMessage(
 			{ jsonrpc: "2.0", id: 1, method: "tools/list" },
-			{ log: vi.fn(), footprint: vi.fn(), export: vi.fn() }
+			{
+				log: vi.fn<McpTools["log"]>(),
+				footprint: vi.fn<McpTools["footprint"]>(),
+				export: vi.fn<McpTools["export"]>(),
+			}
 		);
 		const result = reply && "result" in reply ? reply.result : null;
 		const names = (result as { tools: { name: string }[] }).tools.map(
@@ -65,11 +71,11 @@ describe("agentSetupPrompt", () => {
 	});
 
 	it("installs the published CLI and runs only commands it has", () => {
-		const { name } = JSON.parse(readFileSync(CLI_PACKAGE_JSON, "utf8"));
+		const { name } = JSON.parse(readFileSync(CLI_PACKAGE_JSON, "utf-8"));
 		expect(CLI_PACKAGE).toBe(name);
 
 		const help = execFileSync(process.execPath, [CLI, "help"], {
-			encoding: "utf8",
+			encoding: "utf-8",
 		});
 		const prompt = agentSetupPrompt({ origin: SITE_URL, token: TOKEN });
 		for (const command of COMMANDS_USED) {

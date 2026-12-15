@@ -5,13 +5,13 @@ import { useEffect, useRef } from "react";
  * that is already on screen at load, or rendered without JavaScript, is never
  * hidden: the "pre" (hidden) state is only applied to what starts below the fold.
  */
-export function Reveal({
+export const Reveal = ({
 	children,
 	className = "",
 }: {
 	children: React.ReactNode;
 	className?: string;
-}) {
+}) => {
 	const ref = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
@@ -47,4 +47,4 @@ export function Reveal({
 			{children}
 		</div>
 	);
-}
+};

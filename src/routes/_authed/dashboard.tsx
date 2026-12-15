@@ -30,19 +30,11 @@ import {
 	previousMonth,
 } from "#/lib/months";
 import { dashboardQuery, deleteEntryMutation } from "#/lib/queries";
+
 import { useGridIntensity, useSettings } from "../_authed";
 
-export const Route = createFileRoute("/_authed/dashboard")({
-	loader: async ({ context }) => {
-		await context.queryClient.ensureQueryData(dashboardQuery(context.user.id));
-	},
-	head: () => ({ meta: [{ title: "My footprint · EcoQuery" }] }),
-	component: Dashboard,
-});
-
-function kindLabel(kind: string) {
-	return INTERACTION_TYPES[kind as InteractionKind]?.label ?? kind;
-}
+const kindLabel = (kind: string) =>
+	INTERACTION_TYPES[kind as InteractionKind]?.label ?? kind;
 
 /** Insights shown on the overview; the rest are on /insights. */
 const TOP_INSIGHTS = 2;
@@ -57,22 +49,28 @@ const rounded = (n: number) =>
 	n < 10 ? n.toFixed(1) : Math.round(n).toLocaleString();
 
 /** What switching away from this kind of use would save. */
-function leverTip(kind: string): string {
-	const wh = (k: InteractionKind) => INTERACTION_TYPES[k].whPerUnit;
+const wh = (k: InteractionKind) => INTERACTION_TYPES[k].whPerUnit;
+
+const leverTip = (kind: string): string => {
 	const standard = wh("text-standard");
 	switch (kind) {
-		case "text-reasoning":
+		case "text-reasoning": {
 			return `Everyday questions rarely need a reasoning model. A standard prompt uses about ${Math.round(wh("text-reasoning") / standard)} times less.`;
-		case "image":
+		}
+		case "image": {
 			return `Each image costs about ${Math.round(wh("image") / standard)} standard prompts. Refine the wording before you regenerate.`;
-		case "video":
+		}
+		case "video": {
 			return `One clip costs about ${Math.round(wh("video") / standard)} standard prompts. Storyboard with stills first.`;
-		case "text-standard":
+		}
+		case "text-standard": {
 			return `Quick questions can go to a small or "mini" model. Answering takes about ${Math.round(standard / wh("text-short"))} times less, though the training share stays the same.`;
-		default:
+		}
+		default: {
 			return "You are already on the lightest option.";
+		}
 	}
-}
+};
 
 /** A section's label, with an optional link or note on the right. */
 const SectionHeading = ({
@@ -94,7 +92,7 @@ const SectionHeading = ({
 
 const kgTick = (g: number) => `${Number((g / 1000).toPrecision(2))} kg`;
 
-function DeleteEntryButton({
+const DeleteEntryButton = ({
 	id,
 	date,
 	what,
@@ -102,7 +100,7 @@ function DeleteEntryButton({
 	id: number;
 	date: string;
 	what: string;
-}) {
+}) => {
 	const { mutate, isPending } = useMutation(deleteEntryMutation);
 	const remove = useCallback(() => mutate(id), [id, mutate]);
 
@@ -117,7 +115,7 @@ function DeleteEntryButton({
 			<Trash2 className="size-4" />
 		</button>
 	);
-}
+};
 
 /** Where "Today" sits over the budget bar: centred, or inside it near an end. */
 const todayLabelShift = (share: number): string => {
@@ -291,7 +289,7 @@ const EmptyDashboard = ({ name }: { name: string }) => (
 					<div>
 						<h2 className="m-0 text-[15px] font-bold">Log usage by hand</h2>
 						<p className="text-ink-soft mt-1 mb-0 text-sm">
-							Add a day's or a week's use. Rough counts are fine.
+							Add a day&apos;s or a week&apos;s use. Rough counts are fine.
 						</p>
 					</div>
 					<Link className="btn-secondary" to="/log">
@@ -309,7 +307,7 @@ const EmptyDashboard = ({ name }: { name: string }) => (
 	</div>
 );
 
-function Dashboard() {
+const Dashboard = () => {
 	const { user } = Route.useRouteContext();
 	const { data } = useSuspenseQuery(dashboardQuery(user.id));
 	const settings = useSettings();
@@ -330,17 +328,16 @@ function Dashboard() {
 	const gridLabel =
 		GRIDS[settings.grid as GridKey]?.label ?? GRIDS[DEFAULT_GRID].label;
 	// The same usage at the lowest and highest published figures
-	const span = data.byKind.reduce(
-		(acc, k) => {
-			if (!(k.kind in INTERACTION_TYPES)) {
-				return acc;
-			}
+	const span = { lowWh: 0, highWh: 0 };
+	for (const k of data.byKind) {
+		if (k.kind in INTERACTION_TYPES) {
 			const r = energyRangeWh(k.kind, k.count);
-			return { lowWh: acc.lowWh + r.lowWh, highWh: acc.highWh + r.highWh };
-		},
-		{ lowWh: 0, highWh: 0 }
-	);
-	const kinds = [...data.byKind].sort((a, b) => b.energyWh - a.energyWh);
+			span.lowWh += r.lowWh;
+			span.highWh += r.highWh;
+		}
+	}
+	const kinds = [...data.byKind];
+	kinds.sort((a, b) => b.energyWh - a.energyWh);
 	const [top] = kinds;
 	const topShare = Math.round((top.energyWh / data.totals.energyWh) * 100);
 	const insights = buildInsights({
@@ -522,4 +519,12 @@ function Dashboard() {
 			</div>
 		</div>
 	);
-}
+};
+
+export const Route = createFileRoute("/_authed/dashboard")({
+	loader: async ({ context }) => {
+		await context.queryClient.ensureQueryData(dashboardQuery(context.user.id));
+	},
+	head: () => ({ meta: [{ title: "My footprint · EcoQuery" }] }),
+	component: Dashboard,
+});

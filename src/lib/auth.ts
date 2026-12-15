@@ -1,7 +1,7 @@
-import { env, waitUntil } from "cloudflare:workers";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
+import { env, waitUntil } from "cloudflare:workers";
 
 import { db } from "#/db";
 import * as schema from "#/db/schema";
@@ -12,7 +12,7 @@ const FROM = { name: "EcoQuery", email: "no-reply@ecoquery.eu" };
 
 const SESSION_COOKIE_CACHE_SECONDS = 5 * 60;
 
-function resetEmail(name: string, url: string) {
+const resetEmail = (name: string, url: string) => {
 	const text = [
 		`Hi ${name},`,
 		"",
@@ -27,15 +27,28 @@ function resetEmail(name: string, url: string) {
 <p><a href="${escapeHtml(url)}">Reset my password</a></p>
 <p>If it wasn't you, ignore this email. Your password stays as it is.</p>`;
 	return { text, html };
-}
+};
 
-function escapeHtml(value: string) {
-	return value
+const escapeHtml = (value: string) =>
+	value
 		.replaceAll("&", "&amp;")
 		.replaceAll("<", "&lt;")
 		.replaceAll(">", "&gt;")
 		.replaceAll('"', "&quot;");
-}
+
+/** Sends a password reset link. A failure is logged, never shown. */
+const sendResetEmail = async (to: string, name: string, url: string) => {
+	try {
+		await env.EMAIL.send({
+			from: FROM,
+			to,
+			subject: "Reset your EcoQuery password",
+			...resetEmail(name, url),
+		});
+	} catch (error) {
+		console.error("Password reset email failed to send", error);
+	}
+};
 
 export const auth = betterAuth({
 	baseURL: env.BETTER_AUTH_URL,
@@ -87,16 +100,7 @@ export const auth = betterAuth({
 		sendResetPassword: ({ user, url }) => {
 			// Sent in the background so the response takes the same time whether
 			// or not the address has an account.
-			waitUntil(
-				env.EMAIL.send({
-					from: FROM,
-					to: user.email,
-					subject: "Reset your EcoQuery password",
-					...resetEmail(user.name, url),
-				}).catch((error) => {
-					console.error("Password reset email failed to send", error);
-				})
-			);
+			waitUntil(sendResetEmail(user.email, user.name, url));
 			return Promise.resolve();
 		},
 	},

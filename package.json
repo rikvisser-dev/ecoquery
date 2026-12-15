@@ -8,7 +8,7 @@
 	},
 	"scripts": {
 		"build": "npm run og && vite build",
-		"check": "biome check",
+		"check": "ultracite check",
 		"db:generate": "drizzle-kit generate && drizzle-kit generate --config drizzle-shard.config.ts",
 		"db:migrate:local": "cf d1 migrations apply fb1f5c4e-13fc-4d50-91fe-6c7fed38679f --dir drizzle --local && npm run db:migrate:shards:local",
 		"db:migrate:remote": "cf d1 migrations apply fb1f5c4e-13fc-4d50-91fe-6c7fed38679f --dir drizzle && npm run db:migrate:shards:remote",
@@ -18,9 +18,9 @@
 		"deploy:prebuilt": "npm run db:migrate:remote && cf deploy --prebuilt",
 		"dev": "vite dev --port 3000",
 		"fix": "ultracite fix",
-		"format": "biome format",
+		"format": "oxfmt --check",
 		"postinstall": "cf workers types",
-		"lint": "biome lint",
+		"lint": "oxlint",
 		"og": "tsx scripts/og.tsx",
 		"preview": "vite preview",
 		"test": "vitest run",
@@ -49,7 +49,6 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.9",
 		"@cloudflare/vite-plugin": "^2.0.0",
 		"@cloudflare/workers-types": "^5.20261211.1",
 		"@fontsource/bricolage-grotesque": "^5.3.2",
@@ -63,6 +62,8 @@
 		"@vitejs/plugin-react": "^6.0.1",
 		"cf": "^1.1.0",
 		"drizzle-kit": "^0.31.9",
+		"oxfmt": "^0.80.0",
+		"oxlint": "^1.98.0",
 		"satori": "^0.65.0",
 		"tsx": "^4.21.0",
 		"typescript": "^6.0.2",

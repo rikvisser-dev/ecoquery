@@ -140,12 +140,13 @@ const modelSwap = (row: ModelRow, months: number): Insight | null => {
 	};
 };
 
-const modelSwaps = (s: UsageSummary, months: number): Insight[] =>
-	s.byModel
+const modelSwaps = (s: UsageSummary, months: number): Insight[] => {
+	const swaps = s.byModel
 		.map((row) => modelSwap(row, months))
-		.filter((i): i is Insight => i !== null)
-		.sort((a, b) => (b.savingWh ?? 0) - (a.savingWh ?? 0))
-		.slice(0, MAX_MODEL_SWAPS);
+		.filter((i): i is Insight => i !== null);
+	swaps.sort((a, b) => (b.savingWh ?? 0) - (a.savingWh ?? 0));
+	return swaps.slice(0, MAX_MODEL_SWAPS);
+};
 
 const mediaTips = (s: UsageSummary, months: number): Insight[] => {
 	const out: Insight[] = [];
@@ -292,15 +293,15 @@ const outsizedModel = (s: UsageSummary): Insight | null => {
 			perModel.set(row.model, acc);
 		}
 	}
-	const [top] = [...perModel]
-		.map(([model, m]) => ({
-			model,
-			energyShare: m.energyWh / totalWh,
-			countShare: m.count / totalCount,
-		}))
-		.sort(
-			(a, b) => b.energyShare - b.countShare - (a.energyShare - a.countShare)
-		);
+	const shares = [...perModel].map(([model, m]) => ({
+		model,
+		energyShare: m.energyWh / totalWh,
+		countShare: m.count / totalCount,
+	}));
+	shares.sort(
+		(a, b) => b.energyShare - b.countShare - (a.energyShare - a.countShare)
+	);
+	const [top] = shares;
 	if (!top || top.energyShare - top.countShare < OUTSIZED_GAP) {
 		return null;
 	}
@@ -348,13 +349,13 @@ export const buildInsights = (s: UsageSummary): Insight[] => {
 		suggestBudget(s),
 		unknownModels(s),
 	];
-	return candidates
-		.filter((i): i is Insight => i !== null)
-		.sort(
-			(a, b) =>
-				TONE_ORDER[a.tone] - TONE_ORDER[b.tone] ||
-				(b.savingWh ?? 0) - (a.savingWh ?? 0)
-		);
+	const insights = candidates.filter((i): i is Insight => i !== null);
+	insights.sort(
+		(a, b) =>
+			TONE_ORDER[a.tone] - TONE_ORDER[b.tone] ||
+			(b.savingWh ?? 0) - (a.savingWh ?? 0)
+	);
+	return insights;
 };
 
 /** Total a month the "saving" insights add up to, if all were followed. */

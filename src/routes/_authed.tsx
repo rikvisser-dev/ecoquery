@@ -12,33 +12,16 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { gridIntensity } from "#/lib/impact";
 import { settingsQuery } from "#/lib/queries";
 
-export const Route = createFileRoute("/_authed")({
-	beforeLoad: ({ context, location }) => {
-		if (!context.session) {
-			throw redirect({ to: "/login", search: { redirect: location.href } });
-		}
-		return { user: context.session.user };
-	},
-	// Loaders here fill the query cache and return nothing, so a server
-	// render doesn't send the same data twice.
-	loader: async ({ context }) => {
-		await context.queryClient.ensureQueryData(settingsQuery(context.user.id));
-	},
-	component: AuthedLayout,
-});
-
 const authed = getRouteApi("/_authed");
 
 /** The signed-in user's saved preferences. */
-export function useSettings() {
+export const useSettings = () => {
 	const userId = authed.useRouteContext({ select: (c) => c.user.id });
 	return useSuspenseQuery(settingsQuery(userId)).data;
-}
+};
 
 /** gCO2e per kWh for the carbon assumption the user picked in Settings. */
-export function useGridIntensity() {
-	return gridIntensity(useSettings().grid);
-}
+export const useGridIntensity = () => gridIntensity(useSettings().grid);
 
 const tabs = [
 	{ to: "/dashboard", label: "Overview" },
@@ -47,6 +30,10 @@ const tabs = [
 	{ to: "/history", label: "History" },
 	{ to: "/settings", label: "Settings" },
 ] as const;
+
+/** The tab for a path, or -1 when it has none. */
+const tabIndex = (pathname: string) =>
+	tabs.findIndex((t) => pathname === t.to || pathname.startsWith(`${t.to}/`));
 
 /** How far from an edge, in px, the current tab is kept, clear of the fade. */
 const TAB_EDGE_CLEARANCE = 48;
@@ -59,7 +46,9 @@ const TAB_EDGE_CLEARANCE = 48;
  */
 const useTabsScroll = () => {
 	const ref = useRef<HTMLElement>(null);
-	const pathname = useRouterState({ select: (s) => s.location.pathname });
+	const current = useRouterState({
+		select: (s) => tabIndex(s.location.pathname),
+	});
 	const settled = useRef<boolean>(false);
 
 	useEffect(() => {
@@ -88,10 +77,10 @@ const useTabsScroll = () => {
 		};
 	}, []);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: runs again on every page change, when a different tab becomes current
+	// Runs again whenever a different tab becomes current.
 	useLayoutEffect(() => {
 		const nav = ref.current;
-		const tab = nav?.querySelector<HTMLElement>(".is-active");
+		const tab = nav?.querySelectorAll<HTMLElement>(".tab")[current];
 		if (!(nav && tab)) {
 			return;
 		}
@@ -111,12 +100,12 @@ const useTabsScroll = () => {
 			});
 		}
 		settled.current = true;
-	}, [pathname]);
+	}, [current]);
 
 	return ref;
 };
 
-function AuthedLayout() {
+const AuthedLayout = () => {
 	const tabsRef = useTabsScroll();
 	return (
 		<div className="page-wrap pt-6 pb-10">
@@ -146,4 +135,19 @@ function AuthedLayout() {
 			<Outlet />
 		</div>
 	);
-}
+};
+
+export const Route = createFileRoute("/_authed")({
+	beforeLoad: ({ context, location }) => {
+		if (!context.session) {
+			throw redirect({ to: "/login", search: { redirect: location.href } });
+		}
+		return { user: context.session.user };
+	},
+	// Loaders here fill the query cache and return nothing, so a server
+	// render doesn't send the same data twice.
+	loader: async ({ context }) => {
+		await context.queryClient.ensureQueryData(settingsQuery(context.user.id));
+	},
+	component: AuthedLayout,
+});

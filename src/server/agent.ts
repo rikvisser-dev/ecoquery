@@ -17,7 +17,6 @@ import {
 	or,
 	sql,
 } from "drizzle-orm";
-
 import { drizzle } from "drizzle-orm/d1";
 import { ZodError } from "zod";
 
@@ -40,7 +39,8 @@ import { PROVIDERS, toChatImport } from "#/lib/chat-import";
 import type { GridKey } from "#/lib/impact";
 import { DEFAULT_GRID, GRIDS } from "#/lib/impact";
 import type { UsageExport } from "#/lib/usage-export";
-import { newestEntries } from "#/lib/usage-export";
+import { newestEntries, oldestFirst } from "#/lib/usage-export";
+
 import { reportServerError } from "./error-reporting";
 import { RATE_LIMITED_MESSAGE } from "./rate-limit";
 import { DEFAULT_SETTINGS } from "./usage";
@@ -64,6 +64,7 @@ export interface AgentUser {
 
 /** A failure with the HTTP status it should be answered with. */
 export class ApiError extends Error {
+	override name = "ApiError";
 	readonly status: number;
 	constructor(status: number, message: string) {
 		super(message);
@@ -109,7 +110,7 @@ export const authenticate = async (request: Request): Promise<AgentUser> => {
 				.update(apiToken)
 				.set({ lastUsedAt: new Date(now) })
 				.where(eq(apiToken.id, row.id))
-				.then(() => undefined)
+				.run()
 		);
 	}
 	return { userId: row.userId, shard: toShard(row.shard) };
@@ -203,7 +204,10 @@ export const logAgentUsage = async (
 				.from(sql`(select 1)`)
 				.where(
 					notExists(
-						qb.select({ one: sql`1` }).from(usageEntry).where(sameTally)
+						qb
+							.select({ one: sql`1` })
+							.from(usageEntry)
+							.where(sameTally)
 					)
 				)
 		),
@@ -438,7 +442,7 @@ export const exportUsage = async (
 	]);
 	const kept =
 		limit === undefined
-			? { entries: [...newestFirst].reverse(), truncated: false }
+			? { entries: oldestFirst(newestFirst), truncated: false }
 			: newestEntries(newestFirst, limit);
 	return { ...kept, imports, settings: settings[0] ?? DEFAULT_SETTINGS };
 };

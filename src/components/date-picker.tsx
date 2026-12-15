@@ -207,6 +207,7 @@ export const DatePicker = ({
 						data-side={placement.side}
 						id={dialogId}
 						ref={popoverRef}
+						// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a non-modal popover placed by .popover; <dialog>'s built-in centring and styles would fight that
 						role="dialog"
 					>
 						<div className="calendar">
@@ -239,7 +240,7 @@ export const DatePicker = ({
 								onClick={onGridClick}
 								onKeyDown={onGridKeyDown}
 								ref={gridRef}
-								// biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the WAI-ARIA date picker is a table with the grid role, so screen readers pass the arrow keys through
+								// oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- the WAI-ARIA date picker is a table with the grid role, so screen readers pass the arrow keys through
 								role="grid"
 							>
 								<thead>
@@ -255,7 +256,6 @@ export const DatePicker = ({
 									{monthGrid(focused).map((week) => (
 										<tr key={week[0]}>
 											{week.map((day) => (
-												// biome-ignore lint/a11y/useAriaPropsSupportedByRole: a cell of a grid is a gridcell, which supports aria-selected
 												<td aria-selected={day === value} key={day}>
 													<button
 														aria-current={day === today ? "date" : undefined}

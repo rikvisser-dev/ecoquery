@@ -1,12 +1,13 @@
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
+
 import { ErrorPage } from "./components/error-page";
 import { NotFound } from "./components/not-found";
 import { createQueryClient } from "./lib/queries";
 import { runInViewTransition } from "./lib/view-transition";
 import { routeTree } from "./routeTree.gen";
 
-export function getRouter() {
+export const getRouter = () => {
 	const queryClient = createQueryClient();
 	const router = createTanStackRouter({
 		routeTree,
@@ -39,7 +40,7 @@ export function getRouter() {
 	setupRouterSsrQueryIntegration({ router, queryClient });
 
 	return router;
-}
+};
 
 declare module "@tanstack/react-router" {
 	interface Register {

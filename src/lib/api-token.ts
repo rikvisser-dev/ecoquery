@@ -12,7 +12,7 @@ const BASE64_PADDING = /[=]+$/u;
 const TOKEN_SHAPE = /^eq_[\w-]{43}$/u;
 
 const base64url = (bytes: Uint8Array): string =>
-	btoa(String.fromCharCode(...bytes))
+	btoa(String.fromCodePoint(...bytes))
 		.replaceAll("+", "-")
 		.replaceAll("/", "_")
 		.replace(BASE64_PADDING, "");

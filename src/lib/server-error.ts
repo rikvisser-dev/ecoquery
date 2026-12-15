@@ -1,14 +1,12 @@
 import { createSerializationAdapter } from "@tanstack/react-router";
 
-/** A literal, not the class name, which minifying may change. */
-const SERVER_ERROR_NAME = "ServerError";
-
 /**
  * The browser's copy of an error the server threw. Only the message crosses,
  * never the stack, and the server has already reported the original.
  */
 export class ServerError extends Error {
-	override name = SERVER_ERROR_NAME;
+	// A literal, not the class name, which minifying may change.
+	override name = "ServerError";
 }
 
 /**
@@ -39,5 +37,5 @@ export const isServerErrorCopy = (event: {
 		return false;
 	}
 	const list = event.properties?.$exception_list;
-	return Array.isArray(list) && list[0]?.type === SERVER_ERROR_NAME;
+	return Array.isArray(list) && list[0]?.type === "ServerError";
 };

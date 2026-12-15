@@ -5,6 +5,7 @@ import { formatValue, SOURCE_TYPES, TOPICS, toCsv } from "./schema";
 
 const HTTPS_URL = /^https:\/\//u;
 const PUBLISHED_DATE = /^\d{4}(?:-\d{2}){0,2}$/u;
+const ENTRIES = DATASET.map((d) => [d.id, d] as const);
 
 describe("dataset integrity", () => {
 	it("has unique ids", () => {
@@ -12,30 +13,36 @@ describe("dataset integrity", () => {
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 
-	it.each(DATASET.map((d) => [d.id, d] as const))(
-		"%s is complete",
-		(_id, d) => {
-			expect(TOPICS).toHaveProperty(d.topic);
-			expect(SOURCE_TYPES).toHaveProperty(d.source.type);
-			expect(d.metric.length).toBeGreaterThan(3);
-			expect(d.subject.length).toBeGreaterThan(1);
-			expect(d.unit.length).toBeGreaterThan(0);
-			// A figure, or both ends of a range
-			expect(d.value !== null || (d.low !== null && d.high !== null)).toBe(
-				true
-			);
-			// A missing end of the range always passes
-			expect(d.low ?? Number.NEGATIVE_INFINITY).toBeLessThanOrEqual(
-				d.high ?? Number.POSITIVE_INFINITY
-			);
-			expect(d.source.url).toMatch(HTTPS_URL);
-			expect(d.source.published).toMatch(PUBLISHED_DATE);
-			expect(d.source.title.length).toBeGreaterThan(3);
-			expect(d.boundary.length).toBeGreaterThan(10);
-			expect(d.quote.length).toBeGreaterThan(10);
-			expect(typeof d.verified).toBe("boolean");
-		}
-	);
+	it.each(ENTRIES)("%s has a known topic and source type", (_id, d) => {
+		expect(TOPICS).toHaveProperty(d.topic);
+		expect(SOURCE_TYPES).toHaveProperty(d.source.type);
+	});
+
+	it.each(ENTRIES)("%s says what it measures", (_id, d) => {
+		expect(d.metric.length).toBeGreaterThan(3);
+		expect(d.subject.length).toBeGreaterThan(1);
+		expect(d.unit.length).toBeGreaterThan(0);
+		expect(d.boundary.length).toBeGreaterThan(10);
+		expect(d.quote.length).toBeGreaterThan(10);
+	});
+
+	it.each(ENTRIES)("%s has a figure, or a range in order", (_id, d) => {
+		// A figure, or both ends of a range
+		expect(
+			d.value !== null || (d.low !== null && d.high !== null)
+		).toBeTruthy();
+		// A missing end of the range always passes
+		expect(d.low ?? Number.NEGATIVE_INFINITY).toBeLessThanOrEqual(
+			d.high ?? Number.POSITIVE_INFINITY
+		);
+	});
+
+	it.each(ENTRIES)("%s cites a dated source", (_id, d) => {
+		expect(d.source.url).toMatch(HTTPS_URL);
+		expect(d.source.published).toMatch(PUBLISHED_DATE);
+		expect(d.source.title.length).toBeGreaterThan(3);
+		expect(d.verified).toBeTypeOf("boolean");
+	});
 });
 
 describe("balance", () => {
@@ -57,7 +64,7 @@ describe("balance", () => {
 			if (rows.length === 0) {
 				continue;
 			}
-			expect(rows.some((d) => d.source.type !== "vendor")).toBe(true);
+			expect(rows.some((d) => d.source.type !== "vendor")).toBeTruthy();
 		}
 	});
 });

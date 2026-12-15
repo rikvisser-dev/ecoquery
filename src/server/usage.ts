@@ -11,6 +11,7 @@ import {
 	INTERACTION_TYPES,
 } from "#/lib/impact";
 import { normaliseModelId } from "#/lib/models";
+
 import { requireUser } from "./auth";
 import { limitWrites } from "./rate-limit";
 import { energyWh } from "./usage-energy";

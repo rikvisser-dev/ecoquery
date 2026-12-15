@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-// biome-ignore lint/correctness/noUndeclaredDependencies: vitest comes from the app's package.json; the published CLI has no dependencies.
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -14,7 +14,7 @@ import {
 
 const line = (value) => JSON.stringify(value);
 
-describe("modelFromTranscript", () => {
+describe(modelFromTranscript, () => {
 	it("finds the last assistant model and drops its date", () => {
 		const transcript = [
 			line({ type: "user", message: { role: "user", content: "hi" } }),
@@ -50,11 +50,11 @@ describe("version", () => {
 	it("matches package.json", async () => {
 		const { readFile } = await import("node:fs/promises");
 		const pkg = JSON.parse(
-			await readFile(new URL("./package.json", import.meta.url), "utf8")
+			await readFile(new URL("package.json", import.meta.url), "utf-8")
 		);
 		const source = await readFile(
-			new URL("./ecoquery.mjs", import.meta.url),
-			"utf8"
+			new URL("ecoquery.mjs", import.meta.url),
+			"utf-8"
 		);
 		expect(source).toContain(`const VERSION = "${pkg.version}";`);
 	});
@@ -68,6 +68,15 @@ const NO_RESPONSES = /No AI responses/u;
 const NOTHING_THERE = /Nothing found at/u;
 
 const at = (iso) => Date.parse(iso) / 1000;
+
+const assistantReply = (slug) => ({
+	message: {
+		author: { role: "assistant" },
+		create_time: at("2025-06-01T10:00:00Z"),
+		content: { content_type: "text", parts: ["reply"] },
+		metadata: slug ? { model_slug: slug } : {},
+	},
+});
 
 describe("countConversations: ChatGPT exports", () => {
 	const conversations = [
@@ -121,7 +130,7 @@ describe("countConversations: ChatGPT exports", () => {
 		const out = countConversations(conversations);
 		expect(out.provider).toBe("chatgpt");
 		expect(out.conversations).toBe(1);
-		expect(out.days).toEqual([
+		expect(out.days).toStrictEqual([
 			{ date: "2024-10-27", count: 1 },
 			{ date: "2024-10-28", count: 1 },
 			{ date: "2024-10-28", count: 1, kind: "image" },
@@ -129,26 +138,18 @@ describe("countConversations: ChatGPT exports", () => {
 	});
 
 	it("keeps the model each reply names, as written, for the server to sort", () => {
-		const reply = (slug) => ({
-			message: {
-				author: { role: "assistant" },
-				create_time: at("2025-06-01T10:00:00Z"),
-				content: { content_type: "text", parts: ["reply"] },
-				metadata: slug ? { model_slug: slug } : {},
-			},
-		});
 		const out = countConversations([
 			{
 				mapping: {
-					a: reply("o3"),
-					b: reply("o3"),
-					c: reply(" GPT-4o "),
-					d: reply("auto"),
-					e: reply(),
+					a: assistantReply("o3"),
+					b: assistantReply("o3"),
+					c: assistantReply(" GPT-4o "),
+					d: assistantReply("auto"),
+					e: assistantReply(),
 				},
 			},
 		]);
-		expect(out.days).toEqual([
+		expect(out.days).toStrictEqual([
 			{ date: "2025-06-01", count: 2, model: "o3" },
 			{ date: "2025-06-01", count: 1, model: "GPT-4o" },
 			{ date: "2025-06-01", count: 1, model: "auto" },
@@ -171,12 +172,13 @@ describe("countConversations: Claude exports", () => {
 					{ sender: "human", created_at: "2025-03-01T10:00:00Z" },
 					{ sender: "assistant", created_at: "2025-03-01T10:00:05Z" },
 					{ sender: "assistant", created_at: "2025-03-01T11:00:00Z" },
-					{ sender: "assistant" }, // falls back to the conversation date
+					// Falls back to the conversation date
+					{ sender: "assistant" },
 				],
 			},
 		]);
 		expect(out.provider).toBe("claude");
-		expect(out.days).toEqual([{ date: "2025-03-01", count: 3 }]);
+		expect(out.days).toStrictEqual([{ date: "2025-03-01", count: 3 }]);
 	});
 
 	it("uses a conversation's model when the export has one", () => {
@@ -187,7 +189,7 @@ describe("countConversations: Claude exports", () => {
 				chat_messages: [{ sender: "assistant" }],
 			},
 		]);
-		expect(out.days).toEqual([
+		expect(out.days).toStrictEqual([
 			{ date: "2025-06-01", count: 1, model: "claude-haiku" },
 		]);
 	});
@@ -214,17 +216,17 @@ const ZIP64_ZIP =
 
 const O3_REPLY = { date: "2024-10-27", count: 1, model: "o3" };
 
-describe("readChatExport", () => {
-	const dir = mkdtempSync(join(tmpdir(), "ecoquery-test-"));
+describe(readChatExport, () => {
+	const dir = mkdtempSync(path.join(tmpdir(), "ecoquery-test-"));
 	const file = (name, content) => {
-		const path = join(dir, name);
-		writeFileSync(path, content);
-		return path;
+		const written = path.join(dir, name);
+		writeFileSync(written, content);
+		return written;
 	};
 
 	it("reads the conversations from a zip and nothing else in it", () => {
-		const path = file("chatgpt.zip", Buffer.from(DEFLATED_ZIP, "base64"));
-		expect(readChatExport(path)).toEqual({
+		const zip = file("chatgpt.zip", Buffer.from(DEFLATED_ZIP, "base64"));
+		expect(readChatExport(zip)).toStrictEqual({
 			provider: "chatgpt",
 			conversations: 1,
 			days: [O3_REPLY],
@@ -233,22 +235,22 @@ describe("readChatExport", () => {
 	});
 
 	it("joins an export split over several files", () => {
-		const path = file("split.zip", Buffer.from(STORED_ZIP, "base64"));
-		const out = readChatExport(path);
+		const zip = file("split.zip", Buffer.from(STORED_ZIP, "base64"));
+		const out = readChatExport(zip);
 		expect(out.conversations).toBe(2);
-		expect(out.days).toEqual([{ ...O3_REPLY, count: 2 }]);
+		expect(out.days).toStrictEqual([{ ...O3_REPLY, count: 2 }]);
 	});
 
 	it("reads ZIP64 zips, which exports over 4 GB are", () => {
-		const path = file("claude.zip", Buffer.from(ZIP64_ZIP, "base64"));
-		expect(readChatExport(path)).toMatchObject({
+		const zip = file("claude.zip", Buffer.from(ZIP64_ZIP, "base64"));
+		expect(readChatExport(zip)).toMatchObject({
 			provider: "claude",
 			days: [{ date: "2025-03-01", count: 1 }],
 		});
 	});
 
 	it("reads an unzipped folder or its conversations.json", () => {
-		const folder = join(dir, "unzipped");
+		const folder = path.join(dir, "unzipped");
 		mkdirSync(folder);
 		const conversations = JSON.stringify([
 			{
@@ -256,13 +258,15 @@ describe("readChatExport", () => {
 				chat_messages: [{ sender: "assistant" }],
 			},
 		]);
-		writeFileSync(join(folder, "conversations.json"), `﻿${conversations}`);
-		writeFileSync(join(folder, "users.json"), "[]");
+		writeFileSync(path.join(folder, "conversations.json"), `﻿${conversations}`);
+		writeFileSync(path.join(folder, "users.json"), "[]");
 		expect(readChatExport(folder)).toMatchObject({
 			provider: "claude",
 			fileName: "unzipped",
 		});
-		expect(readChatExport(join(folder, "conversations.json"))).toMatchObject({
+		expect(
+			readChatExport(path.join(folder, "conversations.json"))
+		).toMatchObject({
 			provider: "claude",
 			fileName: "conversations.json",
 		});
@@ -282,7 +286,7 @@ describe("readChatExport", () => {
 		expect(() =>
 			readChatExport(file("empty.json", '[{"mapping": {}}]'))
 		).toThrow(NO_RESPONSES);
-		expect(() => readChatExport(join(dir, "missing.zip"))).toThrow(
+		expect(() => readChatExport(path.join(dir, "missing.zip"))).toThrow(
 			NOTHING_THERE
 		);
 		const notAnExport = Buffer.from(DEFLATED_ZIP, "base64");
@@ -299,17 +303,17 @@ describe("readChatExport", () => {
 	});
 });
 
-describe("withLocalTools", () => {
-	const listReply = (tools) =>
-		JSON.stringify({ jsonrpc: "2.0", id: 1, result: { tools } });
+const listReply = (tools) =>
+	JSON.stringify({ jsonrpc: "2.0", id: 1, result: { tools } });
 
+describe(withLocalTools, () => {
 	it("adds import_chat_export to the remote server's tools", () => {
 		const out = JSON.parse(withLocalTools(listReply([{ name: "log_usage" }])));
-		expect(out.result.tools.map((t) => t.name)).toEqual([
+		expect(out.result.tools.map((t) => t.name)).toStrictEqual([
 			"log_usage",
 			"import_chat_export",
 		]);
-		expect(out.result.tools[1].inputSchema.required).toEqual(["path"]);
+		expect(out.result.tools[1].inputSchema.required).toStrictEqual(["path"]);
 	});
 
 	it("leaves other replies alone, and never adds the tool twice", () => {
@@ -321,7 +325,7 @@ describe("withLocalTools", () => {
 	});
 });
 
-describe("csvRows", () => {
+describe(csvRows, () => {
 	it("counts entries, even with line breaks inside quoted notes", () => {
 		expect(csvRows("date,note\n")).toBe(0);
 		expect(csvRows('date,note\n2026-01-01,"two\nlines"\n2026-01-02,\n')).toBe(
