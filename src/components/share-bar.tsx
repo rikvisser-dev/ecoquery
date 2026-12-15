@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { PageKey } from "#/lib/site";
 import { absoluteUrl, PAGES } from "#/lib/site";
 
@@ -45,23 +45,24 @@ export function ShareBar({
 		],
 	] as const;
 
-	async function copy() {
+	const copy = useCallback(async () => {
 		try {
 			await navigator.clipboard.writeText(url);
 			setCopied(true);
 		} catch {
 			// Clipboard blocked (insecure origin or denied): fall back to a prompt.
+			// biome-ignore lint/suspicious/noAlert: the only way left to hand over the link
 			window.prompt("Copy this link", url);
 		}
-	}
+	}, [url]);
 
-	async function nativeShare() {
+	const nativeShare = useCallback(async () => {
 		try {
 			await navigator.share({ title, text: shareText, url });
 		} catch {
 			// Dismissed by the user: nothing to do.
 		}
-	}
+	}, [title, shareText, url]);
 
 	const item =
 		"data border-2 px-2.5 py-0.5 hover:bg-ink hover:text-paper cursor-pointer bg-transparent text-ink";

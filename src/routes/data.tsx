@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ShareBar } from "#/components/share-bar";
 import { DATASET, DATASET_COMPILED, SOURCE_COUNT } from "#/data";
 import type { Datum, SourceType, Topic } from "#/data/schema";
@@ -95,6 +95,15 @@ function Record({ d }: { d: Datum }) {
 function DataPage() {
 	const [topic, setTopic] = useState<Topic | "all">("all");
 	const [hideVendor, setHideVendor] = useState(false);
+	const onTopic = useCallback(
+		(e: React.ChangeEvent<HTMLSelectElement>) =>
+			setTopic(e.target.value as Topic | "all"),
+		[]
+	);
+	const onHideVendor = useCallback(
+		(e: React.ChangeEvent<HTMLInputElement>) => setHideVendor(e.target.checked),
+		[]
+	);
 
 	const shown = useMemo(
 		() =>
@@ -172,10 +181,7 @@ function DataPage() {
 			<div className="bg-paper sticky top-[4.4rem] z-10 flex flex-wrap items-end gap-x-8 gap-y-3 border-y-2 py-3">
 				<label className="field w-64">
 					Topic
-					<select
-						onChange={(e) => setTopic(e.target.value as Topic | "all")}
-						value={topic}
-					>
+					<select onChange={onTopic} value={topic}>
 						<option value="all">All topics</option>
 						{topicsPresent.map((t) => (
 							<option key={t} value={t}>
@@ -188,7 +194,7 @@ function DataPage() {
 					<input
 						checked={hideVendor}
 						className="accent-ink size-4"
-						onChange={(e) => setHideVendor(e.target.checked)}
+						onChange={onHideVendor}
 						type="checkbox"
 					/>
 					Hide company self-reports

@@ -61,27 +61,40 @@ function LogUsage() {
 	const type = INTERACTION_TYPES[kind];
 	const energyWh = estimateEnergyWh(kind, count || 0);
 
-	async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-		e.preventDefault();
-		const form = new FormData(e.currentTarget);
-		setStatus("saving");
-		try {
-			await addManualEntry({
-				data: {
-					date: String(form.get("date")),
-					tool,
-					model: model || null,
-					kind,
-					count,
-					note: String(form.get("note") ?? ""),
-				},
-			});
-			setStatus("saved");
-			await router.invalidate();
-		} catch (err) {
-			setStatus(err instanceof Error ? err.message : "Could not save");
-		}
-	}
+	const onKind = useCallback((k: InteractionKind) => {
+		setKind(k);
+		setStatus("idle");
+	}, []);
+
+	const onCount = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+		setCount(Number(e.target.value));
+		setStatus("idle");
+	}, []);
+
+	const onSubmit = useCallback(
+		async (e: React.FormEvent<HTMLFormElement>) => {
+			e.preventDefault();
+			const form = new FormData(e.currentTarget);
+			setStatus("saving");
+			try {
+				await addManualEntry({
+					data: {
+						date: String(form.get("date")),
+						tool,
+						model: model || null,
+						kind,
+						count,
+						note: String(form.get("note") ?? ""),
+					},
+				});
+				setStatus("saved");
+				await router.invalidate();
+			} catch (err) {
+				setStatus(err instanceof Error ? err.message : "Could not save");
+			}
+		},
+		[tool, model, kind, count, router]
+	);
 
 	return (
 		<div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16">
@@ -126,10 +139,7 @@ function LogUsage() {
 					<KindPicker
 						legend="What kind of use?"
 						name="kind"
-						onChange={(k) => {
-							setKind(k);
-							setStatus("idle");
-						}}
+						onChange={onKind}
 						value={kind}
 					/>
 					<div className="grid gap-4 sm:grid-cols-2">
@@ -138,10 +148,7 @@ function LogUsage() {
 							<input
 								max={100_000}
 								min={1}
-								onChange={(e) => {
-									setCount(Number(e.target.value));
-									setStatus("idle");
-								}}
+								onChange={onCount}
 								required
 								type="number"
 								value={count}

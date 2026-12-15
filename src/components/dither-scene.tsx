@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { Frame } from "#/lib/dither";
 import { BAYER8, fbm, hash, noise } from "#/lib/dither";
 import { isLand } from "#/lib/land";
@@ -13,9 +13,11 @@ function inkColor(): [number, number, number] {
 		hex.length === 3 ? hex.replace(/./gu, "$&$&") : hex,
 		16
 	);
-	return Number.isNaN(n)
-		? [18, 18, 18]
-		: [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+	if (Number.isNaN(n)) {
+		return [18, 18, 18];
+	}
+	// biome-ignore lint/suspicious/noBitwiseOperators: unpacks 0xRRGGBB
+	return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
 /**
@@ -67,7 +69,7 @@ export function DitherScene({
 					d[i] = INK[0];
 					d[i + 1] = INK[1];
 					d[i + 2] = INK[2];
-					d[i + 3] = ink(x, y) > BAYER8[(x & 7) + (y & 7) * 8] ? 255 : 0;
+					d[i + 3] = ink(x, y) > BAYER8[(x % 8) + (y % 8) * 8] ? 255 : 0;
 				}
 			}
 			ctx.putImageData(img, 0, 0);
@@ -127,7 +129,7 @@ export function Globe({ className }: { className?: string }) {
 	const spin = useRef(0);
 	const dragX = useRef<number | null>(null);
 
-	const frame: Frame = (N, _H, t) => {
+	const frame: Frame = useCallback((N, _H, t) => {
 		// Longitude at the centre of the disc. Turning eastward brings places to
 		// the west into view, so it falls over time. Starts over Europe and Africa.
 		const lon0 = 0.35 - t * 0.000_22 + spin.current;
@@ -173,7 +175,22 @@ export function Globe({ className }: { className?: string }) {
 			}
 			return 1 - light * shade;
 		};
-	};
+	}, []);
+
+	const endDrag = useCallback(() => {
+		dragX.current = null;
+	}, []);
+	const startDrag = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+		dragX.current = e.clientX;
+		e.currentTarget.setPointerCapture(e.pointerId);
+	}, []);
+	const drag = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+		if (dragX.current === null) {
+			return;
+		}
+		spin.current -= (e.clientX - dragX.current) * 0.012;
+		dragX.current = e.clientX;
+	}, []);
 
 	return (
 		<DitherScene
@@ -182,23 +199,10 @@ export function Globe({ className }: { className?: string }) {
 			fixed={190}
 			frame={frame}
 			label="A dithered Earth turning, with a satellite in orbit. Drag to spin it."
-			onPointerCancel={() => {
-				dragX.current = null;
-			}}
-			onPointerDown={(e) => {
-				dragX.current = e.clientX;
-				e.currentTarget.setPointerCapture(e.pointerId);
-			}}
-			onPointerMove={(e) => {
-				if (dragX.current === null) {
-					return;
-				}
-				spin.current -= (e.clientX - dragX.current) * 0.012;
-				dragX.current = e.clientX;
-			}}
-			onPointerUp={() => {
-				dragX.current = null;
-			}}
+			onPointerCancel={endDrag}
+			onPointerDown={startDrag}
+			onPointerMove={drag}
+			onPointerUp={endDrag}
 		/>
 	);
 }
@@ -219,83 +223,101 @@ const plant: Frame = (W, H, t) => {
 	const twinkle = Math.floor(t / 450);
 	const halfWidth = (y: number) => 7 + 9 * ((y - tt - 16) / 30) ** 2;
 
+	const ground = (x: number, y: number) => {
+		if (y === g) {
+			return 0;
+		}
+		return hash(x, y, 0) > 0.9 ? 1 : 0.8;
+	};
+
+	const serverHall = (x: number, y: number) => {
+		const wx = (x - bx0 - 3) % 5;
+		const wy = (y - bt - 5) % 7;
+		const cx = Math.floor((x - bx0 - 3) / 5);
+		const cy = Math.floor((y - bt - 5) / 7);
+		const isLight =
+			wx >= 0 &&
+			wx < 2 &&
+			wy >= 0 &&
+			wy < 3 &&
+			x < bx1 - 3 &&
+			y < g - 5 &&
+			y > bt + 4;
+		if (isLight) {
+			return hash(cx, cy, Math.floor(t / 520 + hash(cx, cy, 9) * 9)) > 0.4
+				? 0
+				: 1;
+		}
+		return y === bt + 2 || x === bx0 || x === bx1 - 1 ? 0 : 1;
+	};
+
+	const coolerBlock = (x: number, y: number) => {
+		if (y === ct || x === cx0 || x === cx1 - 1) {
+			return 0;
+		}
+		return (x - cx0) % 3 === 1 && y > ct + 3 && y < g - 3 ? 0.3 : 1;
+	};
+
+	/** Ink for a pixel on the tower centred at cx, or null beside it. */
+	const tower = (x: number, y: number, cx: number) => {
+		const w = halfWidth(y);
+		if (Math.abs(x - cx) >= w) {
+			return null;
+		}
+		if (y < tt + 2) {
+			return 0.75;
+		}
+		if (Math.abs(x - cx) > w - 1.2) {
+			return 0.9;
+		}
+		return 0.04 + 0.4 * (((x - cx) / w) * 0.5 + 0.5) ** 1.5;
+	};
+
+	/** How much of the sky shows through the steam above tower k (1 = all). */
+	const steam = (x: number, y: number, k: number, cx: number) => {
+		const h = tt - y;
+		const px = x - cx - h * 0.32 - 3 * Math.sin(h * 0.14 + t * 0.0017 + k);
+		const w = 8 + h * 0.5;
+		if (Math.abs(px) >= w) {
+			return 1;
+		}
+		const dens = fbm(x * 0.085 - t * 0.0005, y * 0.085 + t * 0.0013, k * 7);
+		const puff = Math.min(1, Math.max(0, (dens - 0.33) * 3.8));
+		return 1 - puff * (1 - Math.abs(px) / w) * Math.min(1, y / 7);
+	};
+
+	const moonOrStar = (x: number, y: number) => {
+		const md = Math.hypot(x - mx, y - my);
+		if (md < 7 && Math.hypot(x - mx - 3.5, y - my + 2) > 6.5) {
+			return true; // crescent moon
+		}
+		return y < g - 34 && hash(x, y, 1) > 0.994 && hash(x, y, twinkle) > 0.3;
+	};
+
 	return (x, y) => {
 		if (y >= g) {
-			if (y === g) {
-				return 0;
-			}
-			return hash(x, y, 0) > 0.9 ? 1 : 0.8;
+			return ground(x, y);
 		}
-
 		if (x >= bx0 && x < bx1 && y >= bt) {
-			// Server hall
-			const wx = (x - bx0 - 3) % 5;
-			const wy = (y - bt - 5) % 7;
-			const cx = Math.floor((x - bx0 - 3) / 5);
-			const cy = Math.floor((y - bt - 5) / 7);
-			const isLight =
-				wx >= 0 &&
-				wx < 2 &&
-				wy >= 0 &&
-				wy < 3 &&
-				x < bx1 - 3 &&
-				y < g - 5 &&
-				y > bt + 4;
-			if (isLight) {
-				return hash(cx, cy, Math.floor(t / 520 + hash(cx, cy, 9) * 9)) > 0.4
-					? 0
-					: 1;
-			}
-			return y === bt + 2 || x === bx0 || x === bx1 - 1 ? 0 : 1;
+			return serverHall(x, y);
 		}
-
 		if (x >= cx0 && x < cx1 && y >= ct) {
-			// Cooler block
-			if (y === ct || x === cx0 || x === cx1 - 1) {
-				return 0;
-			}
-			return (x - cx0) % 3 === 1 && y > ct + 3 && y < g - 3 ? 0.3 : 1;
+			return coolerBlock(x, y);
 		}
 
 		let sky = 0.93 - 0.55 * (y / g) ** 1.6;
-		for (let k = 0; k < 2; k += 1) {
-			const cx = towers[k];
+		for (const [k, cx] of towers.entries()) {
 			if (y >= tt) {
-				const w = halfWidth(y);
-				if (Math.abs(x - cx) < w) {
-					if (y < tt + 2) {
-						return 0.75;
-					}
-					if (Math.abs(x - cx) > w - 1.2) {
-						return 0.9;
-					}
-					return 0.04 + 0.4 * (((x - cx) / w) * 0.5 + 0.5) ** 1.5;
+				const ink = tower(x, y, cx);
+				if (ink !== null) {
+					return ink;
 				}
 			} else {
-				// Steam
-				const h = tt - y;
-				const px = x - cx - h * 0.32 - 3 * Math.sin(h * 0.14 + t * 0.0017 + k);
-				const w = 8 + h * 0.5;
-				if (Math.abs(px) < w) {
-					const dens = fbm(
-						x * 0.085 - t * 0.0005,
-						y * 0.085 + t * 0.0013,
-						k * 7
-					);
-					const puff = Math.min(1, Math.max(0, (dens - 0.33) * 3.8));
-					sky *= 1 - puff * (1 - Math.abs(px) / w) * Math.min(1, y / 7);
-				}
+				sky *= steam(x, y, k, cx);
 			}
 		}
 
-		const md = Math.hypot(x - mx, y - my);
-		if (md < 7 && Math.hypot(x - mx - 3.5, y - my + 2) > 6.5) {
-			return 0; // crescent moon
-		}
-		if (y < g - 34 && hash(x, y, 1) > 0.994 && hash(x, y, twinkle) > 0.3) {
-			return 0; // star
-		}
-		return sky;
+		return moonOrStar(x, y) ? 0 : sky;
 	};
 };
 
@@ -336,24 +358,32 @@ const hills: Frame = (W, H, t) => {
 		};
 	});
 
+	/** Whether a pixel is on a turbine's mast or one of its blades. */
+	const onTurbine = (tb: (typeof turbines)[number], x: number, y: number) => {
+		const dx = x - tb.tx;
+		const dy = y - tb.hubY;
+		if (Math.abs(dx) > L + 1 || dy < -L - 1) {
+			return false;
+		}
+		if (dx === 0 && dy >= 0 && y < tb.base) {
+			return true;
+		}
+		for (const [bx, by] of tb.blades) {
+			const u = Math.max(0, Math.min(1, (dx * bx + dy * by) / (L * L)));
+			if (Math.hypot(dx - bx * u, dy - by * u) < 0.75) {
+				return true;
+			}
+		}
+		return false;
+	};
+
 	return (x, y) => {
 		if (y >= front[x]) {
 			return hash(x, y, 2) > 0.972 ? 0 : 1;
 		}
 		for (const tb of turbines) {
-			const dx = x - tb.tx;
-			const dy = y - tb.hubY;
-			if (Math.abs(dx) > L + 1 || dy < -L - 1) {
-				continue;
-			}
-			if (dx === 0 && dy >= 0 && y < tb.base) {
+			if (onTurbine(tb, x, y)) {
 				return 1;
-			}
-			for (const [bx, by] of tb.blades) {
-				const u = Math.max(0, Math.min(1, (dx * bx + dy * by) / (L * L)));
-				if (Math.hypot(dx - bx * u, dy - by * u) < 0.75) {
-					return 1;
-				}
 			}
 		}
 		if (y >= back[x]) {

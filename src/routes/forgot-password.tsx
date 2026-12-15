@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { authClient } from "#/lib/auth-client";
 
@@ -13,7 +13,7 @@ function ForgotPassword() {
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 
-	async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+	const onSubmit = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		const email = String(new FormData(e.currentTarget).get("email"));
 		setPending(true);
@@ -28,7 +28,7 @@ function ForgotPassword() {
 			return;
 		}
 		setSentTo(email);
-	}
+	}, []);
 
 	return (
 		<div className="page-wrap py-16">

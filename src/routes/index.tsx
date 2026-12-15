@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Globe, HillsScene, PlantScene } from "#/components/dither-scene";
 import { KindPicker } from "#/components/kind-picker";
 import { PixelIcon } from "#/components/pixel-icon";
@@ -82,6 +82,10 @@ function roughly(n: number): string {
 function Home() {
 	const { session } = Route.useRouteContext();
 	const [mode, setMode] = useState<Mode>("average");
+	// Each button carries its mode in data-mode, so one handler serves them all.
+	const onMode = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
+		setMode(e.currentTarget.dataset.mode as Mode);
+	}, []);
 	const current = MODES[mode];
 
 	return (
@@ -116,8 +120,9 @@ function Home() {
 						{(Object.keys(MODES) as Mode[]).map((m) => (
 							<button
 								aria-pressed={mode === m}
+								data-mode={m}
 								key={m}
-								onClick={() => setMode(m)}
+								onClick={onMode}
 								type="button"
 							>
 								{MODES[m].button}
@@ -428,6 +433,9 @@ function Elsewhere() {
 function Calculator() {
 	const [perDay, setPerDay] = useState(20);
 	const [kind, setKind] = useState<InteractionKind>("text-standard");
+	const onPerDay = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+		setPerDay(Number(e.target.value));
+	}, []);
 	const type = INTERACTION_TYPES[kind];
 	const energyWh = totalWhPerUnit(kind) * perDay * 365;
 
@@ -449,7 +457,7 @@ function Calculator() {
 							<input
 								max={200}
 								min={1}
-								onChange={(e) => setPerDay(Number(e.target.value))}
+								onChange={onPerDay}
 								type="range"
 								value={perDay}
 							/>

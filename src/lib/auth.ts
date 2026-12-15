@@ -84,7 +84,7 @@ export const auth = betterAuth({
 		minPasswordLength: 8,
 		resetPasswordTokenExpiresIn: 60 * 60,
 		revokeSessionsOnPasswordReset: true,
-		sendResetPassword: async ({ user, url }) => {
+		sendResetPassword: ({ user, url }) => {
 			// Sent in the background so the response takes the same time whether
 			// or not the address has an account.
 			waitUntil(
@@ -97,6 +97,7 @@ export const auth = betterAuth({
 					console.error("Password reset email failed to send", error);
 				})
 			);
+			return Promise.resolve();
 		},
 	},
 	// Counted in D1 so limits hold across every Worker instance. The rules
