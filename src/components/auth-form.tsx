@@ -6,18 +6,76 @@ import {
 	ForgotPasswordLink,
 	FormAlert,
 } from "#/components/auth-layout";
+import { GitHubButton, useLeaveForGitHub } from "#/components/github-button";
 import { PasswordField } from "#/components/password-field";
 import { authClient } from "#/lib/auth-client";
+import { githubErrorMessage } from "#/lib/github-errors";
 
 const SUBMIT_LABEL = {
 	signin: { idle: "Sign in", pending: "Signing in…" },
 	signup: { idle: "Create account", pending: "Creating account…" },
 } as const;
 
-export const AuthForm = ({
+const DEFAULT_REDIRECT = "/dashboard";
+
+/** This page's address, for GitHub to send the browser back to when it fails. */
+const pageFor = (mode: "signin" | "signup", redirectTo: string): string => {
+	if (mode === "signup") {
+		return "/signup";
+	}
+	return redirectTo === DEFAULT_REDIRECT
+		? "/login"
+		: `/login?${new URLSearchParams({ redirect: redirectTo })}`;
+};
+
+/** Signs in or up with GitHub. New accounts start in the setup wizard. */
+const GitHubSignIn = ({
+	errorCode,
 	mode,
-	redirectTo = "/dashboard",
+	redirectTo,
 }: {
+	errorCode?: string;
+	mode: "signin" | "signup";
+	redirectTo: string;
+}) => {
+	const start = useCallback(
+		() =>
+			authClient.signIn.social({
+				provider: "github",
+				// Someone who has an account already and signs up again with
+				// GitHub is only signing in, so isn't sent to the wizard.
+				callbackURL: mode === "signup" ? DEFAULT_REDIRECT : redirectTo,
+				newUserCallbackURL: "/welcome",
+				errorCallbackURL: pageFor(mode, redirectTo),
+			}),
+		[mode, redirectTo]
+	);
+	const { error, leave, pending } = useLeaveForGitHub(
+		start,
+		githubErrorMessage(errorCode)
+	);
+
+	return (
+		<div className="grid gap-4">
+			<GitHubButton
+				className="btn-secondary auth-submit mt-0"
+				onClick={leave}
+				pending={pending}
+			>
+				Continue with GitHub
+			</GitHubButton>
+			{error ? <FormAlert>{error}</FormAlert> : null}
+		</div>
+	);
+};
+
+export const AuthForm = ({
+	githubError,
+	mode,
+	redirectTo = DEFAULT_REDIRECT,
+}: {
+	/** The `error` GitHub sign-in came back with */
+	githubError?: string;
 	mode: "signin" | "signup";
 	redirectTo?: string;
 }) => {
@@ -87,12 +145,18 @@ export const AuthForm = ({
 						</Link>
 					</>
 				) : (
-					"Use the email and password you signed up with."
+					"Continue with GitHub, or use the email and password you signed up with."
 				)
 			}
 			kicker={isSignup ? "New account" : "Welcome back"}
 			title={isSignup ? "Create an account" : "Sign in"}
 		>
+			<GitHubSignIn
+				errorCode={githubError}
+				mode={mode}
+				redirectTo={redirectTo}
+			/>
+			<p className="auth-or">or with email</p>
 			<form className="grid gap-5" method="post" onSubmit={onSubmit}>
 				{isSignup && (
 					<label className="field">

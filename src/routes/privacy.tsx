@@ -1,7 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 const STORED = [
-	["Your account", "Name, email address and a hashed password."],
+	[
+		"Your account",
+		"Name, email address, and a hashed password if you have one.",
+	],
+	[
+		"GitHub sign-in",
+		"If you sign in with GitHub, your GitHub account's ID number, so it is recognised next time. An account opened with GitHub takes its name and verified email address from there. No avatar and no GitHub token are kept: the site asks GitHub who you are while you sign in, and never again.",
+	],
 	[
 		"Sign-in sessions",
 		"A session cookie, plus the IP address and browser of each sign-in, so sessions can be told apart and revoked.",
@@ -138,6 +145,18 @@ const Privacy = () => (
 						</div>
 					))}
 				</dl>
+				<p className="text-ink-soft m-0 mt-4">
+					If you sign in with GitHub, you approve it on GitHub, so GitHub learns
+					that you use EcoQuery. GitHub handles that under its own{" "}
+					<a
+						className="link"
+						href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+						rel="noopener"
+					>
+						privacy statement
+					</a>
+					, not on this site&apos;s behalf.
+				</p>
 			</div>
 		</section>
 
@@ -161,11 +180,11 @@ const Privacy = () => (
 					<Link className="link" to="/settings">
 						Settings
 					</Link>{" "}
-					you can clear all usage data, revoke API tokens, or delete your
-					account. Deleting the account removes all of the above straight away.
-					With an API token, the ecoquery CLI (<code>ecoquery export</code>) or
-					the EcoQuery MCP server exports everything stored about your usage as
-					JSON or CSV.
+					you can clear all usage data, revoke API tokens, disconnect GitHub, or
+					delete your account. Deleting the account removes all of the above
+					straight away. With an API token, the ecoquery CLI (
+					<code>ecoquery export</code>) or the EcoQuery MCP server exports
+					everything stored about your usage as JSON or CSV.
 				</p>
 			</div>
 		</section>

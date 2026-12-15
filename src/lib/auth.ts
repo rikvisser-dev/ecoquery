@@ -7,6 +7,10 @@ import { db } from "#/db";
 import * as schema from "#/db/schema";
 import { shardForNewUser } from "#/db/shard-routing";
 import { deleteUsageData } from "#/db/shards";
+import {
+	NO_PROVIDER_TOKENS,
+	refuseUnverifiedEmail,
+} from "#/lib/oauth-accounts";
 
 const FROM = { name: "EcoQuery", email: "no-reply@ecoquery.eu" };
 
@@ -71,6 +75,7 @@ export const auth = betterAuth({
 		cookieCache: { enabled: true, maxAge: SESSION_COOKIE_CACHE_SECONDS },
 	},
 	user: {
+		validateUserInfo: refuseUnverifiedEmail,
 		additionalFields: {
 			// Set on sign-up below; users can't choose it.
 			shard: { type: "number", required: false, input: false },
@@ -91,7 +96,33 @@ export const auth = betterAuth({
 					Promise.resolve({ data: { ...user, shard: shardForNewUser() } }),
 			},
 		},
+		account: {
+			create: { before: () => Promise.resolve({ data: NO_PROVIDER_TOKENS }) },
+			update: { before: () => Promise.resolve({ data: NO_PROVIDER_TOKENS }) },
+		},
 	},
+	socialProviders: {
+		// The callback URL is BETTER_AUTH_URL + /api/auth/callback/github, so
+		// local development needs a GitHub OAuth app of its own (README.md).
+		github: {
+			clientId: env.GITHUB_CLIENT_ID,
+			clientSecret: env.GITHUB_CLIENT_SECRET,
+			// Nothing shows the avatar, so its address isn't kept.
+			mapProfileToUser: () => ({ image: undefined }),
+		},
+	},
+	account: {
+		// Signing in again would only rewrite the tokens the hooks above drop.
+		updateAccountOnSignIn: false,
+		// Signing in with GitHub never joins an account that already has its
+		// email address: sign-ups here don't verify email, so whoever made that
+		// account may not own the address. Signed-in users connect GitHub from
+		// Settings instead, and GitHub's verified email must match the account's.
+		accountLinking: { disableImplicitLinking: true },
+	},
+	// Where a GitHub sign-in that can't continue (an expired or tampered
+	// state, say) ends up, with ?error=. Each button names its own page too.
+	onAPIError: { errorURL: "/login" },
 	emailAndPassword: {
 		enabled: true,
 		minPasswordLength: 8,

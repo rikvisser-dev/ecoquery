@@ -9,6 +9,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type * as ApiTokens from "#/server/api-tokens";
 import { listApiTokens } from "#/server/api-tokens";
+import type * as SignInMethods from "#/server/sign-in-methods";
+import { getSignInMethods } from "#/server/sign-in-methods";
 import {
 	deleteEntry,
 	getDashboard,
@@ -27,11 +29,13 @@ import {
 	dashboardQuery,
 	deleteEntryMutation,
 	deleteMyUsageMutation,
+	disconnectGitHubMutation,
 	historyQuery,
 	revokeApiTokenMutation,
 	saveRoleMutation,
 	saveSettingsMutation,
 	settingsQuery,
+	signInMethodsQuery,
 } from "./queries";
 
 // Server functions need the Workers runtime. Here each one answers with an
@@ -61,6 +65,13 @@ vi.mock<Stubbed<typeof ApiTokens>>(import("#/server/api-tokens"), () => ({
 	listApiTokens: answersEmpty(),
 	revokeApiToken: answersEmpty(),
 }));
+vi.mock<Stubbed<typeof SignInMethods>>(
+	import("#/server/sign-in-methods"),
+	() => ({
+		disconnectGitHub: answersEmpty(),
+		getSignInMethods: answersEmpty(),
+	})
+);
 vi.mock(import("./analytics"), () => ({
 	captureError: vi.fn<typeof captureError>(),
 }));
@@ -78,6 +89,7 @@ const QUERIES = {
 	history: historyQuery(USER, { page: 1 }),
 	settings: settingsQuery(USER),
 	apiTokens: apiTokensQuery(USER),
+	signInMethods: signInMethodsQuery(USER),
 };
 
 type Tab = keyof typeof QUERIES;
@@ -88,6 +100,7 @@ const SERVER_FNS = {
 	history: getHistory,
 	settings: getSettings,
 	apiTokens: listApiTokens,
+	signInMethods: getSignInMethods,
 };
 
 const USAGE_TABS: Tab[] = ["dashboard", "history"];
@@ -108,6 +121,7 @@ const visitEveryTab = (client: QueryClient) =>
 		client.ensureQueryData(QUERIES.history),
 		client.ensureQueryData(QUERIES.settings),
 		client.ensureQueryData(QUERIES.apiTokens),
+		client.ensureQueryData(QUERIES.signInMethods),
 	]);
 
 /** Visits every tab again and returns the ones that asked the server. */
@@ -175,6 +189,11 @@ const WRITES: {
 		write: "revoking a token",
 		save: (client) => mutate(client, revokeApiTokenMutation, "token-1"),
 		changes: ["apiTokens"],
+	},
+	{
+		write: "disconnecting GitHub",
+		save: (client) => mutate(client, disconnectGitHubMutation, undefined),
+		changes: ["signInMethods"],
 	},
 ];
 

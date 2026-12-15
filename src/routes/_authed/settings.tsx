@@ -10,18 +10,23 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AgentTokens } from "#/components/agent-tokens";
 import { CopyBlock } from "#/components/copy-block";
 import { BudgetField, GridPicker } from "#/components/estimate-fields";
+import { GitHubButton, useLeaveForGitHub } from "#/components/github-button";
 import { PasswordField } from "#/components/password-field";
 import { useAfterSignOut } from "#/lib/after-sign-out";
 import { authClient } from "#/lib/auth-client";
 import { budgetFrom, isValidBudget } from "#/lib/budget";
 import { focusOnMount } from "#/lib/focus-on-mount";
+import { githubErrorMessage } from "#/lib/github-errors";
 import type { GridKey } from "#/lib/impact";
 import { gridKey } from "#/lib/impact";
 import {
 	apiTokensQuery,
 	deleteMyUsageMutation,
+	disconnectGitHubMutation,
 	saveSettingsMutation,
+	signInMethodsQuery,
 } from "#/lib/queries";
+import { textParam } from "#/lib/search-params";
 import { CLI_PACKAGE } from "#/lib/site";
 
 import { useSettings } from "../_authed";
@@ -448,6 +453,133 @@ const PasswordForm = () => {
 	);
 };
 
+/** For accounts made with GitHub: a password comes through the reset email. */
+const AddPassword = ({ email }: { email: string }) => {
+	const [status, setStatus] = useState<Status>(null);
+	const [pending, setPending] = useState(false);
+
+	const send = useCallback(async () => {
+		setPending(true);
+		const { error } = await authClient
+			.requestPasswordReset({ email, redirectTo: "/reset-password" })
+			.finally(() => setPending(false));
+		setStatus(
+			error
+				? { ok: false, text: error.message ?? "Could not send it. Try again." }
+				: { ok: true, text: "Sent ✓ The link works for one hour." }
+		);
+	}, [email]);
+
+	return (
+		<div className="grid gap-5 border-t-2 border-dashed pt-7">
+			<SubHeading note="You sign in with GitHub. Add a password to sign in with your email address as well; we'll email you a link to choose one.">
+				Password
+			</SubHeading>
+			<Actions>
+				<button
+					className="btn-primary"
+					disabled={pending}
+					onClick={send}
+					type="button"
+				>
+					{pending ? "Sending…" : "Email me a link"}
+				</button>
+				<StatusLine status={status} />
+			</Actions>
+		</div>
+	);
+};
+
+/** Back here from GitHub, at the Account section, after connecting it. */
+const BACK_TO_ACCOUNT = "/settings#account";
+
+const startConnecting = () =>
+	authClient.linkSocial({
+		provider: "github",
+		callbackURL: BACK_TO_ACCOUNT,
+		errorCallbackURL: BACK_TO_ACCOUNT,
+	});
+
+const githubNote = ({
+	connected,
+	email,
+	password,
+}: {
+	connected: boolean;
+	email: string;
+	password: boolean;
+}): string => {
+	if (!connected) {
+		return `Connect GitHub to sign in with it as well. GitHub has to give ${email} as your email address.`;
+	}
+	return password
+		? "You can sign in with GitHub as well as your password."
+		: "GitHub is how you sign in. To disconnect it, add a password first.";
+};
+
+const GitHubConnection = ({
+	connected,
+	email,
+	errorCode,
+	password,
+}: {
+	connected: boolean;
+	email: string;
+	/** The `error` connecting GitHub came back with */
+	errorCode?: string;
+	password: boolean;
+}) => {
+	const {
+		error: githubError,
+		leave,
+		pending: leaving,
+	} = useLeaveForGitHub(startConnecting, githubErrorMessage(errorCode));
+	const [status, setStatus] = useState<Status>(null);
+	const { mutate: disconnect, isPending } = useMutation(
+		disconnectGitHubMutation
+	);
+
+	const onDisconnect = useCallback(() => {
+		setStatus(null);
+		disconnect(undefined, {
+			onSuccess: () => setStatus({ ok: true, text: "Disconnected ✓" }),
+			onError: (error) =>
+				setStatus({
+					ok: false,
+					text: error.message || "Could not disconnect. Try again.",
+				}),
+		});
+	}, [disconnect]);
+
+	const shown =
+		status ?? (githubError ? { ok: false, text: githubError } : null);
+
+	return (
+		<div className="grid gap-5 border-t-2 border-dashed pt-7">
+			<SubHeading note={githubNote({ connected, email, password })}>
+				GitHub
+			</SubHeading>
+			<Actions>
+				{connected ? (
+					<button
+						className="btn-secondary"
+						disabled={isPending || !password}
+						onClick={onDisconnect}
+						type="button"
+					>
+						{isPending ? "Disconnecting…" : "Disconnect GitHub"}
+					</button>
+				) : (
+					<GitHubButton onClick={leave} pending={leaving}>
+						Connect GitHub
+					</GitHubButton>
+				)}
+				<StatusLine status={shown} />
+			</Actions>
+		</div>
+	);
+};
+
 const IMPORT_COMMANDS = [
 	`npm install -g ${CLI_PACKAGE}`,
 	"ecoquery login",
@@ -605,29 +737,103 @@ const ClearUsage = () => {
 	);
 };
 
-const DeleteAccount = ({ onDeleted }: { onDeleted: () => void }) => {
-	const [open, setOpen] = useState(false);
+/** Where a GitHub sign-in to confirm deleting the account comes back to. */
+const BACK_TO_DELETE = "/settings?next=delete-account#danger-zone";
+
+const signInToDelete = () =>
+	authClient.signIn.social({
+		provider: "github",
+		callbackURL: BACK_TO_DELETE,
+		errorCallbackURL: BACK_TO_DELETE,
+	});
+
+/**
+ * Without a password, Better Auth deletes an account only for a session from
+ * the last day. An older one signs in with GitHub again first.
+ */
+const SignInAgain = ({
+	errorCode,
+	onCancel,
+}: {
+	errorCode?: string;
+	onCancel: () => void;
+}) => {
+	const {
+		error: githubError,
+		leave,
+		pending: leaving,
+	} = useLeaveForGitHub(signInToDelete, githubErrorMessage(errorCode));
+	return (
+		<div className={CONFIRM_BOX}>
+			<p className="m-0 text-sm">
+				You last signed in more than a day ago. Sign in with GitHub again to
+				show it&apos;s you, and you&apos;ll come back here to finish.
+			</p>
+			<Actions>
+				<GitHubButton onClick={leave} pending={leaving}>
+					Sign in with GitHub again
+				</GitHubButton>
+				<button className="btn-secondary" onClick={onCancel} type="button">
+					Cancel
+				</button>
+				<StatusLine
+					status={githubError ? { ok: false, text: githubError } : null}
+				/>
+			</Actions>
+		</div>
+	);
+};
+
+const DeleteAccount = ({
+	email,
+	errorCode,
+	hasPassword,
+	onDeleted,
+	returned,
+}: {
+	email: string;
+	/** The `error` signing in again with GitHub came back with */
+	errorCode?: string;
+	hasPassword: boolean;
+	onDeleted: () => void;
+	/** Back from signing in again with GitHub to delete the account */
+	returned: boolean;
+}) => {
+	const [open, setOpen] = useState(returned && !errorCode);
+	const [needsSignIn, setNeedsSignIn] = useState(
+		returned && Boolean(errorCode)
+	);
 	const [status, setStatus] = useState<Status>(null);
 	const [pending, setPending] = useState(false);
 	const trigger = useRef<HTMLButtonElement>(null);
+	const questionId = useId();
 
 	const toggle = useCallback(() => {
 		setStatus(null);
+		setNeedsSignIn(false);
 		setOpen((was) => !was);
 	}, []);
 	const cancel = useCallback(() => {
 		setOpen(false);
+		setNeedsSignIn(false);
 		trigger.current?.focus();
 	}, []);
 
 	const onSubmit = useCallback(
 		async (e: FormEvent<HTMLFormElement>) => {
 			e.preventDefault();
-			const password = String(new FormData(e.currentTarget).get("password"));
+			const password = hasPassword
+				? String(new FormData(e.currentTarget).get("password"))
+				: undefined;
 			setPending(true);
 			const { error } = await authClient
-				.deleteUser({ password })
+				.deleteUser(password === undefined ? {} : { password })
 				.finally(() => setPending(false));
+			if (error?.code === "SESSION_EXPIRED") {
+				setOpen(false);
+				setNeedsSignIn(true);
+				return;
+			}
 			if (error) {
 				setStatus({
 					ok: false,
@@ -637,14 +843,14 @@ const DeleteAccount = ({ onDeleted }: { onDeleted: () => void }) => {
 			}
 			onDeleted();
 		},
-		[onDeleted]
+		[hasPassword, onDeleted]
 	);
 
 	return (
 		<DangerRow
 			action={
 				<button
-					aria-expanded={open}
+					aria-expanded={open || needsSignIn}
 					className="btn-danger"
 					onClick={toggle}
 					ref={trigger}
@@ -656,17 +862,33 @@ const DeleteAccount = ({ onDeleted }: { onDeleted: () => void }) => {
 			description="Removes your account and all usage data for good."
 			title="Delete account"
 		>
+			{needsSignIn ? (
+				<SignInAgain errorCode={errorCode} onCancel={cancel} />
+			) : null}
 			{open ? (
 				<form className={CONFIRM_BOX} method="post" onSubmit={onSubmit}>
-					<div className="sm:max-w-md">
-						<PasswordField
-							autoComplete="current-password"
-							label="Confirm with your password"
-							ref={focusOnMount}
-						/>
-					</div>
+					{hasPassword ? (
+						<div className="sm:max-w-md">
+							<PasswordField
+								autoComplete="current-password"
+								label="Confirm with your password"
+								ref={focusOnMount}
+							/>
+						</div>
+					) : (
+						<p className="m-0 text-sm font-bold" id={questionId}>
+							Delete the account for{" "}
+							<span className="[overflow-wrap:anywhere]">{email}</span> and all
+							its usage data? This can&apos;t be undone.
+						</p>
+					)}
 					<Actions>
-						<button className="btn-danger" disabled={pending} type="submit">
+						<button
+							aria-describedby={hasPassword ? undefined : questionId}
+							className="btn-danger"
+							disabled={pending}
+							type="submit"
+						>
 							{pending ? "Deleting…" : "Delete my account"}
 						</button>
 						<button className="btn-secondary" onClick={cancel} type="button">
@@ -682,8 +904,13 @@ const DeleteAccount = ({ onDeleted }: { onDeleted: () => void }) => {
 
 const Settings = () => {
 	const { user } = Route.useRouteContext();
+	const { error, next } = Route.useSearch();
 	const settings = useSettings();
 	const { data: tokens } = useSuspenseQuery(apiTokensQuery(user.id));
+	const { data: methods } = useSuspenseQuery(signInMethodsQuery(user.id));
+	// Back from GitHub: errors from signing in again to delete the account go
+	// to that, the rest to connecting GitHub.
+	const deleting = next === "delete-account";
 	const router = useRouter();
 	// The name lives in the session, which the router loads
 	const reloadSession = useCallback(() => router.invalidate(), [router]);
@@ -740,7 +967,17 @@ const Settings = () => {
 						title="Account"
 					>
 						<ProfileForm name={user.name} onSaved={reloadSession} />
-						<PasswordForm />
+						{methods.password ? (
+							<PasswordForm />
+						) : (
+							<AddPassword email={user.email} />
+						)}
+						<GitHubConnection
+							connected={methods.github}
+							email={user.email}
+							errorCode={deleting ? undefined : error}
+							password={methods.password}
+						/>
 					</Panel>
 
 					<Panel
@@ -750,7 +987,13 @@ const Settings = () => {
 						title="Danger zone"
 					>
 						<ClearUsage />
-						<DeleteAccount onDeleted={leave} />
+						<DeleteAccount
+							email={user.email}
+							errorCode={deleting ? error : undefined}
+							hasPassword={methods.password}
+							onDeleted={leave}
+							returned={deleting}
+						/>
 					</Panel>
 				</div>
 			</div>
@@ -759,8 +1002,18 @@ const Settings = () => {
 };
 
 export const Route = createFileRoute("/_authed/settings")({
+	validateSearch: (
+		search: Record<string, unknown>
+	): { error?: string; next?: "delete-account" } => ({
+		// Set by GitHub sign-ins that come back here
+		error: textParam(search.error),
+		next: search.next === "delete-account" ? "delete-account" : undefined,
+	}),
 	loader: async ({ context }) => {
-		await context.queryClient.ensureQueryData(apiTokensQuery(context.user.id));
+		await Promise.all([
+			context.queryClient.ensureQueryData(apiTokensQuery(context.user.id)),
+			context.queryClient.ensureQueryData(signInMethodsQuery(context.user.id)),
+		]);
 	},
 	head: () => ({ meta: [{ title: "Settings · EcoQuery" }] }),
 	component: Settings,
