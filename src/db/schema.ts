@@ -73,13 +73,18 @@ export const account = sqliteTable(
 	(t) => [index("account_user_id_idx").on(t.userId)]
 );
 
-export const verification = sqliteTable("verification", {
-	id: text("id").primaryKey(),
-	identifier: text("identifier").notNull(),
-	value: text("value").notNull(),
-	expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
-	...timestamps,
-});
+export const verification = sqliteTable(
+	"verification",
+	{
+		id: text("id").primaryKey(),
+		identifier: text("identifier").notNull(),
+		value: text("value").notNull(),
+		expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+		...timestamps,
+	},
+	// Better Auth looks tokens up by identifier (password resets).
+	(t) => [index("verification_identifier_idx").on(t.identifier)]
+);
 
 /** Counters for Better Auth's rate limiter: one row per IP address and endpoint. */
 export const rateLimit = sqliteTable("rate_limit", {
@@ -144,7 +149,12 @@ export const usageEntry = sqliteTable(
 			.notNull()
 			.default(sql`(unixepoch() * 1000)`),
 	},
-	(t) => [index("usage_entry_user_date_idx").on(t.userId, t.date)]
+	(t) => [
+		index("usage_entry_user_date_idx").on(t.userId, t.date),
+		// Without it, deleting or replacing an import (and the ON DELETE CASCADE
+		// from chat_import) scans every user's usage rows.
+		index("usage_entry_import_idx").on(t.importId),
+	]
 );
 
 /** Per-user preferences. A missing row means defaults. */
