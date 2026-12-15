@@ -1,6 +1,12 @@
-import { createMiddleware, createStart } from "@tanstack/react-start";
+import {
+	createIsomorphicFn,
+	createMiddleware,
+	createStart,
+} from "@tanstack/react-start";
 
 import { runWithReadReplicas } from "#/db/replication";
+import { createErrorAdapter } from "#/lib/server-error";
+import { reportServerError } from "#/server/error-reporting";
 import { forwardToPostHog, POSTHOG_PROXY_PREFIX } from "#/server/posthog-proxy";
 import { limitRequests } from "#/server/rate-limit";
 
@@ -16,6 +22,19 @@ const REDIRECTED_HOSTS = new Set([
 	"ecoquery.nl",
 	"www.ecoquery.nl",
 ]);
+
+/**
+ * Reports errors that escape a request, such as one thrown by a server route,
+ * then lets them through. Thrown Responses (redirects, rate limits) are skipped.
+ */
+const reportUncaught = createMiddleware().server(async ({ next }) => {
+	try {
+		return await next();
+	} catch (error) {
+		reportServerError(error);
+		throw error;
+	}
+});
 
 const canonicalHost = createMiddleware().server(({ request, next }) => {
 	const url = new URL(request.url);
@@ -40,6 +59,23 @@ const d1Sessions = createMiddleware().server(({ request, next }) =>
 	runWithReadReplicas(request, async () => await next())
 );
 
+/**
+ * Errors in server-rendered pages and server functions are caught by TanStack
+ * and sent to the browser, so they never reach reportUncaught. They are
+ * reported as they cross (src/lib/server-error.ts). The browser bundle keeps
+ * only the adapter's receiving side.
+ */
+const errorAdapter = createErrorAdapter(
+	createIsomorphicFn().server(reportServerError)
+);
+
 export const startInstance = createStart(() => ({
-	requestMiddleware: [canonicalHost, limitRequests, posthogProxy, d1Sessions],
+	serializationAdapters: [errorAdapter],
+	requestMiddleware: [
+		reportUncaught,
+		canonicalHost,
+		limitRequests,
+		posthogProxy,
+		d1Sessions,
+	],
 }));

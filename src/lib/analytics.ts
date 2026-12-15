@@ -1,7 +1,9 @@
-import type { PostHog } from "posthog-js";
+import type { CaptureResult, PostHog } from "posthog-js";
+import { isServerErrorCopy } from "#/lib/server-error";
+import { stripQueryStrings } from "#/lib/url-privacy";
 
 /** Public, write-only project key. It can only send events, not read them. */
-const POSTHOG_KEY = "phc_qaGKgKokPYtK4TmAnYFHsA9dG8ZnTpwaNBQawEiJMnKn";
+export const POSTHOG_KEY = "phc_qaGKgKokPYtK4TmAnYFHsA9dG8ZnTpwaNBQawEiJMnKn";
 
 /**
  * Events go to our own domain and are forwarded to PostHog's EU region by
@@ -12,6 +14,24 @@ const PROXY_PATH = "/ingest";
 let client: Promise<PostHog> | undefined;
 
 /**
+ * Last look at each event before it leaves the browser. Drops copies of errors
+ * the Worker reports itself, with the stack the browser never sees, and strips
+ * query strings from URLs. Campaign tags such as utm_source are kept as their
+ * own properties.
+ */
+const beforeSend = (event: CaptureResult | null): CaptureResult | null => {
+	if (!event || isServerErrorCopy(event)) {
+		return null;
+	}
+	for (const properties of [event.properties, event.$set, event.$set_once]) {
+		if (properties) {
+			stripQueryStrings(properties);
+		}
+	}
+	return event;
+};
+
+/**
  * Starts PostHog in the browser (once). The library is loaded on demand so it
  * stays out of the server bundle and off the critical path.
  *
@@ -19,7 +39,8 @@ let client: Promise<PostHog> | undefined;
  * - cookieless: no cookies or browser storage, so no consent banner is needed
  *   (the project must have cookieless mode switched on in PostHog settings);
  * - no session replay, no surveys, no scripts fetched from PostHog;
- * - visitors are never identified, so events are not tied to an account.
+ * - visitors are never identified, so events are not tied to an account;
+ * - URLs are sent without query strings, which can hold tokens.
  */
 export function initAnalytics(): Promise<PostHog> | undefined {
 	if (typeof window === "undefined") {
@@ -39,6 +60,10 @@ export function initAnalytics(): Promise<PostHog> | undefined {
 			disable_session_recording: true,
 			disable_surveys: true,
 			disable_external_dependency_loading: true,
+			// No feature flags here. The /flags request would also send the first
+			// page's full URL, which before_send never sees.
+			advanced_disable_flags: true,
+			before_send: beforeSend,
 		});
 		return posthog;
 	});

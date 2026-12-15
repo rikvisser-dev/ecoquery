@@ -1,4 +1,5 @@
-const API_HOST = "eu.i.posthog.com";
+/** PostHog's EU ingestion host. */
+export const POSTHOG_API_HOST = "eu.i.posthog.com";
 const ASSET_HOST = "eu-assets.i.posthog.com";
 const INGEST_PREFIX = /^\/ingest/u;
 
@@ -15,7 +16,7 @@ export async function forwardToPostHog(request: Request): Promise<Response> {
 	const url = new URL(request.url);
 	const host = url.pathname.startsWith("/ingest/static/")
 		? ASSET_HOST
-		: API_HOST;
+		: POSTHOG_API_HOST;
 	const target = new URL(
 		url.pathname.replace(INGEST_PREFIX, "") + url.search,
 		`https://${host}`
