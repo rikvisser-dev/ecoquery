@@ -136,6 +136,8 @@ export const usageEntry = sqliteTable(
 		tool: text("tool").notNull(),
 		/** Key into INTERACTION_TYPES in src/lib/impact.ts */
 		kind: text("kind").notNull(),
+		/** Model id (src/lib/models.ts), when known. Null for older rows. */
+		model: text("model"),
 		count: integer("count").notNull(),
 		/** Snapshot of the estimate at write time so methodology changes are explicit */
 		energyWh: real("energy_wh").notNull(),

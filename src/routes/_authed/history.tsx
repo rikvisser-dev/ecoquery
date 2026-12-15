@@ -9,6 +9,7 @@ import {
 	INTERACTION_TYPES,
 	impactFromEnergy,
 } from "#/lib/impact";
+import { modelLabel } from "#/lib/models";
 import { deleteEntry, getHistory } from "#/server/usage";
 import { useGridIntensity } from "../_authed";
 
@@ -90,7 +91,14 @@ function History() {
 									<td className="p-3 whitespace-nowrap tabular-nums">
 										{e.date}
 									</td>
-									<td className="p-3 font-bold">{e.tool}</td>
+									<td className="p-3">
+										<span className="block font-bold">{e.tool}</span>
+										{Boolean(e.model) && (
+											<span className="text-ink-soft text-[11px]">
+												{modelLabel(e.model as string)}
+											</span>
+										)}
+									</td>
 									<td className="p-3">
 										{e.count.toLocaleString()} ×{" "}
 										{(

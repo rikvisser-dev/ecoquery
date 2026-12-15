@@ -1,10 +1,11 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { KindPicker } from "#/components/kind-picker";
 import { Receipt } from "#/components/receipt";
 import type { InteractionKind } from "#/lib/impact";
 import { comparison, estimateEnergyWh, INTERACTION_TYPES } from "#/lib/impact";
+import { modelInfo, modelsForTool } from "#/lib/models";
 import { addManualEntry } from "#/server/usage";
 import { useGridIntensity } from "../_authed";
 
@@ -32,7 +33,27 @@ function today() {
 function LogUsage() {
 	const router = useRouter();
 	const gPerKwh = useGridIntensity();
+	const [tool, setTool] = useState("ChatGPT");
+	const [model, setModel] = useState("");
 	const [kind, setKind] = useState<InteractionKind>("text-standard");
+	const toolModels = modelsForTool(tool);
+	const chosenModel = modelInfo(model);
+
+	const onTool = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
+		setTool(e.currentTarget.value);
+		setModel("");
+		setStatus("idle");
+	}, []);
+
+	// A model decides the kind; the kind picker stays free to override it
+	const onModel = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
+		const picked = modelInfo(e.currentTarget.value);
+		setModel(e.currentTarget.value);
+		if (picked) {
+			setKind(picked.kind);
+		}
+		setStatus("idle");
+	}, []);
 	const [count, setCount] = useState(10);
 	const [status, setStatus] = useState<"idle" | "saving" | "saved" | string>(
 		"idle"
@@ -48,7 +69,8 @@ function LogUsage() {
 			await addManualEntry({
 				data: {
 					date: String(form.get("date")),
-					tool: String(form.get("tool")),
+					tool,
+					model: model || null,
 					kind,
 					count,
 					note: String(form.get("note") ?? ""),
@@ -76,13 +98,31 @@ function LogUsage() {
 						</label>
 						<label className="field">
 							Tool
-							<select defaultValue="ChatGPT" name="tool">
+							<select name="tool" onChange={onTool} value={tool}>
 								{TOOLS.map((t) => (
 									<option key={t}>{t}</option>
 								))}
 							</select>
 						</label>
 					</div>
+					{toolModels.length > 0 && (
+						<label className="field">
+							Model (optional)
+							<select name="model" onChange={onModel} value={model}>
+								<option value="">Not sure, or several</option>
+								{toolModels.map((m) => (
+									<option key={m.id} value={m.id}>
+										{m.label} · {INTERACTION_TYPES[m.kind].label.toLowerCase()}
+									</option>
+								))}
+							</select>
+							<span className="text-ink-soft text-[11px] font-normal tracking-normal normal-case">
+								{chosenModel
+									? `Counted as ${INTERACTION_TYPES[chosenModel.kind].label.toLowerCase()}. Insights use it to suggest lighter options.`
+									: "Picking one sets the kind below and gives you model-specific insights."}
+							</span>
+						</label>
+					)}
 					<KindPicker
 						legend="What kind of use?"
 						name="kind"

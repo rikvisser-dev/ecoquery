@@ -321,12 +321,22 @@ function DataActions({ onCleared }: { onCleared: () => void }) {
 					"source",
 					"tool",
 					"kind",
+					"model",
 					"count",
 					"energy_wh",
 					"note",
 				];
 				const rows = data.entries.map((e) =>
-					[e.date, e.source, e.tool, e.kind, e.count, e.energyWh, e.note]
+					[
+						e.date,
+						e.source,
+						e.tool,
+						e.kind,
+						e.model,
+						e.count,
+						e.energyWh,
+						e.note,
+					]
 						.map(csvCell)
 						.join(",")
 				);
