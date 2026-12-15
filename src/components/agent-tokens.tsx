@@ -1,7 +1,8 @@
+import { useMutation } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { agentSetupPrompt } from "#/lib/agent-setup-prompt";
+import { createApiTokenMutation, revokeApiTokenMutation } from "#/lib/queries";
 import type { listApiTokens } from "#/server/api-tokens";
-import { createApiToken, revokeApiToken } from "#/server/api-tokens";
 
 type Token = Awaited<ReturnType<typeof listApiTokens>>[number];
 
@@ -111,20 +112,12 @@ function SetupSteps({ token }: { token: string }) {
 	);
 }
 
-function TokenRow({
-	token,
-	onRevoked,
-}: {
-	token: Token;
-	onRevoked: () => void;
-}) {
+function TokenRow({ token }: { token: Token }) {
 	const [confirming, setConfirming] = useState(false);
+	const { mutate, isPending } = useMutation(revokeApiTokenMutation);
 	const confirm = useCallback(() => setConfirming(true), []);
 	const cancel = useCallback(() => setConfirming(false), []);
-	const revoke = useCallback(async () => {
-		await revokeApiToken({ data: { id: token.id } });
-		onRevoked();
-	}, [token.id, onRevoked]);
+	const revoke = useCallback(() => mutate(token.id), [token.id, mutate]);
 	return (
 		<li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b-2 px-3 py-2.5 last:border-b-0">
 			<span className="min-w-0 flex-1">
@@ -138,6 +131,7 @@ function TokenRow({
 				<span className="flex gap-3">
 					<button
 						className="link !text-stamp text-[11px]"
+						disabled={isPending}
 						onClick={revoke}
 						type="button"
 					>
@@ -157,38 +151,30 @@ function TokenRow({
 }
 
 /** Settings → Agents: make and revoke the tokens agents log with. */
-export function AgentTokens({
-	tokens,
-	onChanged,
-}: {
-	tokens: Token[];
-	onChanged: () => void;
-}) {
+export function AgentTokens({ tokens }: { tokens: Token[] }) {
 	const [created, setCreated] = useState<string | null>(null);
 	const [status, setStatus] = useState<Status>(null);
+	const { mutate: create, isPending } = useMutation(createApiTokenMutation);
 
 	const onSubmit = useCallback(
-		async (e: React.FormEvent<HTMLFormElement>) => {
+		(e: React.FormEvent<HTMLFormElement>) => {
 			e.preventDefault();
 			const form = e.currentTarget;
 			const name = String(new FormData(form).get("name")).trim();
 			if (!name) {
 				return;
 			}
-			try {
-				const { token } = await createApiToken({ data: { name } });
-				form.reset();
-				setCreated(token);
-				setStatus(null);
-				onChanged();
-			} catch (error) {
-				setStatus({
-					ok: false,
-					text: error instanceof Error ? error.message : "Could not make it.",
-				});
-			}
+			create(name, {
+				onSuccess: ({ token }) => {
+					form.reset();
+					setCreated(token);
+					setStatus(null);
+				},
+				onError: (error) =>
+					setStatus({ ok: false, text: error.message || "Could not make it." }),
+			});
 		},
-		[onChanged]
+		[create]
 	);
 
 	return (
@@ -196,7 +182,7 @@ export function AgentTokens({
 			{tokens.length > 0 && (
 				<ul className="m-0 grid list-none border-2 p-0">
 					{tokens.map((t) => (
-						<TokenRow key={t.id} onRevoked={onChanged} token={t} />
+						<TokenRow key={t.id} token={t} />
 					))}
 				</ul>
 			)}
@@ -212,7 +198,7 @@ export function AgentTokens({
 					/>
 				</label>
 				<div className="flex items-center gap-5">
-					<button className="btn-primary" type="submit">
+					<button className="btn-primary" disabled={isPending} type="submit">
 						Make a token
 					</button>
 					{status !== null && (

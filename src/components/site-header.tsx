@@ -1,7 +1,7 @@
-import { Link, useRouter, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useCallback } from "react";
 
-import { authClient } from "#/lib/auth-client";
+import { authClient, useAfterSignOut } from "#/lib/auth-client";
 
 /** Signed-in pages. Matched on the address so it flips in step with the other links. */
 const FOOTPRINT_PATHS = [
@@ -56,16 +56,15 @@ function NavProgress() {
 }
 
 export function SiteHeader({ user }: Props) {
-	const router = useRouter();
+	const afterSignOut = useAfterSignOut();
 	// "My footprint" covers every signed-in page, not just the overview.
 	const inFootprint = useRouterState({
 		select: (s) => FOOTPRINT_PATHS.includes(s.location.pathname),
 	});
 	const signOut = useCallback(async () => {
 		await authClient.signOut();
-		await router.invalidate();
-		await router.navigate({ to: "/" });
-	}, [router]);
+		await afterSignOut();
+	}, [afterSignOut]);
 
 	return (
 		<header className="site-header bg-paper sticky top-0 z-20 border-b-2">

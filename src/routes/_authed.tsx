@@ -1,3 +1,4 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import {
 	createFileRoute,
 	getRouteApi,
@@ -7,7 +8,7 @@ import {
 } from "@tanstack/react-router";
 
 import { gridIntensity } from "#/lib/impact";
-import { getSettings } from "#/server/usage";
+import { settingsQuery } from "#/lib/queries";
 
 export const Route = createFileRoute("/_authed")({
 	beforeLoad: ({ context, location }) => {
@@ -16,7 +17,11 @@ export const Route = createFileRoute("/_authed")({
 		}
 		return { user: context.session.user };
 	},
-	loader: () => getSettings(),
+	// Loaders here fill the query cache and return nothing, so a server
+	// render doesn't send the same data twice.
+	loader: async ({ context }) => {
+		await context.queryClient.ensureQueryData(settingsQuery(context.user.id));
+	},
 	component: AuthedLayout,
 });
 
@@ -24,7 +29,8 @@ const authed = getRouteApi("/_authed");
 
 /** The signed-in user's saved preferences. */
 export function useSettings() {
-	return authed.useLoaderData();
+	const userId = authed.useRouteContext({ select: (c) => c.user.id });
+	return useSuspenseQuery(settingsQuery(userId)).data;
 }
 
 /** gCO2e per kWh for the carbon assumption the user picked in Settings. */

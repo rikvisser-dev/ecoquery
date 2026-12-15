@@ -1,3 +1,4 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
@@ -22,18 +23,12 @@ import {
 	whatIfSavingWh,
 } from "#/lib/insights";
 import { modelInfo, modelLabel } from "#/lib/models";
-import { getDashboard } from "#/server/usage";
+import { dashboardQuery } from "#/lib/queries";
 import { useGridIntensity, useSettings } from "../_authed";
 
 export const Route = createFileRoute("/_authed/insights")({
-	// The date is fixed here so server and browser agree on "this month".
-	loader: async () => {
-		const now = new Date();
-		return {
-			...(await getDashboard()),
-			month: now.toISOString().slice(0, 7),
-			day: now.getUTCDate(),
-		};
+	loader: async ({ context }) => {
+		await context.queryClient.ensureQueryData(dashboardQuery(context.user.id));
 	},
 	head: () => ({ meta: [{ title: "Insights · EcoQuery" }] }),
 	component: Insights,
@@ -166,7 +161,8 @@ function WhatIfPanel({
 }
 
 function Insights() {
-	const data = Route.useLoaderData();
+	const { user } = Route.useRouteContext();
+	const { data } = useSuspenseQuery(dashboardQuery(user.id));
 	const settings = useSettings();
 	const gPerKwh = useGridIntensity();
 

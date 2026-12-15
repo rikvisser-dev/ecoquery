@@ -1,4 +1,5 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
 import { ShieldCheck, Trash2, Upload } from "lucide-react";
 import { useCallback, useState } from "react";
 
@@ -6,11 +7,17 @@ import { Receipt } from "#/components/receipt";
 import type { ParsedExport } from "#/lib/chat-export";
 import { parseExportFile } from "#/lib/chat-export";
 import { estimateEnergyWh } from "#/lib/impact";
-import { deleteImport, getImports, saveImport } from "#/server/usage";
+import {
+	deleteImportMutation,
+	importsQuery,
+	saveImportMutation,
+} from "#/lib/queries";
 import { useGridIntensity } from "../_authed";
 
 export const Route = createFileRoute("/_authed/import")({
-	loader: () => getImports(),
+	loader: async ({ context }) => {
+		await context.queryClient.ensureQueryData(importsQuery(context.user.id));
+	},
 	head: () => ({ meta: [{ title: "Import chats · EcoQuery" }] }),
 	component: ImportPage,
 });
@@ -18,16 +25,14 @@ export const Route = createFileRoute("/_authed/import")({
 const PROVIDER_LABEL = { chatgpt: "ChatGPT", claude: "Claude" } as const;
 
 function DeleteImportButton({ id, label }: { id: string; label: string }) {
-	const router = useRouter();
-	const remove = useCallback(async () => {
-		await deleteImport({ data: { id } });
-		await router.invalidate();
-	}, [id, router]);
+	const { mutate, isPending } = useMutation(deleteImportMutation);
+	const remove = useCallback(() => mutate(id), [id, mutate]);
 
 	return (
 		<button
 			aria-label={`Delete ${label} import`}
-			className="text-ink-soft hover:text-destructive ml-auto cursor-pointer rounded p-1"
+			className="text-ink-soft hover:text-destructive ml-auto cursor-pointer rounded p-1 disabled:opacity-50"
+			disabled={isPending}
 			onClick={remove}
 			type="button"
 		>
@@ -37,14 +42,16 @@ function DeleteImportButton({ id, label }: { id: string; label: string }) {
 }
 
 function ImportPage() {
-	const imports = Route.useLoaderData();
-	const router = useRouter();
+	const { user } = Route.useRouteContext();
+	const { data: imports } = useSuspenseQuery(importsQuery(user.id));
+	const { mutate: save, isPending: saving } = useMutation(saveImportMutation);
 	const gPerKwh = useGridIntensity();
 	const [parsed, setParsed] = useState<
 		(ParsedExport & { fileName: string }) | null
 	>(null);
 	const [error, setError] = useState<string | null>(null);
-	const [busy, setBusy] = useState(false);
+	const [reading, setReading] = useState(false);
+	const busy = reading || saving;
 
 	const onFile = useCallback(async (file: File | undefined) => {
 		if (!file) {
@@ -52,7 +59,7 @@ function ImportPage() {
 		}
 		setError(null);
 		setParsed(null);
-		setBusy(true);
+		setReading(true);
 		try {
 			const result = await parseExportFile(file);
 			if (result.days.length === 0) {
@@ -62,7 +69,7 @@ function ImportPage() {
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Could not read file");
 		} finally {
-			setBusy(false);
+			setReading(false);
 		}
 	}, []);
 
@@ -76,28 +83,23 @@ function ImportPage() {
 
 	const onCancel = useCallback(() => setParsed(null), []);
 
-	const onConfirm = useCallback(async () => {
+	const onConfirm = useCallback(() => {
 		if (!parsed) {
 			return;
 		}
-		setBusy(true);
-		try {
-			await saveImport({
-				data: {
-					provider: parsed.provider,
-					fileName: parsed.fileName,
-					conversations: parsed.conversations,
-					days: parsed.days,
-				},
-			});
-			setParsed(null);
-			await router.invalidate();
-		} catch (err) {
-			setError(err instanceof Error ? err.message : "Could not save import");
-		} finally {
-			setBusy(false);
-		}
-	}, [parsed, router]);
+		save(
+			{
+				provider: parsed.provider,
+				fileName: parsed.fileName,
+				conversations: parsed.conversations,
+				days: parsed.days,
+			},
+			{
+				onSuccess: () => setParsed(null),
+				onError: (err) => setError(err.message || "Could not save import"),
+			}
+		);
+	}, [parsed, save]);
 
 	const summary = parsed && {
 		responses: parsed.days

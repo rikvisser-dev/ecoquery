@@ -1,6 +1,8 @@
 import { TanStackDevtools } from "@tanstack/react-devtools";
+import type { QueryClient } from "@tanstack/react-query";
+import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
 import {
-	createRootRoute,
+	createRootRouteWithContext,
 	HeadContent,
 	Link,
 	Outlet,
@@ -22,7 +24,12 @@ import appCss from "../styles.css?url";
 const HEAD_SCRIPT =
 	'try{if(!sessionStorage.getItem("eq-seen")){sessionStorage.setItem("eq-seen","1");document.documentElement.classList.add("first-visit")}}catch(e){}';
 
-export const Route = createRootRoute({
+/** Given to every route by src/router.tsx. */
+interface RouterContext {
+	queryClient: QueryClient;
+}
+
+export const Route = createRootRouteWithContext<RouterContext>()({
 	beforeLoad: async () => ({ session: await getSession() }),
 	head: () => ({
 		meta: [
@@ -87,6 +94,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 						{
 							name: "Tanstack Router",
 							render: <TanStackRouterDevtoolsPanel />,
+						},
+						{
+							name: "TanStack Query",
+							render: <ReactQueryDevtoolsPanel />,
 						},
 					]}
 				/>
