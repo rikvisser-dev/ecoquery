@@ -16,5 +16,7 @@ export function isLand(lat: number, lon: number): boolean {
 	bits ??= Uint8Array.from(atob(DATA), (c) => c.charCodeAt(0));
 	const x = ((Math.floor(((lon + Math.PI) / (2 * Math.PI)) * W) % W) + W) % W;
 	const y = Math.min(H - 1, Math.max(0, Math.floor((0.5 - lat / Math.PI) * H)));
-	return (bits[(y * W + x) >> 3] & (128 >> (x & 7))) !== 0;
+	// Bit (x mod 8) of the byte, counting from the most significant bit.
+	const byte = bits[Math.floor((y * W + x) / 8)];
+	return Math.floor(byte / 2 ** (7 - (x % 8))) % 2 === 1;
 }

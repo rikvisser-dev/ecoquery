@@ -3,7 +3,8 @@ import { ShieldCheck, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 
 import { Receipt } from "#/components/receipt";
-import { type ParsedExport, parseExportFile } from "#/lib/chat-export";
+import type { ParsedExport } from "#/lib/chat-export";
+import { parseExportFile } from "#/lib/chat-export";
 import { estimateEnergyWh } from "#/lib/impact";
 import { deleteImport, getImports, saveImport } from "#/server/usage";
 import { useGridIntensity } from "../_authed";
@@ -27,14 +28,17 @@ function ImportPage() {
 	const [busy, setBusy] = useState(false);
 
 	async function onFile(file: File | undefined) {
-		if (!file) return;
+		if (!file) {
+			return;
+		}
 		setError(null);
 		setParsed(null);
 		setBusy(true);
 		try {
 			const result = await parseExportFile(file);
-			if (result.days.length === 0)
+			if (result.days.length === 0) {
 				throw new Error("No AI responses found in this export.");
+			}
 			setParsed({ ...result, fileName: file.name });
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Could not read file");
@@ -44,7 +48,9 @@ function ImportPage() {
 	}
 
 	async function onConfirm() {
-		if (!parsed) return;
+		if (!parsed) {
+			return;
+		}
 		setBusy(true);
 		try {
 			await saveImport({
@@ -73,7 +79,7 @@ function ImportPage() {
 			.reduce((n, d) => n + d.count, 0),
 		energyWh: parsed.days.reduce(
 			(n, d) => n + estimateEnergyWh(d.kind, d.count),
-			0,
+			0
 		),
 		range: (() => {
 			const dates = parsed.days.map((d) => d.date).sort();
@@ -88,21 +94,20 @@ function ImportPage() {
 					<h1 className="display mt-3 text-5xl sm:text-6xl">
 						Import your chats
 					</h1>
-					<p className="mt-4 text-ink-soft">
+					<p className="text-ink-soft mt-4">
 						Upload the data export from ChatGPT (Settings → Data controls →
 						Export data) or Claude (Settings → Privacy → Export data). The zip
 						or its <code>conversations.json</code> both work.
 					</p>
 				</div>
 
-				<label className="flex cursor-pointer flex-col items-center gap-2 border-2 border-dashed bg-card p-12 text-center transition-colors hover:bg-shade has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-stamp">
-					<Upload className="size-7 text-ink" aria-hidden />
+				<label className="bg-card hover:bg-shade has-[:focus-visible]:outline-stamp flex cursor-pointer flex-col items-center gap-2 border-2 border-dashed p-12 text-center transition-colors has-[:focus-visible]:outline-3">
+					<Upload aria-hidden className="text-ink size-7" />
 					<span className="mt-1 text-[15px] font-bold">
 						{busy ? "Reading…" : "Choose an export file"}
 					</span>
-					<span className="font-mono text-xs text-ink-soft">.zip or .json</span>
+					<span className="text-ink-soft font-mono text-xs">.zip or .json</span>
 					<input
-						type="file"
 						accept=".zip,.json,application/zip,application/json"
 						className="sr-only"
 						disabled={busy}
@@ -110,13 +115,14 @@ function ImportPage() {
 							void onFile(e.target.files?.[0]);
 							e.target.value = "";
 						}}
+						type="file"
 					/>
 				</label>
 
-				<div className="flex items-start gap-3 bg-shade px-4 py-3 text-xs ">
+				<div className="bg-shade flex items-start gap-3 px-4 py-3 text-xs">
 					<ShieldCheck
-						className="mt-0.5 size-5 shrink-0 text-ink"
 						aria-hidden
+						className="text-ink mt-0.5 size-5 shrink-0"
 					/>
 					<p className="m-0">
 						Your file is read in this browser tab. Only counts of AI responses
@@ -124,8 +130,8 @@ function ImportPage() {
 					</p>
 				</div>
 
-				{error && (
-					<p role="alert" className="m-0 text-xs text-destructive">
+				{Boolean(error) && (
+					<p className="text-destructive m-0 text-xs" role="alert">
 						{error}
 					</p>
 				)}
@@ -136,8 +142,8 @@ function ImportPage() {
 						<ul className="m-0 list-none border-b p-0 text-xs">
 							{imports.map((i) => (
 								<li
-									key={i.id}
 									className="flex items-center gap-4 border-t py-3"
+									key={i.id}
 								>
 									<span className="font-bold">
 										{PROVIDER_LABEL[i.provider]}
@@ -147,13 +153,13 @@ function ImportPage() {
 										to {i.lastDate}
 									</span>
 									<button
-										type="button"
 										aria-label={`Delete ${PROVIDER_LABEL[i.provider]} import`}
-										className="ml-auto cursor-pointer rounded p-1 text-ink-soft hover:text-destructive"
+										className="text-ink-soft hover:text-destructive ml-auto cursor-pointer rounded p-1"
 										onClick={async () => {
 											await deleteImport({ data: { id: i.id } });
 											await router.invalidate();
 										}}
+										type="button"
 									>
 										<Trash2 className="size-4" />
 									</button>
@@ -168,38 +174,38 @@ function ImportPage() {
 				{parsed && summary ? (
 					<div className="mx-auto w-[300px] max-w-full lg:sticky lg:top-24">
 						<Receipt
+							energyWh={summary.energyWh}
+							footnote={`${parsed.conversations.toLocaleString()} conversations, ${summary.range}.`}
+							gPerKwh={gPerKwh}
 							item={`${PROVIDER_LABEL[parsed.provider]} export: ${summary.responses.toLocaleString()} responses${summary.images > 0 ? `, ${summary.images.toLocaleString()} images` : ""}`}
 							shared
-							energyWh={summary.energyWh}
-							gPerKwh={gPerKwh}
-							footnote={`${parsed.conversations.toLocaleString()} conversations, ${summary.range}.`}
 						/>
 						{imports.some((i) => i.provider === parsed.provider) && (
-							<p className="mt-5 text-xs text-ink-soft">
+							<p className="text-ink-soft mt-5 text-xs">
 								This replaces your previous {PROVIDER_LABEL[parsed.provider]}{" "}
 								import. Exports are cumulative, so nothing gets counted twice.
 							</p>
 						)}
 						<div className="mt-5 flex gap-3">
 							<button
-								type="button"
 								className="btn-primary"
 								disabled={busy}
 								onClick={onConfirm}
+								type="button"
 							>
 								Save import
 							</button>
 							<button
-								type="button"
 								className="btn-secondary"
 								onClick={() => setParsed(null)}
+								type="button"
 							>
 								Cancel
 							</button>
 						</div>
 					</div>
 				) : (
-					<div className="mx-auto hidden max-w-sm border-2 border-dashed p-8 text-center text-xs text-ink-soft lg:block">
+					<div className="text-ink-soft mx-auto hidden max-w-sm border-2 border-dashed p-8 text-center text-xs lg:block">
 						Your receipt appears here once you choose a file. Nothing is saved
 						until you confirm.
 					</div>

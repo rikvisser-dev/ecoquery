@@ -56,10 +56,10 @@ function RootLayout() {
 				<div className="page-wrap caption flex flex-wrap justify-between gap-x-8 gap-y-2 py-4 pb-12">
 					<span>EcoQuery · Estimates, not measurements</span>
 					<span className="flex flex-wrap gap-x-6 gap-y-2">
-						<Link to="/privacy" className="link">
+						<Link className="link" to="/privacy">
 							Privacy
 						</Link>
-						<Link to="/methodology" className="link">
+						<Link className="link" to="/methodology">
 							Assumptions and sources →
 						</Link>
 					</span>

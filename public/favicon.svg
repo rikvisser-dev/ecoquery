@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" fill="#0e3b2e"/><path d="M3 3h7v2H5v2h4v2H5v2h5v2H3z" fill="#c9e265"/><rect x="11" y="11" width="2" height="2" fill="#e4572e"/></svg>
+<svg
+	shape-rendering="crispEdges"
+	viewBox="0 0 16 16"
+	xmlns="http://www.w3.org/2000/svg"
+>
+	<title>EcoQuery</title>
+	<rect fill="#0e3b2e" height="16" width="16" />
+	<path d="M3 3h7v2H5v2h4v2H5v2h5v2H3z" fill="#c9e265" />
+	<rect fill="#e4572e" height="2" width="2" x="11" y="11" />
+</svg>

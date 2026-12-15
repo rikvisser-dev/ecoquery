@@ -42,21 +42,17 @@ export const SOURCE_TYPES = {
 export type SourceType = keyof typeof SOURCE_TYPES;
 
 export interface Datum {
-	id: string;
-	topic: Topic;
-	/** What is measured, e.g. "Energy per prompt" */
-	metric: string;
-	/** What it was measured on: model, company, country, scenario */
-	subject: string;
-	/** Central figure, or null when the source gives only a range */
-	value: number | null;
-	low: number | null;
-	high: number | null;
-	unit: string;
-	/** The year the figure describes (not the publication year) */
-	yearOfData: number | null;
 	/** What the source did and did not count */
 	boundary: string;
+	/** Known limits and published criticism */
+	caveats: string;
+	high: number | null;
+	id: string;
+	low: number | null;
+	/** What is measured, e.g. "Energy per prompt" */
+	metric: string;
+	/** Verbatim text from the source containing the figure */
+	quote: string;
 	source: {
 		title: string;
 		publisher: string;
@@ -65,12 +61,16 @@ export interface Datum {
 		/** YYYY, YYYY-MM or YYYY-MM-DD */
 		published: string;
 	};
-	/** Verbatim text from the source containing the figure */
-	quote: string;
+	/** What it was measured on: model, company, country, scenario */
+	subject: string;
+	topic: Topic;
+	unit: string;
+	/** Central figure, or null when the source gives only a range */
+	value: number | null;
 	/** True when the figure was read in the source itself during compilation */
 	verified: boolean;
-	/** Known limits and published criticism */
-	caveats: string;
+	/** The year the figure describes (not the publication year) */
+	yearOfData: number | null;
 }
 
 const num = (v: number) =>
@@ -81,9 +81,11 @@ const num = (v: number) =>
  * other values too (a range, or a second case), `formatAlso` shows those.
  */
 export function formatValue(
-	d: Pick<Datum, "value" | "low" | "high" | "unit">,
+	d: Pick<Datum, "value" | "low" | "high" | "unit">
 ): string {
-	if (d.value !== null) return `${num(d.value)} ${d.unit}`;
+	if (d.value !== null) {
+		return `${num(d.value)} ${d.unit}`;
+	}
 	if (d.low !== null && d.high !== null) {
 		return `${num(d.low)} to ${num(d.high)} ${d.unit}`;
 	}
@@ -91,18 +93,22 @@ export function formatValue(
 }
 
 export function formatAlso(
-	d: Pick<Datum, "value" | "low" | "high">,
+	d: Pick<Datum, "value" | "low" | "high">
 ): string | null {
-	if (d.value === null) return null;
+	if (d.value === null) {
+		return null;
+	}
 	const others = [d.low, d.high].filter(
-		(v): v is number => v !== null && v !== d.value,
+		(v): v is number => v !== null && v !== d.value
 	);
 	return others.length ? others.map(num).join(" and ") : null;
 }
 
+const CSV_SPECIAL = /[",\n]/u;
+
 const csvCell = (v: unknown) => {
-	const s = v == null ? "" : String(v);
-	return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+	const s = v === null || v === undefined ? "" : String(v);
+	return CSV_SPECIAL.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 
 export function toCsv(rows: Datum[]): string {
@@ -148,7 +154,7 @@ export function toCsv(rows: Datum[]): string {
 			d.caveats,
 		]
 			.map(csvCell)
-			.join(","),
+			.join(",")
 	);
 	return [header.join(","), ...lines].join("\n");
 }

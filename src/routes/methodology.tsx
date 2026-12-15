@@ -16,6 +16,9 @@ import {
 } from "#/lib/impact";
 import { seo } from "#/lib/site";
 
+// Cuts a publisher name before its first bracket, comma or slash.
+const PUBLISHER_SEPARATOR = /[(,/]/u;
+
 export const Route = createFileRoute("/methodology")({
 	head: () => seo("methodology"),
 	component: Methodology,
@@ -54,12 +57,12 @@ function Basis({ ids }: { ids: readonly string[] }) {
 				<span key={d.id}>
 					{i > 0 && ", "}
 					<a
-						href={d.source.url}
-						target="_blank"
-						rel="noreferrer"
 						className="link"
+						href={d.source.url}
+						rel="noreferrer"
+						target="_blank"
 					>
-						{d.source.publisher.split(/[(,/]/)[0].trim()}
+						{d.source.publisher.split(PUBLISHER_SEPARATOR)[0].trim()}
 					</a>
 				</span>
 			))}
@@ -94,15 +97,15 @@ function Methodology() {
 					deliberately on the high side, and higher than the companies' own
 					figures.
 				</p>
-				<p className="mt-4 text-ink-soft">
+				<p className="text-ink-soft mt-4">
 					The estimates draw on{" "}
-					<Link to="/data" className="link text-ink">
+					<Link className="link text-ink" to="/data">
 						a dataset of {DATASET.length} published figures
 					</Link>{" "}
 					from {SOURCE_COUNT} documents. Treat every total on this site as an
 					order of magnitude.
 				</p>
-				<ShareBar page="methodology" className="mt-8" />
+				<ShareBar className="mt-8" page="methodology" />
 			</header>
 
 			<Section n="01" title="Energy per use">
@@ -111,7 +114,7 @@ function Methodology() {
 						const total = totalWhPerUnit(kind);
 						const mid = impactFromEnergy(total);
 						return (
-							<li key={kind} className="border-b-2 py-5 first:pt-0">
+							<li className="border-b-2 py-5 first:pt-0" key={kind}>
 								<div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
 									<h3 className="m-0 text-lg font-bold">{t.label}</h3>
 									<div className="flex items-baseline gap-3">
@@ -220,7 +223,7 @@ function Methodology() {
 				</p>
 				<ul className="m-0 grid list-none gap-x-10 gap-y-7 p-0 sm:grid-cols-2">
 					{EXCLUDED.map((x) => (
-						<li key={x.title} className="border-t-2 pt-4">
+						<li className="border-t-2 pt-4" key={x.title}>
 							<h3 className="m-0 font-bold">{x.title}</h3>
 							<p className="mt-2">
 								<span className="numeral mr-2 text-2xl">{x.figure}</span>
@@ -258,7 +261,7 @@ function Methodology() {
 					every record links to its source.
 				</p>
 				<p className="mt-5">
-					<Link to="/data" className="btn-secondary">
+					<Link className="btn-secondary" to="/data">
 						Browse or download the dataset
 					</Link>
 				</p>

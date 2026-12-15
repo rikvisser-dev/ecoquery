@@ -52,15 +52,19 @@ npm run build
 
 ## Structure
 
-| Area | Files |
-| --- | --- |
-| Public pages | `src/routes/index.tsx` (overview + calculator), `methodology.tsx`, `reduce.tsx` (ways to cut usage), `privacy.tsx` |
-| Auth | `src/lib/auth.ts`, `src/routes/api/auth/$.ts`, `src/routes/{login,signup,forgot-password,reset-password}.tsx` |
-| Protected area | `src/routes/_authed.tsx` (redirects to `/login`), `src/routes/_authed/{dashboard,log,import,history,settings}.tsx` |
-| Server functions | `src/server/auth.ts` (`getSession`, `requireUser` middleware), `src/server/usage.ts` |
-| Estimation model | `src/lib/impact.ts`: every coefficient and source lives here |
-| Chat export parsing | `src/lib/chat-export.ts`: runs in the browser, only daily counts reach the server |
-| Design system | `src/styles.css`: carbon-copy palette (indigo ink on cream, canary and pink), Fraunces for the hero (it gets heavier as the receipt grows), Bricolage Grotesque for text, Martian Mono for data. `src/components/receipt.tsx`, `src/components/pixel-icon.tsx` |
-| Dithered illustrations | `src/lib/dither.ts` (Bayer dithering, noise), `src/components/dither-scene.tsx` (globe, data centre, wind turbines) |
-| Schema | `src/db/schema.ts`, migrations in `drizzle/` |
-| Cloudflare config | `cloudflare.config.ts` (domains, D1 binding `DB`, variables), `src/start.ts` (redirect to the canonical host) |
+| Area                   | Files                                                                                                                                                                                                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public pages           | `src/routes/index.tsx` (overview + calculator), `methodology.tsx`, `reduce.tsx` (ways to cut usage), `privacy.tsx`                                                                                                                                             |
+| Auth                   | `src/lib/auth.ts`, `src/routes/api/auth/$.ts`, `src/routes/{login,signup,forgot-password,reset-password}.tsx`                                                                                                                                                  |
+| Protected area         | `src/routes/_authed.tsx` (redirects to `/login`), `src/routes/_authed/{dashboard,log,import,history,settings}.tsx`                                                                                                                                             |
+| Server functions       | `src/server/auth.ts` (`getSession`, `requireUser` middleware), `src/server/usage.ts`                                                                                                                                                                           |
+| Estimation model       | `src/lib/impact.ts`: every coefficient and source lives here                                                                                                                                                                                                   |
+| Chat export parsing    | `src/lib/chat-export.ts`: runs in the browser, only daily counts reach the server                                                                                                                                                                              |
+| Design system          | `src/styles.css`: carbon-copy palette (indigo ink on cream, canary and pink), Fraunces for the hero (it gets heavier as the receipt grows), Bricolage Grotesque for text, Martian Mono for data. `src/components/receipt.tsx`, `src/components/pixel-icon.tsx` |
+| Dithered illustrations | `src/lib/dither.ts` (Bayer dithering, noise), `src/components/dither-scene.tsx` (globe, data centre, wind turbines)                                                                                                                                            |
+| Schema                 | `src/db/schema.ts`, migrations in `drizzle/`                                                                                                                                                                                                                   |
+| Cloudflare config      | `cloudflare.config.ts` (domains, D1 binding `DB`, variables), `src/start.ts` (redirect to the canonical host)                                                                                                                                                  |
+
+## License
+
+[PolyForm Shield 1.0.0](LICENSE.md). You may use, change and share this code for any purpose except offering a product that competes with it.

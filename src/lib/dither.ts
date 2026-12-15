@@ -16,13 +16,13 @@ export const BAYER8 = [
 export type Frame = (
 	W: number,
 	H: number,
-	t: number,
+	t: number
 ) => (x: number, y: number) => number;
 
 export function hash(x: number, y: number, z: number): number {
-	let n = (x * 374761393 + y * 668265263 + z * 1274126177) | 0;
-	n = Math.imul(n ^ (n >>> 13), 1274126177);
-	return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+	let n = (x * 374_761_393 + y * 668_265_263 + z * 1_274_126_177) | 0;
+	n = Math.imul(n ^ (n >>> 13), 1_274_126_177);
+	return ((n ^ (n >>> 16)) >>> 0) / 4_294_967_296;
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -42,14 +42,14 @@ export function noise(x: number, y: number, z: number): number {
 		lerp(
 			lerp(hash(xi, yi, zi), hash(xi + 1, yi, zi), u),
 			lerp(hash(xi, yi + 1, zi), hash(xi + 1, yi + 1, zi), u),
-			v,
+			v
 		),
 		lerp(
 			lerp(hash(xi, yi, zi + 1), hash(xi + 1, yi, zi + 1), u),
 			lerp(hash(xi, yi + 1, zi + 1), hash(xi + 1, yi + 1, zi + 1), u),
-			v,
+			v
 		),
-		w,
+		w
 	);
 }
 

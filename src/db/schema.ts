@@ -45,7 +45,7 @@ export const session = sqliteTable(
 			.references(() => user.id, { onDelete: "cascade" }),
 		...timestamps,
 	},
-	(t) => [index("session_user_id_idx").on(t.userId)],
+	(t) => [index("session_user_id_idx").on(t.userId)]
 );
 
 export const account = sqliteTable(
@@ -70,7 +70,7 @@ export const account = sqliteTable(
 		password: text("password"),
 		...timestamps,
 	},
-	(t) => [index("account_user_id_idx").on(t.userId)],
+	(t) => [index("account_user_id_idx").on(t.userId)]
 );
 
 export const verification = sqliteTable("verification", {
@@ -113,7 +113,7 @@ export const chatImport = sqliteTable(
 			.notNull()
 			.default(sql`(unixepoch() * 1000)`),
 	},
-	(t) => [index("chat_import_user_idx").on(t.userId)],
+	(t) => [index("chat_import_user_idx").on(t.userId)]
 );
 
 /**
@@ -144,7 +144,7 @@ export const usageEntry = sqliteTable(
 			.notNull()
 			.default(sql`(unixepoch() * 1000)`),
 	},
-	(t) => [index("usage_entry_user_date_idx").on(t.userId, t.date)],
+	(t) => [index("usage_entry_user_date_idx").on(t.userId, t.date)]
 );
 
 /** Per-user preferences. A missing row means defaults. */

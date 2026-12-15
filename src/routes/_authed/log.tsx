@@ -3,12 +3,8 @@ import { useState } from "react";
 
 import { KindPicker } from "#/components/kind-picker";
 import { Receipt } from "#/components/receipt";
-import {
-	comparison,
-	estimateEnergyWh,
-	INTERACTION_TYPES,
-	type InteractionKind,
-} from "#/lib/impact";
+import type { InteractionKind } from "#/lib/impact";
+import { comparison, estimateEnergyWh, INTERACTION_TYPES } from "#/lib/impact";
 import { addManualEntry } from "#/server/usage";
 import { useGridIntensity } from "../_authed";
 
@@ -39,7 +35,7 @@ function LogUsage() {
 	const [kind, setKind] = useState<InteractionKind>("text-standard");
 	const [count, setCount] = useState(10);
 	const [status, setStatus] = useState<"idle" | "saving" | "saved" | string>(
-		"idle",
+		"idle"
 	);
 	const type = INTERACTION_TYPES[kind];
 	const energyWh = estimateEnergyWh(kind, count || 0);
@@ -69,18 +65,18 @@ function LogUsage() {
 		<div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16">
 			<div>
 				<h1 className="display mt-3 text-5xl sm:text-6xl">Log usage</h1>
-				<p className="mt-4 text-ink-soft">
+				<p className="text-ink-soft mt-4">
 					Add a day's (or week's) usage. Rough counts are fine.
 				</p>
-				<form onSubmit={onSubmit} className="mt-8 grid gap-6">
+				<form className="mt-8 grid gap-6" onSubmit={onSubmit}>
 					<div className="grid gap-4 sm:grid-cols-2">
 						<label className="field">
 							Date
-							<input name="date" type="date" defaultValue={today()} required />
+							<input defaultValue={today()} name="date" required type="date" />
 						</label>
 						<label className="field">
 							Tool
-							<select name="tool" defaultValue="ChatGPT">
+							<select defaultValue="ChatGPT" name="tool">
 								{TOOLS.map((t) => (
 									<option key={t}>{t}</option>
 								))}
@@ -88,51 +84,51 @@ function LogUsage() {
 						</label>
 					</div>
 					<KindPicker
-						name="kind"
 						legend="What kind of use?"
-						value={kind}
+						name="kind"
 						onChange={(k) => {
 							setKind(k);
 							setStatus("idle");
 						}}
+						value={kind}
 					/>
 					<div className="grid gap-4 sm:grid-cols-2">
 						<label className="field">
 							How many {type.unit}s?
 							<input
-								type="number"
+								max={100_000}
 								min={1}
-								max={100000}
-								value={count}
 								onChange={(e) => {
 									setCount(Number(e.target.value));
 									setStatus("idle");
 								}}
 								required
+								type="number"
+								value={count}
 							/>
 						</label>
 						<label className="field">
 							Note (optional)
 							<input
-								name="note"
 								maxLength={200}
+								name="note"
 								placeholder="e.g. refactoring session"
 							/>
 						</label>
 					</div>
 					<div className="flex items-center gap-4">
 						<button
-							type="submit"
 							className="btn-primary"
 							disabled={status === "saving"}
+							type="submit"
 						>
 							{status === "saving" ? "Saving…" : "Save entry"}
 						</button>
 						{status === "saved" && (
-							<span className="text-xs font-bold text-ink">Saved ✓</span>
+							<span className="text-ink text-xs font-bold">Saved ✓</span>
 						)}
 						{!["idle", "saving", "saved"].includes(status) && (
-							<span role="alert" className="text-xs text-destructive">
+							<span className="text-destructive text-xs" role="alert">
 								{status}
 							</span>
 						)}
@@ -142,11 +138,11 @@ function LogUsage() {
 			<div className="lg:pt-28">
 				<Receipt
 					className="mx-auto lg:sticky lg:top-24"
+					energyWh={energyWh}
+					footnote={comparison(energyWh, gPerKwh)}
+					gPerKwh={gPerKwh}
 					item={`${(count || 0).toLocaleString()} × ${type.label.toLowerCase()}`}
 					shared
-					energyWh={energyWh}
-					gPerKwh={gPerKwh}
-					footnote={comparison(energyWh, gPerKwh)}
 				/>
 			</div>
 		</div>

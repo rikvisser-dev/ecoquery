@@ -250,8 +250,8 @@ export const WATER = {
 } as const;
 
 export interface Impact {
-	energyWh: number;
 	co2g: number;
+	energyWh: number;
 	/** On-site cooling plus electricity generation */
 	waterMl: number;
 	/** The on-site cooling part of waterMl */
@@ -260,7 +260,9 @@ export interface Impact {
 
 function typeOf(kind: string) {
 	const type = INTERACTION_TYPES[kind as InteractionKind];
-	if (!type) throw new Error(`Unknown interaction kind: ${kind}`);
+	if (!type) {
+		throw new Error(`Unknown interaction kind: ${kind}`);
+	}
 	return type;
 }
 
@@ -275,7 +277,7 @@ export function estimateEnergyWh(kind: string, count: number): number {
  */
 export function energyRangeWh(
 	kind: string,
-	count: number,
+	count: number
 ): { lowWh: number; highWh: number } {
 	const type = typeOf(kind);
 	return {
@@ -286,7 +288,7 @@ export function energyRangeWh(
 
 export function impactFromEnergy(
 	energyWh: number,
-	gPerKwh: number = GRID_G_CO2_PER_KWH,
+	gPerKwh: number = GRID_G_CO2_PER_KWH
 ): Impact {
 	const kwh = energyWh / 1000;
 	const waterOnsiteMl = kwh * WATER.onsiteLPerKwh * 1000;
@@ -342,25 +344,40 @@ export const EQUIVALENTS = {
 };
 
 export function formatEnergy(wh: number): string {
-	if (wh >= 1_000_000) return `${(wh / 1_000_000).toFixed(2)} MWh`;
-	if (wh >= 1000) return `${(wh / 1000).toFixed(2)} kWh`;
-	if (wh >= 10) return `${wh.toFixed(0)} Wh`;
+	if (wh >= 1_000_000) {
+		return `${(wh / 1_000_000).toFixed(2)} MWh`;
+	}
+	if (wh >= 1000) {
+		return `${(wh / 1000).toFixed(2)} kWh`;
+	}
+	if (wh >= 10) {
+		return `${wh.toFixed(0)} Wh`;
+	}
 	return `${wh.toFixed(2)} Wh`;
 }
 
 export function formatCo2(g: number): string {
-	if (g >= 1_000_000) return `${(g / 1_000_000).toFixed(2)} t CO₂e`;
-	if (g >= 1000) return `${(g / 1000).toFixed(2)} kg CO₂e`;
-	if (g >= 10) return `${g.toFixed(0)} g CO₂e`;
+	if (g >= 1_000_000) {
+		return `${(g / 1_000_000).toFixed(2)} t CO₂e`;
+	}
+	if (g >= 1000) {
+		return `${(g / 1000).toFixed(2)} kg CO₂e`;
+	}
+	if (g >= 10) {
+		return `${g.toFixed(0)} g CO₂e`;
+	}
 	return `${g.toFixed(2)} g CO₂e`;
 }
 
 /** Carbon always in kilograms, e.g. "0.742 kg". Takes grams. */
 export function formatKg(g: number): string {
 	const kg = g / 1000;
-	if (kg === 0) return "0 kg";
-	const decimals =
-		kg >= 100 ? 0 : kg >= 10 ? 1 : kg >= 1 ? 2 : kg >= 0.1 ? 3 : 4;
+	if (kg === 0) {
+		return "0 kg";
+	}
+	// 100+ kg: 0 decimals, 10+: 1, 1+: 2, 0.1+: 3, below that: 4
+	const index = [100, 10, 1, 0.1].findIndex((min) => kg >= min);
+	const decimals = index === -1 ? 4 : index;
 	return `${kg.toFixed(decimals)} kg`;
 }
 
@@ -370,15 +387,19 @@ export function formatKgCo2(g: number): string {
 }
 
 export function formatWater(ml: number): string {
-	if (ml >= 1000) return `${(ml / 1000).toFixed(2)} L`;
-	if (ml >= 10) return `${ml.toFixed(0)} mL`;
+	if (ml >= 1000) {
+		return `${(ml / 1000).toFixed(2)} L`;
+	}
+	if (ml >= 10) {
+		return `${ml.toFixed(0)} mL`;
+	}
 	return `${ml.toFixed(1)} mL`;
 }
 
 /** One-line everyday comparison for an amount of energy. */
 export function comparison(
 	energyWh: number,
-	gPerKwh: number = GRID_G_CO2_PER_KWH,
+	gPerKwh: number = GRID_G_CO2_PER_KWH
 ): string {
 	const ledHours = energyWh * EQUIVALENTS.ledBulbHoursPerWh;
 	if (ledHours < 1) {

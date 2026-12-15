@@ -12,7 +12,7 @@ export const Route = createFileRoute("/data.json")({
 						count: DATASET.length,
 						records: DATASET,
 					},
-					{ headers: { "cache-control": "public, max-age=3600" } },
+					{ headers: { "cache-control": "public, max-age=3600" } }
 				),
 		},
 	},

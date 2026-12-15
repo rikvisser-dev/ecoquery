@@ -66,7 +66,7 @@ export const auth = betterAuth({
 					...resetEmail(user.name, url),
 				}).catch((error) => {
 					console.error("Password reset email failed to send", error);
-				}),
+				})
 			);
 		},
 	},

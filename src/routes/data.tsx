@@ -2,15 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { ShareBar } from "#/components/share-bar";
 import { DATASET, DATASET_COMPILED, SOURCE_COUNT } from "#/data";
-import {
-	type Datum,
-	formatAlso,
-	formatValue,
-	SOURCE_TYPES,
-	type SourceType,
-	TOPICS,
-	type Topic,
-} from "#/data/schema";
+import type { Datum, SourceType, Topic } from "#/data/schema";
+import { formatAlso, formatValue, SOURCE_TYPES, TOPICS } from "#/data/schema";
 import { seo } from "#/lib/site";
 
 export const Route = createFileRoute("/data")({
@@ -37,7 +30,7 @@ function Record({ d }: { d: Datum }) {
 	return (
 		<li className="border-t-2">
 			<details className="group">
-				<summary className="grid wrap-anywhere cursor-pointer list-none grid-cols-1 gap-x-6 gap-y-1 py-4 marker:hidden sm:grid-cols-[1fr_auto] [&::-webkit-details-marker]:hidden">
+				<summary className="grid cursor-pointer list-none grid-cols-1 gap-x-6 gap-y-1 py-4 wrap-anywhere marker:hidden sm:grid-cols-[1fr_auto] [&::-webkit-details-marker]:hidden">
 					<span>
 						<span className="font-bold">{d.metric}</span>
 						<span className="text-ink-soft"> · {d.subject}</span>
@@ -69,10 +62,10 @@ function Record({ d }: { d: Datum }) {
 						<p className="m-0">“{d.quote}”</p>
 						<footer className="data mt-2">
 							<a
-								href={d.source.url}
-								target="_blank"
-								rel="noreferrer"
 								className="link"
+								href={d.source.url}
+								rel="noreferrer"
+								target="_blank"
 							>
 								{d.source.title}
 							</a>
@@ -83,13 +76,13 @@ function Record({ d }: { d: Datum }) {
 							<dt className="caption">What it counts</dt>
 							<dd className="m-0">{d.boundary}</dd>
 						</div>
-						{d.caveats && (
+						{Boolean(d.caveats) && (
 							<div>
 								<dt className="caption">Limits and criticism</dt>
 								<dd className="m-0">{d.caveats}</dd>
 							</div>
 						)}
-						{d.yearOfData && (
+						{Boolean(d.yearOfData) && (
 							<div className="data">Figure describes {d.yearOfData}</div>
 						)}
 					</dl>
@@ -108,9 +101,9 @@ function DataPage() {
 			DATASET.filter(
 				(d) =>
 					(topic === "all" || d.topic === topic) &&
-					!(hideVendor && d.source.type === "vendor"),
+					!(hideVendor && d.source.type === "vendor")
 			),
-		[topic, hideVendor],
+		[topic, hideVendor]
 	);
 
 	const bySource = useMemo(() => {
@@ -121,7 +114,7 @@ function DataPage() {
 		return [...counts].sort((a, b) => b[1] - a[1]);
 	}, []);
 	const topicsPresent = TOPIC_KEYS.filter((t) =>
-		DATASET.some((d) => d.topic === t),
+		DATASET.some((d) => d.topic === t)
 	);
 
 	return (
@@ -135,24 +128,24 @@ function DataPage() {
 						sentence it came from, what the source counted, and what it left
 						out.
 					</p>
-					<p className="mt-4 max-w-[38rem] text-ink-soft">
+					<p className="text-ink-soft mt-4 max-w-[38rem]">
 						Figures are not averaged or reconciled. Where sources disagree, both
 						are here. Numbers a company reports about itself are marked, because
 						nobody outside can check them.{" "}
-						<Link to="/methodology" className="link text-ink">
+						<Link className="link text-ink" to="/methodology">
 							How the site uses these
 						</Link>
 					</p>
 					<div className="mt-7 flex flex-wrap items-center gap-3">
-						<a href="/data.json" className="btn-secondary">
+						<a className="btn-secondary" href="/data.json">
 							Download JSON
 						</a>
-						<a href="/data.csv" className="btn-secondary">
+						<a className="btn-secondary" href="/data.csv">
 							Download CSV
 						</a>
 						<span className="data">Compiled {DATASET_COMPILED}</span>
 					</div>
-					<ShareBar page="data" className="mt-6" />
+					<ShareBar className="mt-6" page="data" />
 				</div>
 
 				<aside className="panel self-start p-6">
@@ -176,12 +169,12 @@ function DataPage() {
 				</aside>
 			</header>
 
-			<div className="sticky top-[4.4rem] z-10 flex flex-wrap items-end gap-x-8 gap-y-3 border-y-2 bg-paper py-3">
+			<div className="bg-paper sticky top-[4.4rem] z-10 flex flex-wrap items-end gap-x-8 gap-y-3 border-y-2 py-3">
 				<label className="field w-64">
 					Topic
 					<select
-						value={topic}
 						onChange={(e) => setTopic(e.target.value as Topic | "all")}
+						value={topic}
 					>
 						<option value="all">All topics</option>
 						{topicsPresent.map((t) => (
@@ -193,10 +186,10 @@ function DataPage() {
 				</label>
 				<label className="data flex cursor-pointer items-center gap-2 pb-2.5">
 					<input
-						type="checkbox"
 						checked={hideVendor}
+						className="accent-ink size-4"
 						onChange={(e) => setHideVendor(e.target.checked)}
-						className="size-4 accent-ink"
+						type="checkbox"
 					/>
 					Hide company self-reports
 				</label>
@@ -207,13 +200,15 @@ function DataPage() {
 
 			{(topic === "all" ? topicsPresent : [topic]).map((t) => {
 				const rows = shown.filter((d) => d.topic === t);
-				if (rows.length === 0) return null;
+				if (rows.length === 0) {
+					return null;
+				}
 				return (
-					<section key={t} className="pt-12">
+					<section className="pt-12" key={t}>
 						<h2 className="display text-4xl">{TOPICS[t]}</h2>
 						<ul className="m-0 mt-5 list-none border-b-2 p-0">
 							{rows.map((d) => (
-								<Record key={d.id} d={d} />
+								<Record d={d} key={d.id} />
 							))}
 						</ul>
 					</section>

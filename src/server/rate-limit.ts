@@ -28,7 +28,7 @@ export const limitRequests = createMiddleware().server(
 			}
 		}
 		return next();
-	},
+	}
 );
 
 /**
@@ -39,6 +39,8 @@ export const limitWrites = createMiddleware({ type: "function" })
 	.middleware([requireUser])
 	.server(async ({ context, next }) => {
 		const { success } = await env.WRITE_LIMITER.limit({ key: context.userId });
-		if (!success) throw new Error(RATE_LIMITED_MESSAGE);
+		if (!success) {
+			throw new Error(RATE_LIMITED_MESSAGE);
+		}
 		return next();
 	});

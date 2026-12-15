@@ -1,5 +1,6 @@
 const API_HOST = "eu.i.posthog.com";
 const ASSET_HOST = "eu-assets.i.posthog.com";
+const INGEST_PREFIX = /^\/ingest/u;
 
 /** Path prefix the browser sends PostHog requests to. */
 export const POSTHOG_PROXY_PREFIX = "/ingest/";
@@ -16,8 +17,8 @@ export async function forwardToPostHog(request: Request): Promise<Response> {
 		? ASSET_HOST
 		: API_HOST;
 	const target = new URL(
-		url.pathname.replace(/^\/ingest/, "") + url.search,
-		`https://${host}`,
+		url.pathname.replace(INGEST_PREFIX, "") + url.search,
+		`https://${host}`
 	);
 
 	const headers = new Headers(request.headers);
@@ -25,7 +26,9 @@ export async function forwardToPostHog(request: Request): Promise<Response> {
 	headers.set("host", host);
 	// Lets PostHog resolve the visitor's country instead of Cloudflare's
 	const ip = request.headers.get("cf-connecting-ip");
-	if (ip) headers.set("x-forwarded-for", ip);
+	if (ip) {
+		headers.set("x-forwarded-for", ip);
+	}
 
 	const response = await fetch(target, {
 		method: request.method,

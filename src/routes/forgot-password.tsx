@@ -18,13 +18,13 @@ function ForgotPassword() {
 		const email = String(new FormData(e.currentTarget).get("email"));
 		setPending(true);
 		setError(null);
-		const { error } = await authClient.requestPasswordReset({
+		const { error: requestError } = await authClient.requestPasswordReset({
 			email,
 			redirectTo: "/reset-password",
 		});
 		setPending(false);
-		if (error) {
-			setError(error.message ?? "Something went wrong. Try again.");
+		if (requestError) {
+			setError(requestError.message ?? "Something went wrong. Try again.");
 			return;
 		}
 		setSentTo(email);
@@ -39,35 +39,35 @@ function ForgotPassword() {
 						If <strong>{sentTo}</strong> has an account, a reset link is on its
 						way. It works for one hour.
 					</p>
-					<p className="m-0 text-ink-soft">
+					<p className="text-ink-soft m-0">
 						Nothing after a few minutes? Check the spam folder, or the spelling
 						of the address.
 					</p>
-					<Link to="/login" className="btn-secondary">
+					<Link className="btn-secondary" to="/login">
 						Back to sign in
 					</Link>
 				</div>
 			) : (
 				<>
-					<p className="mt-5 max-w-md text-ink-soft">
+					<p className="text-ink-soft mt-5 max-w-md">
 						Enter the email you signed up with and we'll send a link to choose a
 						new password.
 					</p>
-					<form onSubmit={onSubmit} className="mt-9 grid max-w-md gap-5">
+					<form className="mt-9 grid max-w-md gap-5" onSubmit={onSubmit}>
 						<label className="field">
 							Email
-							<input name="email" type="email" required autoComplete="email" />
+							<input autoComplete="email" name="email" required type="email" />
 						</label>
-						{error && (
-							<p role="alert" className="m-0 text-xs text-destructive">
+						{Boolean(error) && (
+							<p className="text-destructive m-0 text-xs" role="alert">
 								{error}
 							</p>
 						)}
 						<div className="mt-1 flex flex-wrap items-center gap-6">
-							<button type="submit" className="btn-primary" disabled={pending}>
+							<button className="btn-primary" disabled={pending} type="submit">
 								{pending ? "Please wait…" : "Send reset link"}
 							</button>
-							<Link to="/login" className="link text-xs">
+							<Link className="link text-xs" to="/login">
 								Back to sign in
 							</Link>
 						</div>
