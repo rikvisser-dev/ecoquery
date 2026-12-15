@@ -45,7 +45,7 @@ Signed-in users make API tokens under **Settings → Agents**. A token can log u
 | --- | --- | --- |
 | MCP server | `POST /mcp` (`src/routes/mcp.ts`, protocol in `src/lib/mcp.ts`) | Any MCP client. Streamable HTTP, stateless, JSON replies only. Tools: `log_usage`, `get_footprint`, `list_kinds`. The server's instructions ask the agent to log once per finished task. |
 | HTTP API | `POST /api/v1/usage`, `GET /api/v1/footprint?days=30`, `GET /api/v1/kinds` (public) | Scripts and agents without MCP. Bearer token in `Authorization`. |
-| CLI | `cli/ecoquery.mjs`, published to npm as [`ecoquery`](https://www.npmjs.com/package/ecoquery) and also served at `/cli.mjs` | One file, no dependencies, Node 18+. `login`, `log`, `footprint`, `kinds`, `mcp` (stdio bridge to `/mcp`), and `install claude-code`, which adds `Stop` and `SubagentStop` hooks so Claude Code logs each reply with its model and no prompting. |
+| CLI | `cli/ecoquery.mjs`, published to npm as [`@rivi-software/ecoquery`](https://www.npmjs.com/package/@rivi-software/ecoquery) (command: `ecoquery`) and also served at `/cli.mjs` | One file, no dependencies, Node 18+. `login`, `log`, `footprint`, `kinds`, `mcp` (stdio bridge to `/mcp`), and `install claude-code`, which adds `Stop` and `SubagentStop` hooks so Claude Code logs each reply with its model and no prompting. |
 
 Rules (`src/lib/agent-log.ts`):
 

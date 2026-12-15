@@ -60,7 +60,7 @@ function SetupSteps({ token }: { token: string }) {
 			<CopyBlock
 				label="Claude Code: log every reply automatically"
 				text={[
-					"npm install -g ecoquery",
+					"npm install -g @rivi-software/ecoquery",
 					"ecoquery login        # paste the token when asked",
 					"ecoquery install claude-code",
 				].join("\n")}

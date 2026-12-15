@@ -1,6 +1,6 @@
-# ecoquery
+# @rivi-software/ecoquery
 
-Log AI usage to [EcoQuery](https://ecoquery.eu) from a terminal, a script or an agent, and see its estimated energy, carbon and water footprint.
+The `ecoquery` command: log AI usage to [EcoQuery](https://ecoquery.eu) from a terminal, a script or an agent, and see its estimated energy, carbon and water footprint.
 
 One file, no dependencies, Node 18.17 or later.
 
@@ -10,11 +10,11 @@ One file, no dependencies, Node 18.17 or later.
 2. Install and save it:
 
    ```sh
-   npm install -g ecoquery
+   npm install -g @rivi-software/ecoquery
    ecoquery login          # paste the token when asked
    ```
 
-   `npx ecoquery …` works too, but a global install keeps the Claude Code hook fast, because it doesn't check the registry after every reply.
+   `npx @rivi-software/ecoquery …` works too, but a global install keeps the Claude Code hook fast, because it doesn't check the registry after every reply.
 
    The token is stored in `~/.config/ecoquery/config.json`, readable only by you. `ECOQUERY_TOKEN` overrides it.
 
@@ -39,7 +39,7 @@ For clients that only start local servers, use the stdio bridge:
 ```json
 {
 	"mcpServers": {
-		"ecoquery": { "command": "npx", "args": ["-y", "ecoquery", "mcp"] }
+		"ecoquery": { "command": "npx", "args": ["-y", "@rivi-software/ecoquery", "mcp"] }
 	}
 }
 ```

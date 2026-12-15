@@ -348,7 +348,7 @@ const hookClaudeCode = async () => {
 const hookCommand = () => {
 	const script = realpathSync(process.argv[1]);
 	if (script.includes(`${join("_npx", "")}`)) {
-		return `npx -y ecoquery ${HOOK_MARKER}`;
+		return `npx -y @rivi-software/ecoquery ${HOOK_MARKER}`;
 	}
 	return `"${process.execPath}" "${script}" ${HOOK_MARKER}`;
 };
