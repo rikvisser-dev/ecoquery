@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Frame } from "#/lib/dither";
 import { BAYER8, fbm, hash, noise } from "#/lib/dither";
+import { isLand } from "#/lib/land";
 
 /** The current --color-ink as RGB, so illustrations follow the palette. */
 function inkColor(): [number, number, number] {
@@ -113,15 +114,23 @@ export function DitherScene({
 	);
 }
 
-/** A lit globe with noise continents, clouds, stars and a satellite. Drag to spin. */
+/** Earth's axial tilt, leaning the north pole to the right as on a desk globe. */
+const TILT = (23.44 * Math.PI) / 180;
+const TILT_COS = Math.cos(TILT);
+const TILT_SIN = Math.sin(TILT);
+
+/**
+ * A lit Earth with real continents, clouds, stars and a satellite. It turns
+ * west to east, as the Earth does. Drag to spin.
+ */
 export function Globe({ className }: { className?: string }) {
 	const spin = useRef(0);
 	const dragX = useRef<number | null>(null);
 
 	const frame: Frame = (N, _H, t) => {
-		const a = t * 0.000_22 + spin.current;
-		const ca = Math.cos(a);
-		const sa = Math.sin(a);
+		// Longitude at the centre of the disc. Turning eastward brings places to
+		// the west into view, so it falls over time. Starts over Europe and Africa.
+		const lon0 = 0.35 - t * 0.000_22 + spin.current;
 		const twinkle = Math.floor(t / 400);
 		const o = t * 0.0008;
 		const sx = Math.cos(o) * 1.13;
@@ -144,16 +153,23 @@ export function Globe({ className }: { className?: string }) {
 				return Math.max(0, 0.3 - (Math.sqrt(r2) - 1) * 2.4); // halo
 			}
 			const nz = Math.sqrt(1 - r2);
-			const X = nx * ca + nz * sa;
-			const Z = -nx * sa + nz * ca;
-			const land = fbm(X * 1.7 + 9, ny * 1.7 + 4, Z * 1.7 + 2) > 0.5;
-			const cloud = fbm(X * 2.6 + t * 0.000_04, ny * 3.4 + 20, Z * 2.6) > 0.63;
+			// Screen (y points down) to the tilted globe: north up, east right.
+			const north = nx * TILT_SIN - ny * TILT_COS;
+			const east = nx * TILT_COS + ny * TILT_SIN;
+			const lat = Math.asin(north);
+			const lon = Math.atan2(east, nz) + lon0;
+			const land = isLand(lat, lon);
+			const cl = Math.cos(lat);
+			const X = cl * Math.sin(lon);
+			const Z = cl * Math.cos(lon);
+			const cloud =
+				fbm(X * 2.6 + t * 0.000_04, north * 3.4 + 20, Z * 2.6) > 0.68;
 			const light = Math.max(0, -0.5 * nx - 0.45 * ny + 0.74 * nz);
-			let shade = 0.95;
+			let shade = 1;
 			if (cloud) {
 				shade = 1.25;
 			} else if (land) {
-				shade = 0.5;
+				shade = 0.4;
 			}
 			return 1 - light * shade;
 		};
@@ -165,7 +181,7 @@ export function Globe({ className }: { className?: string }) {
 			className={className}
 			fixed={190}
 			frame={frame}
-			label="A dithered globe with a satellite in orbit. Drag to spin it."
+			label="A dithered Earth turning, with a satellite in orbit. Drag to spin it."
 			onPointerCancel={() => {
 				dragX.current = null;
 			}}
@@ -177,7 +193,7 @@ export function Globe({ className }: { className?: string }) {
 				if (dragX.current === null) {
 					return;
 				}
-				spin.current += (e.clientX - dragX.current) * 0.012;
+				spin.current -= (e.clientX - dragX.current) * 0.012;
 				dragX.current = e.clientX;
 			}}
 			onPointerUp={() => {
