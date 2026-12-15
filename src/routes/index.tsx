@@ -31,7 +31,17 @@ export const Route = createFileRoute("/")({
 const STANDARD = INTERACTION_TYPES["text-standard"];
 /** A standard prompt with its training share, the figure the site counts. */
 const STANDARD_WH = totalWhPerUnit("text-standard");
-const PER_DAY = 20;
+/**
+ * A heavy user's day, for the year receipt. Illustrative, not a measured
+ * average: the average ChatGPT user sends about 3.7 messages a day (about
+ * 18 billion a week from 700 million weekly users, mid-2025, from OpenAI's
+ * "How People Use ChatGPT" paper), but use per person keeps growing and
+ * Pew (February 2026) finds 12% of US adults use a chatbot several times a
+ * day and 4% almost constantly.
+ */
+const PER_DAY = 50;
+/** The average user's daily messages, quoted next to the heavy-user figure. */
+const AVERAGE_USER_PER_DAY = 3.7;
 // Cuts a publisher name before its first bracket, comma or slash.
 const PUBLISHER_SEPARATOR = /[(,/]/u;
 
@@ -54,8 +64,8 @@ const MODES = {
 		weight: 600,
 	},
 	year: {
-		button: "A year of them",
-		item: `${PER_DAY} average queries a day, for 365 days`,
+		button: "A heavy user's year",
+		item: `${PER_DAY} average queries a day, for 365 days: a heavy user (the average user sends about ${Math.round(AVERAGE_USER_PER_DAY)})`,
 		energyWh: AVERAGE_QUERY.totalWh * PER_DAY * 365,
 		weight: 900,
 	},
