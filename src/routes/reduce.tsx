@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+
 import type { PixelIconName } from "#/components/pixel-icon";
 import { PixelIcon } from "#/components/pixel-icon";
 import { Receipt } from "#/components/receipt";
@@ -13,11 +14,6 @@ import {
 	totalWhPerUnit,
 } from "#/lib/impact";
 import { seo } from "#/lib/site";
-
-export const Route = createFileRoute("/reduce")({
-	head: () => seo("reduce"),
-	component: Reduce,
-});
 
 /**
  * Energy to answer one request. Comparisons use this: the training share is
@@ -77,7 +73,7 @@ const TIPS: {
 	},
 ];
 
-function Reduce() {
+const Reduce = () => {
 	const km = impactFromEnergy(yearOfChat).co2g * EQUIVALENTS.carKmPerGCo2;
 
 	return (
@@ -150,4 +146,9 @@ function Reduce() {
 			</section>
 		</div>
 	);
-}
+};
+
+export const Route = createFileRoute("/reduce")({
+	head: () => seo("reduce"),
+	component: Reduce,
+});

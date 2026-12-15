@@ -22,7 +22,7 @@ const upload = (days: unknown[], provider = "chatgpt") => ({
 	days,
 });
 
-describe("importModel", () => {
+describe(importModel, () => {
 	it("tidies model names and drops ones that name no model", () => {
 		expect(importModel(" GPT-4o ")).toBe("gpt-4o");
 		expect(importModel("auto")).toBeNull();
@@ -32,7 +32,7 @@ describe("importModel", () => {
 	});
 });
 
-describe("importKind", () => {
+describe(importKind, () => {
 	it("keeps a kind the CLI sent, else goes by the model", () => {
 		expect(importKind("image", null)).toBe("image");
 		expect(importKind(undefined, "o3")).toBe("text-reasoning");
@@ -41,7 +41,7 @@ describe("importKind", () => {
 	});
 });
 
-describe("toChatImport", () => {
+describe(toChatImport, () => {
 	it("adds days up into monthly rows per kind and model", () => {
 		const saved = toChatImport(
 			upload([
@@ -53,7 +53,7 @@ describe("toChatImport", () => {
 			]),
 			NOW
 		);
-		expect(saved.rows).toEqual([
+		expect(saved.rows).toStrictEqual([
 			{
 				date: "2026-10-01",
 				kind: "text-reasoning",
@@ -126,7 +126,7 @@ const LISTED = {
 	createdAt: new Date("2026-12-15T09:00:00Z"),
 };
 
-describe("describeImport", () => {
+describe(describeImport, () => {
 	const saved = toChatImport(
 		upload([
 			{ date: "2026-10-03", count: 3 },

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
+
 import { Globe, HillsScene, PlantScene } from "#/components/dither-scene";
 import { KindPicker } from "#/components/kind-picker";
 import { PixelIcon } from "#/components/pixel-icon";
@@ -47,12 +48,6 @@ const loadDatasetFacts = async () => {
 	return { figures: DATASET.length, sources };
 };
 
-export const Route = createFileRoute("/")({
-	head: () => seo("home"),
-	loader: loadDatasetFacts,
-	component: Home,
-});
-
 const STANDARD = INTERACTION_TYPES["text-standard"];
 /** A standard prompt with its training share, the figure the site counts. */
 const STANDARD_WH = totalWhPerUnit("text-standard");
@@ -97,12 +92,12 @@ const MODES = {
 type Mode = keyof typeof MODES;
 
 /** Rounds to two significant figures, for "about 370 prompts". */
-function roughly(n: number): string {
+const roughly = (n: number): string => {
 	const magnitude = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1);
 	return (Math.round(n / magnitude) * magnitude).toLocaleString();
-}
+};
 
-function Home() {
+const Home = () => {
 	const { session } = Route.useRouteContext();
 	const figures = Route.useLoaderData({ select: (d) => d.figures });
 	const [mode, setMode] = useState<Mode>("average");
@@ -129,18 +124,17 @@ function Home() {
 					</h1>
 					<p className="mt-8 max-w-[34rem] text-lg">
 						The average ChatGPT query uses {AVERAGE_QUERY.whPerUnit} Wh to
-						answer, by OpenAI's own count, and {TRAINING.whPerPrompt} Wh more as
-						its share of training the model. The figure usually quoted, about
-						0.3 Wh, is a company's median for one short question, and leaves
-						both out. Where published figures disagree, this site uses the
-						higher ones and shows the range.{" "}
+						answer, by OpenAI&apos;s own count, and {TRAINING.whPerPrompt} Wh
+						more as its share of training the model. The figure usually quoted,
+						about 0.3 Wh, is a company&apos;s median for one short question, and
+						leaves both out. Where published figures disagree, this site uses
+						the higher ones and shows the range.{" "}
 						<Link className="link" to="/data">
 							All {figures} figures
 						</Link>
 					</p>
 					<div className="caption mt-9 mb-2.5">Print a receipt for</div>
-					{/* biome-ignore lint/a11y/useSemanticElements: a fieldset would restyle the segmented control */}
-					<div aria-label="Receipt amount" className="seg" role="group">
+					<fieldset aria-label="Receipt amount" className="seg">
 						{(Object.keys(MODES) as Mode[]).map((m) => (
 							<button
 								aria-pressed={mode === m}
@@ -152,7 +146,7 @@ function Home() {
 								{MODES[m].button}
 							</button>
 						))}
-					</div>
+					</fieldset>
 				</div>
 				<div className="stage">
 					<Globe className="stage-globe" />
@@ -214,9 +208,9 @@ function Home() {
 			</section>
 		</>
 	);
-}
+};
 
-function Tape() {
+const Tape = () => {
 	const per = impactFromEnergy(AVERAGE_QUERY.totalWh);
 	const items = [
 		["Average query", `≈ ${formatEnergy(per.energyWh)} with training`],
@@ -244,17 +238,18 @@ function Tape() {
 			</div>
 		</div>
 	);
-}
+};
 
 /** How interaction types compare, as multiples of a short text prompt. */
-function Scale() {
+// Answering only: the training share is a flat figure for text and unknown
+// for images and video, so adding it would distort the comparison.
+const per = (kind: InteractionKind) => INTERACTION_TYPES[kind].whPerUnit;
+
+const Scale = () => {
 	const types = Object.entries(INTERACTION_TYPES) as [
 		InteractionKind,
 		(typeof INTERACTION_TYPES)[InteractionKind],
 	][];
-	// Answering only: the training share is a flat figure for text and unknown
-	// for images and video, so adding it would distort the comparison.
-	const per = (kind: InteractionKind) => INTERACTION_TYPES[kind].whPerUnit;
 	const base = per("text-short");
 	const max = Math.max(...types.map(([kind]) => per(kind)));
 
@@ -309,67 +304,66 @@ function Scale() {
 			</Reveal>
 		</section>
 	);
-}
+};
 
 const SQUARES = Array.from({ length: 200 }, (_, n) => n);
 
 /** Data centres' share of world electricity, as 3 squares in 200. */
-function Share() {
-	return (
-		<section className="bg-highlight mt-16 border-y-2 py-20">
-			<Reveal className="page-wrap grid gap-14 lg:grid-cols-[0.8fr_1.2fr]">
-				<div>
-					<div className="headline text-[clamp(72px,10vw,144px)] leading-[0.9]">
-						≈1.5%
-					</div>
-					<p className="mt-8 max-w-[30rem] text-lg">
-						of the world's electricity went to data centres in 2024, about 415
-						TWh. That is 3 of these 200 squares. The IEA's central case roughly
-						doubles that by 2030, to around 945 TWh, and its fastest-growth case
-						reaches 1,700 TWh by 2035. Emissions from that electricity are
-						projected to rise from 180 to 300 million tonnes a year even in the
-						central case.
-					</p>
-					<p className="mt-4 max-w-[30rem]">
-						Two things move the carbon and water behind a prompt more than
-						anything else: the grid the data centre runs on, and where its
-						cooling water comes from. A coal-heavy grid emits several times more
-						per prompt than a hydro or solar one, and about 30% of data-centre
-						electricity still comes from coal. In the US, data centres draw on
-						grids 48% dirtier than the national average.
-					</p>
-					<p className="mt-4 max-w-[30rem]">
-						The world average hides where it lands. Data centres used 23% of
-						Ireland's metered electricity in 2025, and 4.4% of the United
-						States' in 2023, projected to reach 6.7 to 12% by 2028.
-					</p>
-					<p className="caption mt-6">
-						Sources: IEA, Ireland CSO, US Department of Energy, Guidi et al. ·{" "}
-						<Link className="link" to="/data">
-							The dataset
-						</Link>
-					</p>
+const Share = () => (
+	<section className="bg-highlight mt-16 border-y-2 py-20">
+		<Reveal className="page-wrap grid gap-14 lg:grid-cols-[0.8fr_1.2fr]">
+			<div>
+				<div className="headline text-[clamp(72px,10vw,144px)] leading-[0.9]">
+					≈1.5%
 				</div>
-				<div
-					aria-label="200 squares, 3 of them filled"
-					className="grid200 grid grid-cols-[repeat(20,1fr)] gap-1 self-center"
-					role="img"
-				>
-					{SQUARES.map((n) => (
-						<span
-							className={n < 3 ? "on" : undefined}
-							key={n}
-							style={{ "--n": n } as React.CSSProperties}
-						/>
-					))}
-				</div>
-			</Reveal>
-		</section>
-	);
-}
+				<p className="mt-8 max-w-[30rem] text-lg">
+					of the world&apos;s electricity went to data centres in 2024, about
+					415 TWh. That is 3 of these 200 squares. The IEA&apos;s central case
+					roughly doubles that by 2030, to around 945 TWh, and its
+					fastest-growth case reaches 1,700 TWh by 2035. Emissions from that
+					electricity are projected to rise from 180 to 300 million tonnes a
+					year even in the central case.
+				</p>
+				<p className="mt-4 max-w-[30rem]">
+					Two things move the carbon and water behind a prompt more than
+					anything else: the grid the data centre runs on, and where its cooling
+					water comes from. A coal-heavy grid emits several times more per
+					prompt than a hydro or solar one, and about 30% of data-centre
+					electricity still comes from coal. In the US, data centres draw on
+					grids 48% dirtier than the national average.
+				</p>
+				<p className="mt-4 max-w-[30rem]">
+					The world average hides where it lands. Data centres used 23% of
+					Ireland&apos;s metered electricity in 2025, and 4.4% of the United
+					States&apos; in 2023, projected to reach 6.7 to 12% by 2028.
+				</p>
+				<p className="caption mt-6">
+					Sources: IEA, Ireland CSO, US Department of Energy, Guidi et al. ·{" "}
+					<Link className="link" to="/data">
+						The dataset
+					</Link>
+				</p>
+			</div>
+			<div
+				aria-label="200 squares, 3 of them filled"
+				className="grid200 grid grid-cols-[repeat(20,1fr)] gap-1 self-center"
+				// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- squares drawn in CSS; the role reads them as one labelled picture, not 200 empty spans
+				role="img"
+			>
+				{SQUARES.map((n) => (
+					<span
+						className={n < 3 ? "on" : undefined}
+						key={n}
+						style={{ "--n": n } as React.CSSProperties}
+					/>
+				))}
+			</div>
+		</Reveal>
+	</section>
+);
 
 /** What the per-prompt figures do not cover, each with its source. */
-function LeftOut() {
+const LeftOut = () => {
 	const sources = Route.useLoaderData({ select: (d) => d.sources });
 	return (
 		<section className="page-wrap pt-20">
@@ -402,10 +396,10 @@ function LeftOut() {
 			</ul>
 		</section>
 	);
-}
+};
 
 /** Everyday things, priced in standard chat prompts. */
-function Elsewhere() {
+const Elsewhere = () => {
 	const perPrompt = impactFromEnergy(STANDARD_WH);
 	const rows = [
 		{
@@ -453,12 +447,12 @@ function Elsewhere() {
 			</dl>
 		</section>
 	);
-}
+};
 
 /** Top of the homepage calculator's interactions-per-day slider */
 const MAX_PER_DAY = 200;
 
-function Calculator() {
+const Calculator = () => {
 	const [perDay, setPerDay] = useState(20);
 	const onPerDay = useCallback(
 		(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -510,4 +504,10 @@ function Calculator() {
 			</div>
 		</section>
 	);
-}
+};
+
+export const Route = createFileRoute("/")({
+	head: () => seo("home"),
+	loader: loadDatasetFacts,
+	component: Home,
+});

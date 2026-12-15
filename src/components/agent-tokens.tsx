@@ -181,7 +181,7 @@ const TokenRow = ({ token }: { token: Token }) => {
 			{confirming ? (
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
 					<span id={questionId}>
-						Revoke it? Agents using it can't log any more.
+						Revoke it? Agents using it can&apos;t log any more.
 					</span>
 					<button
 						aria-describedby={questionId}

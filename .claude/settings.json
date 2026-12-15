@@ -4,7 +4,7 @@
 			{
 				"hooks": [
 					{
-						"command": "npx ultracite fix --skip=correctness/noUnusedImports --hook",
+						"command": "npx ultracite fix --hook",
 						"type": "command"
 					}
 				],

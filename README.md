@@ -45,11 +45,11 @@ Signed-in users make API tokens under **Settings → Agents**. A token can log u
 
 Right after a token is made, Settings shows a prompt to paste into an agent, with the token filled in (`src/lib/agent-setup-prompt.ts`). The agent then sets itself up: Claude Code installs the CLI's hooks; other agents add the MCP server to their user-level settings, plus a line in their user-level instructions to call `log_usage`, because not every client shows a server's instructions to the model. Its test checks that the prompt names every MCP tool and only runs CLI commands that exist, so update the prompt when either changes.
 
-| Way in     | Where                                                                                                                                                                          | What it's for                                                                                                                                                                                                                                                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MCP server | `POST /mcp` (`src/routes/mcp.ts`, protocol in `src/lib/mcp.ts`)                                                                                                                | Any MCP client. Streamable HTTP, stateless, JSON replies only. Tools: `log_usage`, `get_footprint`, `export_usage` (CSV or JSON, the newest 1,000 entries at most) and `list_kinds`. The server's instructions ask the agent to log once per finished task, and to import chat exports through the CLI rather than read them. |
-| HTTP API   | `POST /api/v1/usage`, `GET /api/v1/footprint?days=30`, `GET`/`POST`/`DELETE /api/v1/imports`, `GET /api/v1/export?format=json\|csv&from=&to=`, `GET /api/v1/kinds` (public)    | Scripts, the CLI and agents without MCP. Bearer token in `Authorization`.                                                                                                                                                                                                                                                     |
-| CLI        | `cli/ecoquery.mjs`, published to npm as [`@rivi-software/ecoquery`](https://www.npmjs.com/package/@rivi-software/ecoquery) (command: `ecoquery`) and also served at `/cli.mjs` | One file, no dependencies, Node 18+. `login`, `log`, `footprint`, `kinds`, `import`, `imports`, `export`, `mcp` (stdio bridge to `/mcp`, which adds a local `import_chat_export` tool), and `install claude-code`, which adds `Stop` and `SubagentStop` hooks so Claude Code logs each reply with its model and no prompting. |
+| Way in | Where | What it's for |
+| --- | --- | --- |
+| MCP server | `POST /mcp` (`src/routes/mcp.ts`, protocol in `src/lib/mcp.ts`) | Any MCP client. Streamable HTTP, stateless, JSON replies only. Tools: `log_usage`, `get_footprint`, `export_usage` (CSV or JSON, the newest 1,000 entries at most) and `list_kinds`. The server's instructions ask the agent to log once per finished task, and to import chat exports through the CLI rather than read them. |
+| HTTP API | `POST /api/v1/usage`, `GET /api/v1/footprint?days=30`, `GET`/`POST`/`DELETE /api/v1/imports`, `GET /api/v1/export?format=json\|csv&from=&to=`, `GET /api/v1/kinds` (public) | Scripts, the CLI and agents without MCP. Bearer token in `Authorization`. |
+| CLI | `cli/ecoquery.mjs`, published to npm as [`@rivi-software/ecoquery`](https://www.npmjs.com/package/@rivi-software/ecoquery) (command: `ecoquery`) and also served at `/cli.mjs` | One file, no dependencies, Node 18+. `login`, `log`, `footprint`, `kinds`, `import`, `imports`, `export`, `mcp` (stdio bridge to `/mcp`, which adds a local `import_chat_export` tool), and `install claude-code`, which adds `Stop` and `SubagentStop` hooks so Claude Code logs each reply with its model and no prompting. |
 
 Rules (`src/lib/agent-log.ts`):
 
@@ -91,25 +91,25 @@ Signed-in pages read and write through TanStack Query. Query keys, query and mut
 ```bash
 npm test          # unit tests for the estimation maths, month helpers, imports and exports, MCP, the CLI (export parsing, zip reading) and which writes refresh which queries
 npm run typecheck
-npm run check     # Biome lint + format
+npm run check     # Oxlint + Oxfmt (ultracite check)
 npm run build
 ```
 
 ## Structure
 
-| Area                   | Files                                                                                                                                                                                                                                                          |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public pages           | `src/routes/index.tsx` (overview + calculator), `methodology.tsx`, `reduce.tsx` (ways to cut usage), `privacy.tsx`                                                                                                                                             |
-| Auth                   | `src/lib/auth.ts`, `src/routes/api/auth/$.ts`, `src/routes/{login,signup,forgot-password,reset-password}.tsx`                                                                                                                                                  |
-| Protected area         | `src/routes/_authed.tsx` (redirects to `/login`), `src/routes/_authed/{dashboard,insights,log,history,settings}.tsx`                                                                                                                                           |
-| Server functions       | `src/server/auth.ts` (`getSession`, `requireUser` middleware), `src/server/usage.ts`, `src/server/api-tokens.ts`                                                                                                                                               |
-| Data fetching          | `src/lib/queries.ts`: query keys, query and mutation options and the query client, wired to the router in `src/router.tsx`                                                                                                                                     |
-| Estimation model       | `src/lib/impact.ts`: every coefficient and source lives here                                                                                                                                                                                                   |
-| Chat imports           | `cli/ecoquery.mjs` reads exports on the user's computer; only daily counts per model reach the server (`src/routes/api/v1/imports.ts`, `src/lib/chat-import.ts`)                                                                                               |
-| Design system          | `src/styles.css`: carbon-copy palette (indigo ink on cream, canary and pink), Fraunces for the hero (it gets heavier as the receipt grows), Bricolage Grotesque for text, Martian Mono for data. `src/components/receipt.tsx`, `src/components/pixel-icon.tsx` |
-| Dithered illustrations | `src/lib/dither.ts` (Bayer dithering, noise), `src/components/dither-scene.tsx` (globe, data centre, wind turbines)                                                                                                                                            |
-| Schema                 | `src/db/schema.ts`, migrations in `drizzle/`                                                                                                                                                                                                                   |
-| Cloudflare config      | `cloudflare.config.ts` (domains, D1 binding `DB`, variables), `src/start.ts` (redirect to the canonical host)                                                                                                                                                  |
+| Area | Files |
+| --- | --- |
+| Public pages | `src/routes/index.tsx` (overview + calculator), `methodology.tsx`, `reduce.tsx` (ways to cut usage), `privacy.tsx` |
+| Auth | `src/lib/auth.ts`, `src/routes/api/auth/$.ts`, `src/routes/{login,signup,forgot-password,reset-password}.tsx` |
+| Protected area | `src/routes/_authed.tsx` (redirects to `/login`), `src/routes/_authed/{dashboard,insights,log,history,settings}.tsx` |
+| Server functions | `src/server/auth.ts` (`getSession`, `requireUser` middleware), `src/server/usage.ts`, `src/server/api-tokens.ts` |
+| Data fetching | `src/lib/queries.ts`: query keys, query and mutation options and the query client, wired to the router in `src/router.tsx` |
+| Estimation model | `src/lib/impact.ts`: every coefficient and source lives here |
+| Chat imports | `cli/ecoquery.mjs` reads exports on the user's computer; only daily counts per model reach the server (`src/routes/api/v1/imports.ts`, `src/lib/chat-import.ts`) |
+| Design system | `src/styles.css`: carbon-copy palette (indigo ink on cream, canary and pink), Fraunces for the hero (it gets heavier as the receipt grows), Bricolage Grotesque for text, Martian Mono for data. `src/components/receipt.tsx`, `src/components/pixel-icon.tsx` |
+| Dithered illustrations | `src/lib/dither.ts` (Bayer dithering, noise), `src/components/dither-scene.tsx` (globe, data centre, wind turbines) |
+| Schema | `src/db/schema.ts`, migrations in `drizzle/` |
+| Cloudflare config | `cloudflare.config.ts` (domains, D1 binding `DB`, variables), `src/start.ts` (redirect to the canonical host) |
 
 ## License
 

@@ -23,15 +23,8 @@ import {
 	saveSettingsMutation,
 } from "#/lib/queries";
 import { CLI_PACKAGE } from "#/lib/site";
-import { useSettings } from "../_authed";
 
-export const Route = createFileRoute("/_authed/settings")({
-	loader: async ({ context }) => {
-		await context.queryClient.ensureQueryData(apiTokensQuery(context.user.id));
-	},
-	head: () => ({ meta: [{ title: "Settings · EcoQuery" }] }),
-	component: Settings,
-});
+import { useSettings } from "../_authed";
 
 /** The page's sections, in order. Other pages link to #agents and #your-data. */
 const SECTIONS = [
@@ -239,15 +232,12 @@ const StatusLine = ({
 	className?: string;
 	status: Status;
 }) => (
-	<span
-		className={`flex items-center gap-2 text-xs font-bold ${className}`}
-		role="status"
-	>
+	<output className={`flex items-center gap-2 text-xs font-bold ${className}`}>
 		{status?.ok === false ? (
 			<span aria-hidden className="bg-stamp size-2 shrink-0" />
 		) : null}
 		{status?.text}
-	</span>
+	</output>
 );
 
 const Actions = ({ children }: { children: ReactNode }) => (
@@ -446,17 +436,15 @@ const ProfileForm = ({
 				return;
 			}
 			setPending(true);
-			try {
-				const { error } = await authClient.updateUser({ name: next });
-				if (error) {
-					setStatus({ ok: false, text: error.message ?? "Could not save." });
-					return;
-				}
-				setStatus({ ok: true, text: "Saved ✓" });
-				onSaved();
-			} finally {
-				setPending(false);
+			const { error } = await authClient
+				.updateUser({ name: next })
+				.finally(() => setPending(false));
+			if (error) {
+				setStatus({ ok: false, text: error.message ?? "Could not save." });
+				return;
 			}
+			setStatus({ ok: true, text: "Saved ✓" });
+			onSaved();
 		},
 		[onSaved]
 	);
@@ -499,21 +487,19 @@ const PasswordForm = () => {
 		const form = e.currentTarget;
 		const data = new FormData(form);
 		setPending(true);
-		try {
-			const { error } = await authClient.changePassword({
+		const { error } = await authClient
+			.changePassword({
 				currentPassword: String(data.get("current")),
 				newPassword: String(data.get("next")),
 				revokeOtherSessions: true,
-			});
-			if (error) {
-				setStatus({ ok: false, text: error.message ?? "Could not change it." });
-				return;
-			}
-			form.reset();
-			setStatus({ ok: true, text: "Password changed ✓" });
-		} finally {
-			setPending(false);
+			})
+			.finally(() => setPending(false));
+		if (error) {
+			setStatus({ ok: false, text: error.message ?? "Could not change it." });
+			return;
 		}
+		form.reset();
+		setStatus({ ok: true, text: "Password changed ✓" });
 	}, []);
 
 	return (
@@ -685,7 +671,7 @@ const ClearUsage = () => {
 			{confirming ? (
 				<div className={CONFIRM_BOX}>
 					<p className="m-0 text-sm font-bold" id={questionId}>
-						Delete every entry and import? This can't be undone.
+						Delete every entry and import? This can&apos;t be undone.
 					</p>
 					<div className="flex flex-wrap gap-3">
 						<button
@@ -727,17 +713,15 @@ const DeleteAccount = ({ onDeleted }: { onDeleted: () => void }) => {
 			e.preventDefault();
 			const password = String(new FormData(e.currentTarget).get("password"));
 			setPending(true);
-			try {
-				const { error } = await authClient.deleteUser({ password });
-				if (error) {
-					setStatus({
-						ok: false,
-						text: error.message ?? "Could not delete the account.",
-					});
-					return;
-				}
-			} finally {
-				setPending(false);
+			const { error } = await authClient
+				.deleteUser({ password })
+				.finally(() => setPending(false));
+			if (error) {
+				setStatus({
+					ok: false,
+					text: error.message ?? "Could not delete the account.",
+				});
+				return;
 			}
 			onDeleted();
 		},
@@ -784,7 +768,7 @@ const DeleteAccount = ({ onDeleted }: { onDeleted: () => void }) => {
 	);
 };
 
-function Settings() {
+const Settings = () => {
 	const { user } = Route.useRouteContext();
 	const settings = useSettings();
 	const { data: tokens } = useSuspenseQuery(apiTokensQuery(user.id));
@@ -860,4 +844,12 @@ function Settings() {
 			</div>
 		</div>
 	);
-}
+};
+
+export const Route = createFileRoute("/_authed/settings")({
+	loader: async ({ context }) => {
+		await context.queryClient.ensureQueryData(apiTokensQuery(context.user.id));
+	},
+	head: () => ({ meta: [{ title: "Settings · EcoQuery" }] }),
+	component: Settings,
+});

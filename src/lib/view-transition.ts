@@ -1,5 +1,7 @@
 /** A skipped transition still runs the update, so the page changes anyway. */
-const ignoreSkip = () => undefined;
+const ignoreSkip = () => {
+	// Nothing to do: the update has run either way.
+};
 
 /**
  * Runs a page update inside a view transition where the browser has the API

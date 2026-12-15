@@ -12,7 +12,7 @@ export const POSTHOG_PROXY_PREFIX = "/ingest/";
  * request middleware (src/start.ts) because the router would strip the
  * trailing slashes PostHog's endpoints use.
  */
-export async function forwardToPostHog(request: Request): Promise<Response> {
+export const forwardToPostHog = async (request: Request): Promise<Response> => {
 	const url = new URL(request.url);
 	const host = url.pathname.startsWith("/ingest/static/")
 		? ASSET_HOST
@@ -46,4 +46,4 @@ export async function forwardToPostHog(request: Request): Promise<Response> {
 		statusText: response.statusText,
 		headers: out,
 	});
-}
+};

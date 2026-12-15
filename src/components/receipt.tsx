@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { useTween } from "#/components/count-up";
 import { PixelIcon } from "#/components/pixel-icon";
@@ -15,13 +15,18 @@ interface Content {
 	item: string;
 }
 
+interface Slip extends Content {
+	printKey: string;
+	tearing: boolean;
+}
+
 /**
  * An itemised "bill" for some AI usage, fed out of a thermal printer.
  *
  * Numbers ease to new values as props change. Changing `printKey` tears the
  * slip off and prints a fresh one.
  */
-export function Receipt({
+export const Receipt = ({
 	item,
 	energyWh,
 	footnote,
@@ -35,31 +40,48 @@ export function Receipt({
 	/** Lets this receipt travel between pages during a view transition. Use on one receipt per page. */
 	shared?: boolean;
 	className?: string;
-}) {
-	const [shown, setShown] = useState<Content>({ item, energyWh, footnote });
-	const [tearing, setTearing] = useState(false);
+}) => {
+	// The slip on screen. While it tears off it keeps its old content.
+	const [shown, setShown] = useState<Slip>({
+		item,
+		energyWh,
+		footnote,
+		printKey,
+		tearing: false,
+	});
 	const [copy, setCopy] = useState(0);
-	const lastKey = useRef(printKey);
 
+	// Follows the props during render, as React advises for state that
+	// depends on them, so a new print never flashes its content early.
+	if (shown.printKey !== printKey) {
+		const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		setShown(
+			still
+				? { item, energyWh, footnote, printKey, tearing: false }
+				: { ...shown, printKey, tearing: true }
+		);
+	} else if (
+		!shown.tearing &&
+		(shown.item !== item ||
+			shown.energyWh !== energyWh ||
+			shown.footnote !== footnote)
+	) {
+		setShown({ item, energyWh, footnote, printKey, tearing: false });
+	}
+
+	// Prints whatever the props are once the tear finishes.
+	const printNext = useEffectEvent(() => {
+		setShown({ item, energyWh, footnote, printKey, tearing: false });
+		setCopy((n) => n + 1);
+	});
 	useEffect(() => {
-		const next = { item, energyWh, footnote };
-		if (lastKey.current === printKey) {
-			setShown(next);
+		if (!shown.tearing) {
 			return;
 		}
-		lastKey.current = printKey;
-		if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-			setShown(next);
-			return;
-		}
-		setTearing(true);
-		const timer = setTimeout(() => {
-			setShown(next);
-			setTearing(false);
-			setCopy((n) => n + 1);
-		}, 300);
+		const timer = setTimeout(printNext, 300);
 		return () => clearTimeout(timer);
-	}, [item, energyWh, footnote, printKey]);
+	}, [shown.tearing]);
+	const { tearing } = shown;
 
 	const impact = impactFromEnergy(useTween(shown.energyWh), gPerKwh);
 
@@ -110,4 +132,4 @@ export function Receipt({
 			</div>
 		</div>
 	);
-}
+};

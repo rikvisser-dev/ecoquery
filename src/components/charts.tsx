@@ -32,7 +32,7 @@ const LABELS_WIDE = 12;
 const LABELS_NARROW = 6;
 
 /** Rounds up to 1, 2 or 5 times a power of ten. */
-function niceCeil(v: number) {
+const niceCeil = (v: number) => {
 	if (v <= 0) {
 		return 1;
 	}
@@ -40,7 +40,7 @@ function niceCeil(v: number) {
 	const n = v / pow;
 	const step = [1, 2, 5].find((s) => n <= s) ?? 10;
 	return step * pow;
-}
+};
 
 /**
  * Which axis labels to show, counted back from the newest column so the
@@ -71,7 +71,7 @@ const barClass = (column: Column, over: boolean): string => {
 	return over ? "bg-stamp" : "bg-ink";
 };
 
-export function ColumnChart({
+export const ColumnChart = ({
 	data,
 	title,
 	formatTick,
@@ -86,7 +86,7 @@ export function ColumnChart({
 	reference?: Reference;
 	/** Legend text for dithered (partial) columns. */
 	partialLabel?: string;
-}) {
+}) => {
 	const [hover, setHover] = useState<number | null>(null);
 	// Each column carries its index in data-index, so one handler serves them all.
 	const showTip = useCallback((e: React.SyntheticEvent<HTMLButtonElement>) => {
@@ -212,9 +212,9 @@ export function ColumnChart({
 			<DataTable data={data} title={title} />
 		</figure>
 	);
-}
+};
 
-export function BarList({ data, title }: { data: Datum[]; title: string }) {
+export const BarList = ({ data, title }: { data: Datum[]; title: string }) => {
 	const max = Math.max(...data.map((d) => d.value), 0) || 1;
 	return (
 		<figure className="m-0">
@@ -240,33 +240,31 @@ export function BarList({ data, title }: { data: Datum[]; title: string }) {
 			<DataTable data={data} title={title} />
 		</figure>
 	);
-}
+};
 
 /**
  * The figures as a table for screen readers. The wrapper is what hides it: a
  * table sizes itself to its content, so `sr-only` on the table alone left a
  * wide invisible box that made the page scroll sideways on phones.
  */
-function DataTable({ data, title }: { data: Datum[]; title: string }) {
-	return (
-		<div className="sr-only">
-			<table>
-				<caption>{title}</caption>
-				<tbody>
-					{data.map((d) => (
-						<tr key={d.label}>
-							<th scope="row">{d.label}</th>
-							<td>{d.display}</td>
-						</tr>
-					))}
-				</tbody>
-			</table>
-		</div>
-	);
-}
+const DataTable = ({ data, title }: { data: Datum[]; title: string }) => (
+	<div className="sr-only">
+		<table>
+			<caption>{title}</caption>
+			<tbody>
+				{data.map((d) => (
+					<tr key={d.label}>
+						<th scope="row">{d.label}</th>
+						<td>{d.display}</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+);
 
 /** A row of headline figures in one panel, split by hairlines. */
-export function StatStrip({
+export const StatStrip = ({
 	items,
 }: {
 	items: {
@@ -276,28 +274,26 @@ export function StatStrip({
 		/** Shown in place of the label's square, as on the receipt. */
 		icon?: PixelIconName;
 	}[];
-}) {
-	return (
-		<div className="panel divide-ink grid divide-y-2 sm:grid-cols-3 sm:divide-x-2 sm:divide-y-0">
-			{items.map((s, i) => (
+}) => (
+	<div className="panel divide-ink grid divide-y-2 sm:grid-cols-3 sm:divide-x-2 sm:divide-y-0">
+		{items.map((s, i) => (
+			<div
+				className={`p-5 sm:p-6 ${i === 0 ? "bg-highlight" : ""}`}
+				key={s.label}
+			>
 				<div
-					className={`p-5 sm:p-6 ${i === 0 ? "bg-highlight" : ""}`}
-					key={s.label}
+					className={`kicker ${s.icon ? "flex items-center gap-2.5 before:hidden" : ""}`}
 				>
-					<div
-						className={`kicker ${s.icon ? "flex items-center gap-2.5 before:hidden" : ""}`}
-					>
-						{s.icon ? <PixelIcon name={s.icon} /> : null}
-						{s.label}
-					</div>
-					<div className="numeral mt-4 text-5xl sm:mt-5 lg:text-6xl">
-						{s.value}
-					</div>
-					{s.hint ? (
-						<div className="text-ink-soft mt-2 text-xs">{s.hint}</div>
-					) : null}
+					{s.icon ? <PixelIcon name={s.icon} /> : null}
+					{s.label}
 				</div>
-			))}
-		</div>
-	);
-}
+				<div className="numeral mt-4 text-5xl sm:mt-5 lg:text-6xl">
+					{s.value}
+				</div>
+				{s.hint ? (
+					<div className="text-ink-soft mt-2 text-xs">{s.hint}</div>
+				) : null}
+			</div>
+		))}
+	</div>
+);

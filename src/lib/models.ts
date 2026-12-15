@@ -223,8 +223,8 @@ export const normaliseModelId = (raw: string): string =>
 	raw
 		.trim()
 		.toLowerCase()
-		.replace(SLUG_SEPARATORS, "-")
-		.replace(SLUG_INVALID, "")
+		.replaceAll(SLUG_SEPARATORS, "-")
+		.replaceAll(SLUG_INVALID, "")
 		.slice(0, 60);
 
 /**

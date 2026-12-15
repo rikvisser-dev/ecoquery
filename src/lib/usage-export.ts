@@ -102,6 +102,13 @@ export const formatExport = (
 		? usageCsv(entries)
 		: JSON.stringify({ entries, imports, settings });
 
+/** A copy of a list ordered newest first, turned round to oldest first. */
+export const oldestFirst = <T>(newestFirst: readonly T[]): T[] => {
+	const entries = [...newestFirst];
+	entries.reverse();
+	return entries;
+};
+
 /**
  * Up to `limit` entries from a list ordered newest first, returned oldest
  * first. A day the limit cuts through is left out whole, unless it is the
@@ -114,12 +121,12 @@ export const newestEntries = <T extends { date: string }>(
 ): { entries: T[]; truncated: boolean } => {
 	const next = newestFirst[limit];
 	if (!next) {
-		return { entries: [...newestFirst].reverse(), truncated: false };
+		return { entries: oldestFirst(newestFirst), truncated: false };
 	}
 	const kept = newestFirst.slice(0, limit);
 	const wholeDays = kept.filter((e) => e.date !== next.date);
 	const entries = wholeDays.length > 0 ? wholeDays : kept;
-	return { entries: [...entries].reverse(), truncated: true };
+	return { entries: oldestFirst(entries), truncated: true };
 };
 
 const DAY_MS = 86_400_000;

@@ -14,13 +14,13 @@ const SUBMIT_LABEL = {
 	signup: { idle: "Create account", pending: "Creating account…" },
 } as const;
 
-export function AuthForm({
+export const AuthForm = ({
 	mode,
 	redirectTo = "/dashboard",
 }: {
 	mode: "signin" | "signup";
 	redirectTo?: string;
-}) {
+}) => {
 	const router = useRouter();
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
@@ -117,4 +117,4 @@ export function AuthForm({
 			</form>
 		</AuthLayout>
 	);
-}
+};

@@ -15,7 +15,7 @@ import { estimateEnergyWh, INTERACTION_TYPES } from "./impact";
 const NOW = new Date("2026-12-15T10:00:00Z");
 const ONE_USE_TODAY = /^Today: 1 use logged.*\n- Codex: 1 use, 14\.4 Wh$/su;
 
-describe("agentKind", () => {
+describe(agentKind, () => {
 	it("keeps a kind the agent chose", () => {
 		expect(agentKind("text-short", "claude-opus-4-5")).toBe("text-short");
 	});
@@ -32,7 +32,7 @@ describe("agentKind", () => {
 	});
 });
 
-describe("toAgentEntry", () => {
+describe(toAgentEntry, () => {
 	it("fills in defaults for an empty report", () => {
 		const entry = toAgentEntry({}, NOW);
 		expect(entry).toMatchObject({
@@ -63,15 +63,15 @@ describe("toAgentEntry", () => {
 		expect(entry.model).toBeNull();
 	});
 
-	it("rejects bad input with a ZodError", () => {
-		expect(() => toAgentEntry({ count: 0 }, NOW)).toThrow(ZodError);
-		expect(() => toAgentEntry({ count: 1.5 }, NOW)).toThrow(ZodError);
-		expect(() => toAgentEntry({ kind: "telepathy" }, NOW)).toThrow(ZodError);
-		expect(() => toAgentEntry({ date: "15/12/2026" }, NOW)).toThrow(ZodError);
-		expect(() => toAgentEntry({ note: "x".repeat(201) }, NOW)).toThrow(
-			ZodError
-		);
-		expect(() => toAgentEntry("1", NOW)).toThrow(ZodError);
+	it.each([
+		["a zero count", { count: 0 }],
+		["a fractional count", { count: 1.5 }],
+		["an unknown kind", { kind: "telepathy" }],
+		["a date that isn't ISO", { date: "15/12/2026" }],
+		["a note over 200 characters", { note: "x".repeat(201) }],
+		["a body that isn't an object", "1"],
+	])("rejects %s with a ZodError", (_label, input) => {
+		expect(() => toAgentEntry(input, NOW)).toThrow(ZodError);
 	});
 
 	it("allows tomorrow (time zones) but not later", () => {

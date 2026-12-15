@@ -8,12 +8,12 @@ import {
 	toShard,
 } from "./shard-routing";
 
-describe("shardForNewUser", () => {
+describe(shardForNewUser, () => {
 	it("spreads new users over the non-primary shards only", () => {
-		const picks = [0, 0.34, 0.67, 0.999_999].map((r) =>
+		const picks = [0, 0.34, 0.67, 0.999999].map((r) =>
 			shardForNewUser(() => r)
 		);
-		expect(picks).toEqual([1, 2, 3, 3]);
+		expect(picks).toStrictEqual([1, 2, 3, 3]);
 		expect(picks).not.toContain(PRIMARY_SHARD);
 	});
 
@@ -25,7 +25,7 @@ describe("shardForNewUser", () => {
 	});
 });
 
-describe("toShard", () => {
+describe(toShard, () => {
 	it("keeps users from before sharding on the primary", () => {
 		expect(toShard(undefined)).toBe(PRIMARY_SHARD);
 		expect(toShard(null)).toBe(PRIMARY_SHARD);

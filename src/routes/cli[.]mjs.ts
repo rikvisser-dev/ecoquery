@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+// oxlint-disable-next-line import/default -- Vite's ?raw import makes the file's text its default export
 import source from "../../cli/ecoquery.mjs?raw";
 
 /**

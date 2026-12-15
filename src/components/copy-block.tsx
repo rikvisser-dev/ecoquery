@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 
 /** Text to copy, such as a command or a prompt, with a Copy button. */
-export function CopyBlock({
+export const CopyBlock = ({
 	label,
 	text,
 	hint,
@@ -12,7 +12,7 @@ export function CopyBlock({
 	hint?: React.ReactNode;
 	/** Wrap long lines and cap the height, for prose such as a prompt. */
 	wrap?: boolean;
-}) {
+}) => {
 	const [copied, setCopied] = useState(false);
 	const copy = useCallback(async () => {
 		await navigator.clipboard.writeText(text);
@@ -41,4 +41,4 @@ export function CopyBlock({
 			</pre>
 		</div>
 	);
-}
+};

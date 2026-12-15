@@ -3,6 +3,7 @@ import type { SearchSchemaInput } from "@tanstack/react-router";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Trash2 } from "lucide-react";
 import { useCallback } from "react";
+
 import { Select } from "#/components/select";
 import type { InteractionKind } from "#/lib/impact";
 import {
@@ -15,28 +16,10 @@ import {
 import { modelLabel } from "#/lib/models";
 import { deleteEntryMutation, historyQuery } from "#/lib/queries";
 import { pageParam, textParam } from "#/lib/search-params";
+
 import { useGridIntensity } from "../_authed";
 
-export const Route = createFileRoute("/_authed/history")({
-	// Links may leave both out (SearchSchemaInput types them as optional);
-	// whatever arrives, the page gets a valid page number.
-	validateSearch: (
-		search: { page?: number; tool?: string } & SearchSchemaInput
-	) => ({
-		page: pageParam(search.page),
-		tool: textParam(search.tool),
-	}),
-	loaderDeps: ({ search }) => search,
-	loader: async ({ context, deps }) => {
-		await context.queryClient.ensureQueryData(
-			historyQuery(context.user.id, deps)
-		);
-	},
-	head: () => ({ meta: [{ title: "History · EcoQuery" }] }),
-	component: History,
-});
-
-function DeleteEntryButton({ id, date }: { id: number; date: string }) {
+const DeleteEntryButton = ({ id, date }: { id: number; date: string }) => {
 	const { mutate, isPending } = useMutation(deleteEntryMutation);
 	const remove = useCallback(() => mutate(id), [id, mutate]);
 
@@ -51,9 +34,9 @@ function DeleteEntryButton({ id, date }: { id: number; date: string }) {
 			<Trash2 className="size-4" />
 		</button>
 	);
-}
+};
 
-function History() {
+const History = () => {
 	const search = Route.useSearch();
 	const { user } = Route.useRouteContext();
 	const { data } = useSuspenseQuery(historyQuery(user.id, search));
@@ -112,7 +95,9 @@ function History() {
 								<th className="p-3 font-normal">Use</th>
 								<th className="p-3 text-right font-normal">Energy</th>
 								<th className="p-3 text-right font-normal">Carbon</th>
-								<th className="w-10 p-3" />
+								<th className="w-10 p-3">
+									<span className="sr-only">Delete</span>
+								</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -188,4 +173,23 @@ function History() {
 			)}
 		</div>
 	);
-}
+};
+
+export const Route = createFileRoute("/_authed/history")({
+	// Links may leave both out (SearchSchemaInput types them as optional);
+	// whatever arrives, the page gets a valid page number.
+	validateSearch: (
+		search: { page?: number; tool?: string } & SearchSchemaInput
+	) => ({
+		page: pageParam(search.page),
+		tool: textParam(search.tool),
+	}),
+	loaderDeps: ({ search }) => search,
+	loader: async ({ context, deps }) => {
+		await context.queryClient.ensureQueryData(
+			historyQuery(context.user.id, deps)
+		);
+	},
+	head: () => ({ meta: [{ title: "History · EcoQuery" }] }),
+	component: History,
+});

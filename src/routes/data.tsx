@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+
 import { Checkbox } from "#/components/checkbox";
 import type { SelectOption } from "#/components/select";
 import { Select } from "#/components/select";
@@ -9,14 +10,9 @@ import type { Datum, SourceType, Topic } from "#/data/schema";
 import { formatAlso, formatValue, SOURCE_TYPES, TOPICS } from "#/data/schema";
 import { seo } from "#/lib/site";
 
-export const Route = createFileRoute("/data")({
-	head: () => seo("data"),
-	component: DataPage,
-});
-
 const TOPIC_KEYS = Object.keys(TOPICS) as Topic[];
 
-function SourceBadge({ type }: { type: SourceType }) {
+const SourceBadge = ({ type }: { type: SourceType }) => {
 	const vendor = type === "vendor";
 	return (
 		<span
@@ -27,75 +23,73 @@ function SourceBadge({ type }: { type: SourceType }) {
 			{SOURCE_TYPES[type]}
 		</span>
 	);
-}
+};
 
-function Record({ d }: { d: Datum }) {
-	return (
-		<li className="border-t-2">
-			<details className="group">
-				<summary className="grid cursor-pointer list-none grid-cols-1 gap-x-6 gap-y-1 py-4 wrap-anywhere marker:hidden sm:grid-cols-[1fr_auto] [&::-webkit-details-marker]:hidden">
-					<span>
-						<span className="font-bold">{d.metric}</span>
-						<span className="text-ink-soft"> · {d.subject}</span>
-						<span className="mt-1.5 flex flex-wrap items-center gap-2">
-							<SourceBadge type={d.source.type} />
-							<span className="data">
-								{d.source.publisher}, {d.source.published.slice(0, 4)}
-								{!d.verified && " · not checked at source"}
-							</span>
+const Record = ({ d }: { d: Datum }) => (
+	<li className="border-t-2">
+		<details className="group">
+			<summary className="grid cursor-pointer list-none grid-cols-1 gap-x-6 gap-y-1 py-4 wrap-anywhere marker:hidden sm:grid-cols-[1fr_auto] [&::-webkit-details-marker]:hidden">
+				<span>
+					<span className="font-bold">{d.metric}</span>
+					<span className="text-ink-soft"> · {d.subject}</span>
+					<span className="mt-1.5 flex flex-wrap items-center gap-2">
+						<SourceBadge type={d.source.type} />
+						<span className="data">
+							{d.source.publisher}, {d.source.published.slice(0, 4)}
+							{!d.verified && " · not checked at source"}
 						</span>
 					</span>
-					<span className="numeral self-start text-3xl sm:text-right">
-						{formatValue(d)}
-						{formatAlso(d) && (
-							<span className="data block font-normal tracking-normal">
-								also given: {formatAlso(d)}
-							</span>
-						)}
-						<span className="data ml-2 font-normal tracking-normal group-open:hidden">
-							+
+				</span>
+				<span className="numeral self-start text-3xl sm:text-right">
+					{formatValue(d)}
+					{formatAlso(d) && (
+						<span className="data block font-normal tracking-normal">
+							also given: {formatAlso(d)}
 						</span>
-						<span className="data ml-2 hidden font-normal tracking-normal group-open:inline">
-							−
-						</span>
+					)}
+					<span className="data ml-2 font-normal tracking-normal group-open:hidden">
+						+
 					</span>
-				</summary>
-				<div className="grid gap-5 pb-6 wrap-anywhere lg:grid-cols-[1fr_1fr]">
-					<blockquote className="m-0 border-l-4 pl-4">
-						<p className="m-0">“{d.quote}”</p>
-						<footer className="data mt-2">
-							<a
-								className="link"
-								href={d.source.url}
-								rel="noreferrer"
-								target="_blank"
-							>
-								{d.source.title}
-							</a>
-						</footer>
-					</blockquote>
-					<dl className="m-0 grid gap-3 text-sm">
+					<span className="data ml-2 hidden font-normal tracking-normal group-open:inline">
+						−
+					</span>
+				</span>
+			</summary>
+			<div className="grid gap-5 pb-6 wrap-anywhere lg:grid-cols-[1fr_1fr]">
+				<blockquote className="m-0 border-l-4 pl-4">
+					<p className="m-0">“{d.quote}”</p>
+					<footer className="data mt-2">
+						<a
+							className="link"
+							href={d.source.url}
+							rel="noreferrer"
+							target="_blank"
+						>
+							{d.source.title}
+						</a>
+					</footer>
+				</blockquote>
+				<dl className="m-0 grid gap-3 text-sm">
+					<div>
+						<dt className="caption">What it counts</dt>
+						<dd className="m-0">{d.boundary}</dd>
+					</div>
+					{Boolean(d.caveats) && (
 						<div>
-							<dt className="caption">What it counts</dt>
-							<dd className="m-0">{d.boundary}</dd>
+							<dt className="caption">Limits and criticism</dt>
+							<dd className="m-0">{d.caveats}</dd>
 						</div>
-						{Boolean(d.caveats) && (
-							<div>
-								<dt className="caption">Limits and criticism</dt>
-								<dd className="m-0">{d.caveats}</dd>
-							</div>
-						)}
-						{Boolean(d.yearOfData) && (
-							<div className="data">Figure describes {d.yearOfData}</div>
-						)}
-					</dl>
-				</div>
-			</details>
-		</li>
-	);
-}
+					)}
+					{Boolean(d.yearOfData) && (
+						<div className="data">Figure describes {d.yearOfData}</div>
+					)}
+				</dl>
+			</div>
+		</details>
+	</li>
+);
 
-function DataPage() {
+const DataPage = () => {
 	const [topic, setTopic] = useState<Topic | "all">("all");
 	const [hideVendor, setHideVendor] = useState(false);
 
@@ -114,7 +108,9 @@ function DataPage() {
 		for (const d of DATASET) {
 			counts.set(d.source.type, (counts.get(d.source.type) ?? 0) + 1);
 		}
-		return [...counts].sort((a, b) => b[1] - a[1]);
+		const sorted = [...counts];
+		sorted.sort((a, b) => b[1] - a[1]);
+		return sorted;
 	}, []);
 	const topicsPresent = TOPIC_KEYS.filter((t) =>
 		DATASET.some((d) => d.topic === t)
@@ -214,4 +210,9 @@ function DataPage() {
 			})}
 		</div>
 	);
-}
+};
+
+export const Route = createFileRoute("/data")({
+	head: () => seo("data"),
+	component: DataPage,
+});

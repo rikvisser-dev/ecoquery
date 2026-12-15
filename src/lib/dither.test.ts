@@ -6,7 +6,7 @@ const POINTS = 20_000;
 /** The globe's cloud cover uses 0.68; the rest cover both tails. */
 const THRESHOLDS = [0.2, 0.45, 0.5, 0.6, 0.68, 0.75, 0.9];
 
-describe("fbmAbove", () => {
+describe(fbmAbove, () => {
 	it("gives the same answer as comparing fbm", () => {
 		let mismatches = 0;
 		let above = 0;

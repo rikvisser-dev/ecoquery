@@ -1,3 +1,5 @@
+import { once } from "node:events";
+
 import type {
 	MutationObserverOptions,
 	QueryClient,
@@ -5,6 +7,7 @@ import type {
 import { MutationObserver, QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type * as ApiTokens from "#/server/api-tokens";
 import { listApiTokens } from "#/server/api-tokens";
 import {
 	deleteEntry,
@@ -12,6 +15,8 @@ import {
 	getHistory,
 	getSettings,
 } from "#/server/usage";
+import type * as Usage from "#/server/usage";
+
 import { captureError } from "./analytics";
 import { DEFAULT_GRID } from "./impact";
 import {
@@ -30,32 +35,38 @@ import {
 
 // Server functions need the Workers runtime. Here each one answers with an
 // empty object, unless a test says otherwise.
-vi.mock("#/server/usage", () => {
-	const empty = () => vi.fn(() => Promise.resolve({}));
-	return {
-		addManualEntry: empty(),
-		deleteEntry: empty(),
-		deleteMyUsage: empty(),
-		getDashboard: empty(),
-		getHistory: empty(),
-		getSettings: empty(),
-		saveSettings: empty(),
-	};
-});
-vi.mock("#/server/api-tokens", () => {
-	const empty = () => vi.fn(() => Promise.resolve({}));
-	return {
-		createApiToken: empty(),
-		listApiTokens: empty(),
-		revokeApiToken: empty(),
-	};
-});
-vi.mock("./analytics", () => ({ captureError: vi.fn() }));
+const { answersEmpty } = vi.hoisted(() => ({
+	answersEmpty: () => vi.fn<() => Promise<object>>(() => Promise.resolve({})),
+}));
 
-afterEach(() => {
+/**
+ * A module's exports, typed loosely enough for stand-ins: a mock can't carry
+ * the RPC details (url, method) a real server function has.
+ */
+type Stubbed<Module> = Record<keyof Module, unknown>;
+
+vi.mock<Stubbed<typeof Usage>>(import("#/server/usage"), () => ({
+	addManualEntry: answersEmpty(),
+	deleteEntry: answersEmpty(),
+	deleteMyUsage: answersEmpty(),
+	getDashboard: answersEmpty(),
+	getHistory: answersEmpty(),
+	getSettings: answersEmpty(),
+	saveSettings: answersEmpty(),
+}));
+vi.mock<Stubbed<typeof ApiTokens>>(import("#/server/api-tokens"), () => ({
+	createApiToken: answersEmpty(),
+	listApiTokens: answersEmpty(),
+	revokeApiToken: answersEmpty(),
+}));
+vi.mock(import("./analytics"), () => ({
+	captureError: vi.fn<typeof captureError>(),
+}));
+
+const resetMocksAndTimers = () => {
 	vi.resetAllMocks();
 	vi.useRealTimers();
-});
+};
 
 const USER = "user-1";
 
@@ -161,13 +172,17 @@ const WRITES: {
 ];
 
 describe("writes", () => {
+	afterEach(resetMocksAndTimers);
+
 	it.each(WRITES)(
 		"after $write, the tabs it changed load fresh data, and only those",
 		async ({ save, changes }) => {
 			const client = createQueryClient();
 			await visitEveryTab(client);
 			await save(client);
-			expect(await tabsFetchedOnNextVisit(client)).toEqual(changes);
+			await expect(tabsFetchedOnNextVisit(client)).resolves.toStrictEqual(
+				changes
+			);
 		}
 	);
 
@@ -176,14 +191,16 @@ describe("writes", () => {
 		await visitEveryTab(client);
 		// The overview is on screen
 		const leave = new QueryObserver(client, QUERIES.dashboard).subscribe(
-			() => undefined
+			() => {}
 		);
 		vi.clearAllMocks();
 
 		await mutate(client, deleteEntryMutation, 1);
-		expect(getDashboard).toHaveBeenCalledTimes(1);
+		expect(getDashboard).toHaveBeenCalledOnce();
 		// The overview is fresh now, so only the other usage tab loads again
-		expect(await tabsFetchedOnNextVisit(client)).toEqual(["history"]);
+		await expect(tabsFetchedOnNextVisit(client)).resolves.toStrictEqual([
+			"history",
+		]);
 		leave();
 	});
 
@@ -191,14 +208,11 @@ describe("writes", () => {
 		const client = createQueryClient();
 		await visitEveryTab(client);
 		const leave = new QueryObserver(client, QUERIES.dashboard).subscribe(
-			() => undefined
+			() => {}
 		);
-		let answer = (): void => undefined;
-		const answered = new Promise<void>((resolve) => {
-			answer = resolve;
-		});
+		const server = new EventTarget();
 		vi.mocked(getDashboard).mockImplementationOnce(async () => {
-			await answered;
+			await once(server, "answer");
 			return EMPTY_DASHBOARD;
 		});
 
@@ -207,7 +221,7 @@ describe("writes", () => {
 		await vi.waitFor(() => expect(getDashboard).toHaveBeenCalledTimes(2));
 		expect(client.isMutating()).toBe(1);
 
-		answer();
+		server.dispatchEvent(new Event("answer"));
 		await deleting;
 		expect(client.isMutating()).toBe(0);
 		leave();
@@ -225,6 +239,8 @@ describe("writes", () => {
 });
 
 describe("queries", () => {
+	afterEach(resetMocksAndTimers);
+
 	it("keep each account's data apart", async () => {
 		const client = createQueryClient();
 		await client.prefetchQuery(dashboardQuery("ann"));
@@ -235,7 +251,7 @@ describe("queries", () => {
 	it("are served from the cache while fresh", async () => {
 		const client = createQueryClient();
 		await visitEveryTab(client);
-		expect(await tabsFetchedOnNextVisit(client)).toEqual([]);
+		await expect(tabsFetchedOnNextVisit(client)).resolves.toStrictEqual([]);
 	});
 
 	it("fix the dashboard's month and day along with its data", async () => {

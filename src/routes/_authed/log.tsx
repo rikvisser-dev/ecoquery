@@ -12,12 +12,8 @@ import type { InteractionKind } from "#/lib/impact";
 import { comparison, estimateEnergyWh, INTERACTION_TYPES } from "#/lib/impact";
 import { modelInfo, modelsForTool } from "#/lib/models";
 import { addManualEntryMutation } from "#/lib/queries";
-import { useGridIntensity } from "../_authed";
 
-export const Route = createFileRoute("/_authed/log")({
-	head: () => ({ meta: [{ title: "Log usage · EcoQuery" }] }),
-	component: LogUsage,
-});
+import { useGridIntensity } from "../_authed";
 
 const TOOLS = [
 	"ChatGPT",
@@ -31,7 +27,7 @@ const TOOLS = [
 
 const MAX_COUNT = 100_000;
 
-function LogUsage() {
+const LogUsage = () => {
 	const gPerKwh = useGridIntensity();
 	// `reset` clears "Saved" or the last error once a field changes
 	const {
@@ -125,7 +121,7 @@ function LogUsage() {
 			<div>
 				<h1 className="display mt-3 text-5xl sm:text-6xl">Log usage</h1>
 				<p className="text-ink-soft mt-4">
-					Add a day's (or week's) usage. Rough counts are fine.
+					Add a day&apos;s (or week&apos;s) usage. Rough counts are fine.
 				</p>
 				<form className="mt-8 grid gap-6" method="post" onSubmit={onSubmit}>
 					<div className="grid gap-4 sm:grid-cols-2">
@@ -214,4 +210,9 @@ function LogUsage() {
 			</div>
 		</div>
 	);
-}
+};
+
+export const Route = createFileRoute("/_authed/log")({
+	head: () => ({ meta: [{ title: "Log usage · EcoQuery" }] }),
+	component: LogUsage,
+});

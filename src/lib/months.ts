@@ -37,10 +37,10 @@ export const daysInMonth = (ym: string): number => {
 };
 
 /** The month before a YYYY-MM key. */
-export function previousMonth(ym: string): string {
+export const previousMonth = (ym: string): string => {
 	const [y, m] = ym.split("-").map(Number);
 	return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
-}
+};
 
 const monthKey = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}`;
 
@@ -54,7 +54,7 @@ const emptyMonth = (month: string): MonthRow => ({
  * Inserts zero-value months so gaps in usage show as gaps on a timeline.
  * Rows must be sorted by month. `until` extends the range to a later month.
  */
-export function fillMonths(rows: MonthRow[], until?: string): MonthRow[] {
+export const fillMonths = (rows: MonthRow[], until?: string): MonthRow[] => {
 	if (rows.length === 0) {
 		return [];
 	}
@@ -75,4 +75,4 @@ export function fillMonths(rows: MonthRow[], until?: string): MonthRow[] {
 		out.push(byMonth.get(key) ?? emptyMonth(key));
 	}
 	return out;
-}
+};

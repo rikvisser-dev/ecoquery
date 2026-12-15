@@ -2,9 +2,10 @@ import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect } from "react";
+
 import { captureError } from "#/lib/analytics";
 
-export function ErrorPage({ error }: ErrorComponentProps) {
+export const ErrorPage = ({ error }: ErrorComponentProps) => {
 	const router = useRouter();
 	const queryErrorResetBoundary = useQueryErrorResetBoundary();
 	const unauthorized =
@@ -50,4 +51,4 @@ export function ErrorPage({ error }: ErrorComponentProps) {
 			</div>
 		</div>
 	);
-}
+};

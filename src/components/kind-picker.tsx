@@ -1,10 +1,11 @@
 import { useCallback } from "react";
+
 import { PixelIcon } from "#/components/pixel-icon";
 import type { InteractionKind } from "#/lib/impact";
 import { formatEnergy, INTERACTION_TYPES, totalWhPerUnit } from "#/lib/impact";
 
 /** Radio list for choosing an interaction type, showing each one's energy. */
-export function KindPicker({
+export const KindPicker = ({
 	name,
 	legend,
 	value,
@@ -14,7 +15,7 @@ export function KindPicker({
 	legend: string;
 	value: InteractionKind;
 	onChange: (kind: InteractionKind) => void;
-}) {
+}) => {
 	const pick = useCallback(
 		(e: React.ChangeEvent<HTMLInputElement>) => {
 			onChange(e.currentTarget.value as InteractionKind);
@@ -56,4 +57,4 @@ export function KindPicker({
 			</div>
 		</fieldset>
 	);
-}
+};

@@ -40,7 +40,7 @@ const request = (cookie?: string, url = "https://ecoquery.eu/dashboard") =>
 
 const respond = () => Promise.resolve({ response: new Response("ok") });
 
-describe("withReadReplicas", () => {
+describe(withReadReplicas, () => {
 	it("starts unconstrained and saves the new bookmark in a cookie", async () => {
 		const { database, opened } = fakeDatabase(AFTER_WRITE);
 		const replicated = withReadReplicas(database, COOKIE);
@@ -50,7 +50,7 @@ describe("withReadReplicas", () => {
 			return respond();
 		});
 
-		expect(opened).toEqual(["first-unconstrained"]);
+		expect(opened).toStrictEqual(["first-unconstrained"]);
 		expect(response.headers.get("set-cookie")).toBe(
 			`${COOKIE}=${AFTER_WRITE}; Path=/; Max-Age=3600; HttpOnly; SameSite=Lax; Secure`
 		);
@@ -68,7 +68,7 @@ describe("withReadReplicas", () => {
 			}
 		);
 
-		expect(opened).toEqual([START]);
+		expect(opened).toStrictEqual([START]);
 		// Unchanged bookmark: nothing to send back.
 		expect(response.headers.get("set-cookie")).toBeNull();
 	});
@@ -84,7 +84,7 @@ describe("withReadReplicas", () => {
 		});
 
 		expect(opened).toHaveLength(1);
-		expect(queries).toEqual(["session: select 1", "session: select 2"]);
+		expect(queries).toStrictEqual(["session: select 1", "session: select 2"]);
 	});
 
 	it("ignores a cookie that isn't a bookmark", async () => {
@@ -96,7 +96,7 @@ describe("withReadReplicas", () => {
 			return respond();
 		});
 
-		expect(opened).toEqual(["first-unconstrained"]);
+		expect(opened).toStrictEqual(["first-unconstrained"]);
 	});
 
 	it("sets no cookie when the request never queries", async () => {
@@ -105,7 +105,7 @@ describe("withReadReplicas", () => {
 
 		const { response } = await runWithReadReplicas(request(), respond);
 
-		expect(opened).toEqual([]);
+		expect(opened).toStrictEqual([]);
 		expect(response.headers.get("set-cookie")).toBeNull();
 	});
 
@@ -145,7 +145,7 @@ describe("withReadReplicas", () => {
 		const { database, opened, queries } = fakeDatabase(AFTER_WRITE);
 		withReadReplicas(database, COOKIE).prepare("select 1");
 
-		expect(opened).toEqual([]);
-		expect(queries).toEqual(["primary: select 1"]);
+		expect(opened).toStrictEqual([]);
+		expect(queries).toStrictEqual(["primary: select 1"]);
 	});
 });

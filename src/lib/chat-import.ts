@@ -151,7 +151,8 @@ export const toChatImport = (raw: unknown, now: Date): ChatImport => {
 		...r,
 		energyWh: estimateEnergyWh(r.kind, r.count),
 	}));
-	const dates = input.days.map((d) => d.date).sort();
+	const dates = input.days.map((d) => d.date);
+	dates.sort();
 	const ranges = rows.map((r) => energyRangeWh(r.kind, r.count));
 	return {
 		provider: input.provider,

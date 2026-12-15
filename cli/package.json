@@ -5,21 +5,20 @@
 	"keywords": [
 		"ai",
 		"carbon",
-		"energy",
-		"sustainability",
-		"mcp",
 		"claude-code",
-		"cli"
+		"cli",
+		"energy",
+		"mcp",
+		"sustainability"
 	],
 	"homepage": "https://ecoquery.eu",
 	"bugs": "https://github.com/rivi-software/ecoquery/issues",
+	"license": "PolyForm-Shield-1.0.0",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/rivi-software/ecoquery.git",
 		"directory": "cli"
 	},
-	"license": "PolyForm-Shield-1.0.0",
-	"type": "module",
 	"bin": {
 		"ecoquery": "ecoquery.mjs"
 	},
@@ -28,11 +27,12 @@
 		"README.md",
 		"LICENSE.md"
 	],
-	"engines": {
-		"node": ">=18.17"
-	},
+	"type": "module",
 	"publishConfig": {
 		"access": "public",
 		"provenance": false
+	},
+	"engines": {
+		"node": ">=18.17"
 	}
 }

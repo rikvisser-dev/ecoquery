@@ -4,8 +4,8 @@ name: Publish CLI
 # on npm yet. Bump `version` there and `VERSION` in cli/ecoquery.mjs together.
 on:
   push:
-    branches: [ main ]
-    paths: [ cli/** ]
+    branches: [main]
+    paths: [cli/**]
   workflow_dispatch:
 
 permissions:

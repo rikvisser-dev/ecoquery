@@ -14,7 +14,7 @@ describe("API tokens", () => {
 		const a = generateToken();
 		const b = generateToken();
 		expect(a).not.toBe(b);
-		expect(a.startsWith("eq_")).toBe(true);
+		expect(a.startsWith("eq_")).toBeTruthy();
 		expect(bearerToken(`Bearer ${a}`)).toBe(a);
 		expect(bearerToken(`bearer   ${a}`)).toBe(a);
 	});
@@ -31,13 +31,13 @@ describe("API tokens", () => {
 		const token = generateToken();
 		const hash = await hashToken(token);
 		expect(hash).toMatch(SHA256_HEX);
-		expect(await hashToken(token)).toBe(hash);
-		expect(await hashToken(generateToken())).not.toBe(hash);
+		await expect(hashToken(token)).resolves.toBe(hash);
+		await expect(hashToken(generateToken())).resolves.not.toBe(hash);
 	});
 
 	it("keeps a short prefix in clear", () => {
 		const token = generateToken();
 		expect(tokenPrefix(token)).toHaveLength(10);
-		expect(token.startsWith(tokenPrefix(token))).toBe(true);
+		expect(token.startsWith(tokenPrefix(token))).toBeTruthy();
 	});
 });

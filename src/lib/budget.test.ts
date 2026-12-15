@@ -7,7 +7,7 @@ import { estimateEnergyWh, formatEnergy } from "./impact";
 const PROMPT_WH = estimateEnergyWh("text-standard", 1);
 const EACH = `at ${formatEnergy(PROMPT_WH)} each, training share included.`;
 
-describe("describeBudget", () => {
+describe(describeBudget, () => {
 	it("counts a prompt as logged usage does, not by inference alone", () => {
 		// A standard prompt's inference alone is 1 Wh; the budget has to cover
 		// the training share that every logged prompt carries too.

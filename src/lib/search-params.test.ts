@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { pageParam, textParam } from "./search-params";
 
-describe("textParam", () => {
+describe(textParam, () => {
 	it("keeps text", () => {
 		expect(textParam("/dashboard")).toBe("/dashboard");
 		expect(textParam("")).toBe("");
@@ -16,18 +16,16 @@ describe("textParam", () => {
 	});
 });
 
-describe("pageParam", () => {
+describe(pageParam, () => {
 	it("keeps whole numbers from 1 up", () => {
 		expect(pageParam(1)).toBe(1);
 		expect(pageParam(37)).toBe(37);
 	});
 
-	it("falls back to the first page", () => {
-		expect(pageParam(undefined)).toBe(1);
-		expect(pageParam(0)).toBe(1);
-		expect(pageParam(-2)).toBe(1);
-		expect(pageParam(1.5)).toBe(1);
-		expect(pageParam(Number.NaN)).toBe(1);
-		expect(pageParam("2")).toBe(1);
-	});
+	it.each([undefined, 0, -2, 1.5, Number.NaN, "2"])(
+		"falls back to the first page for %s",
+		(value) => {
+			expect(pageParam(value)).toBe(1);
+		}
+	);
 });
