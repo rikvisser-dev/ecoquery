@@ -53,7 +53,11 @@ function ForgotPassword() {
 						Enter the email you signed up with and we'll send a link to choose a
 						new password.
 					</p>
-					<form className="mt-9 grid max-w-md gap-5" onSubmit={onSubmit}>
+					<form
+						className="mt-9 grid max-w-md gap-5"
+						method="post"
+						onSubmit={onSubmit}
+					>
 						<label className="field">
 							Email
 							<input autoComplete="email" name="email" required type="email" />

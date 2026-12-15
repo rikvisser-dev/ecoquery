@@ -99,7 +99,7 @@ function Settings() {
 			</Section>
 
 			<Section
-				description="Let AI agents log their own usage. Claude Code can log every reply through a hook; any agent that speaks MCP can log through the EcoQuery server; anything else can use the HTTP API. A token only logs usage and reads totals. It can't see or change your account."
+				description="Let AI agents log their own usage. Make a token, paste the prompt you get into your agent, and it sets itself up: Claude Code logs every reply through a hook, and other agents log through the EcoQuery MCP server or the HTTP API. A token only logs usage and reads totals. It can't see or change your account."
 				title="Agents"
 			>
 				<AgentTokens onChanged={refresh} tokens={tokens} />
@@ -172,7 +172,7 @@ function EstimateForm({
 	);
 
 	return (
-		<form className="grid gap-6" onSubmit={onSubmit}>
+		<form className="grid gap-6" method="post" onSubmit={onSubmit}>
 			<fieldset className="m-0 min-w-0 border-0 p-0">
 				<legend className="mb-2 p-0 text-[10.5px] tracking-[0.14em] uppercase">
 					Carbon assumption
@@ -257,7 +257,7 @@ function ProfileForm({ name, onSaved }: { name: string; onSaved: () => void }) {
 	);
 
 	return (
-		<form className="grid gap-5" onSubmit={onSubmit}>
+		<form className="grid gap-5" method="post" onSubmit={onSubmit}>
 			<label className="field">
 				Name
 				<input defaultValue={name} maxLength={80} name="name" required />
@@ -293,7 +293,7 @@ function PasswordForm() {
 	}, []);
 
 	return (
-		<form className="grid gap-5" onSubmit={onSubmit}>
+		<form className="grid gap-5" method="post" onSubmit={onSubmit}>
 			<label className="field">
 				Current password
 				<input
@@ -456,7 +456,7 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
 	);
 
 	return (
-		<form className="grid gap-5" onSubmit={onSubmit}>
+		<form className="grid gap-5" method="post" onSubmit={onSubmit}>
 			<label className="field">
 				Confirm with your password
 				<input
