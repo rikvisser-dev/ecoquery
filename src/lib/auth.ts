@@ -8,6 +8,8 @@ import * as schema from "#/db/schema";
 
 const FROM = { name: "EcoQuery", email: "no-reply@ecoquery.eu" };
 
+const SESSION_COOKIE_CACHE_SECONDS = 5 * 60;
+
 function resetEmail(name: string, url: string) {
 	const text = [
 		`Hi ${name},`,
@@ -46,6 +48,13 @@ export const auth = betterAuth({
 			rateLimit: schema.rateLimit,
 		},
 	}),
+	session: {
+		// Every page load checks the session (src/routes/__root.tsx) and so does
+		// every signed-in server function. A signed cookie answers those for five
+		// minutes instead of two D1 reads each time. The cost: a session revoked on
+		// another device keeps working there for up to five minutes.
+		cookieCache: { enabled: true, maxAge: SESSION_COOKIE_CACHE_SECONDS },
+	},
 	user: {
 		// Lets signed-in users delete their own account from Settings
 		deleteUser: { enabled: true },
