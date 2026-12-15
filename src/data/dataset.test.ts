@@ -3,36 +3,46 @@ import { describe, expect, it } from "vitest";
 import { DATASET } from "./index";
 import { formatValue, SOURCE_TYPES, TOPICS, toCsv } from "./schema";
 
+const HTTPS_URL = /^https:\/\//u;
+const PUBLISHED_DATE = /^\d{4}(?:-\d{2}){0,2}$/u;
+
 describe("dataset integrity", () => {
 	it("has unique ids", () => {
 		const ids = DATASET.map((d) => d.id);
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 
-	it.each(
-		DATASET.map((d) => [d.id, d] as const),
-	)("%s is complete", (_id, d) => {
-		expect(TOPICS).toHaveProperty(d.topic);
-		expect(SOURCE_TYPES).toHaveProperty(d.source.type);
-		expect(d.metric.length).toBeGreaterThan(3);
-		expect(d.subject.length).toBeGreaterThan(1);
-		expect(d.unit.length).toBeGreaterThan(0);
-		// A figure, or both ends of a range
-		expect(d.value !== null || (d.low !== null && d.high !== null)).toBe(true);
-		if (d.low !== null && d.high !== null)
-			expect(d.low).toBeLessThanOrEqual(d.high);
-		expect(d.source.url).toMatch(/^https:\/\//);
-		expect(d.source.published).toMatch(/^\d{4}(-\d{2}){0,2}$/);
-		expect(d.source.title.length).toBeGreaterThan(3);
-		expect(d.boundary.length).toBeGreaterThan(10);
-		expect(d.quote.length).toBeGreaterThan(10);
-		expect(typeof d.verified).toBe("boolean");
-	});
+	it.each(DATASET.map((d) => [d.id, d] as const))(
+		"%s is complete",
+		(_id, d) => {
+			expect(TOPICS).toHaveProperty(d.topic);
+			expect(SOURCE_TYPES).toHaveProperty(d.source.type);
+			expect(d.metric.length).toBeGreaterThan(3);
+			expect(d.subject.length).toBeGreaterThan(1);
+			expect(d.unit.length).toBeGreaterThan(0);
+			// A figure, or both ends of a range
+			expect(d.value !== null || (d.low !== null && d.high !== null)).toBe(
+				true
+			);
+			// A missing end of the range always passes
+			expect(d.low ?? Number.NEGATIVE_INFINITY).toBeLessThanOrEqual(
+				d.high ?? Number.POSITIVE_INFINITY
+			);
+			expect(d.source.url).toMatch(HTTPS_URL);
+			expect(d.source.published).toMatch(PUBLISHED_DATE);
+			expect(d.source.title.length).toBeGreaterThan(3);
+			expect(d.boundary.length).toBeGreaterThan(10);
+			expect(d.quote.length).toBeGreaterThan(10);
+			expect(typeof d.verified).toBe("boolean");
+		}
+	);
 });
 
 describe("balance", () => {
 	it("is not dominated by company self-reports", () => {
-		if (DATASET.length === 0) return;
+		if (DATASET.length === 0) {
+			return;
+		}
 		const vendor = DATASET.filter((d) => d.source.type === "vendor").length;
 		expect(vendor / DATASET.length).toBeLessThan(0.35);
 	});
@@ -44,7 +54,9 @@ describe("balance", () => {
 			"water",
 		] as const) {
 			const rows = DATASET.filter((d) => d.topic === topic);
-			if (rows.length === 0) continue;
+			if (rows.length === 0) {
+				continue;
+			}
 			expect(rows.some((d) => d.source.type !== "vendor")).toBe(true);
 		}
 	});
@@ -53,10 +65,10 @@ describe("balance", () => {
 describe("formatting", () => {
 	it("shows a value, or a range when there is no central figure", () => {
 		expect(
-			formatValue({ value: 0.24, low: null, high: null, unit: "Wh" }),
+			formatValue({ value: 0.24, low: null, high: null, unit: "Wh" })
 		).toBe("0.24 Wh");
 		expect(formatValue({ value: null, low: 85, high: 134, unit: "TWh" })).toBe(
-			"85 to 134 TWh",
+			"85 to 134 TWh"
 		);
 	});
 

@@ -104,19 +104,21 @@ export function PixelIcon({
 	const s = Math.max(w, h);
 	let d = "";
 	rows.forEach((row, y) => {
-		for (let x = 0; x < row.length; x++) {
-			if (row[x] === "#") d += `M${x + (s - w) / 2} ${y + (s - h) / 2}h1v1h-1z`;
+		for (let x = 0; x < row.length; x += 1) {
+			if (row[x] === "#") {
+				d += `M${x + (s - w) / 2} ${y + (s - h) / 2}h1v1h-1z`;
+			}
 		}
 	});
 	return (
 		<svg
-			viewBox={`0 0 ${s} ${s}`}
-			width={size}
-			height={size}
-			shapeRendering="crispEdges"
 			aria-hidden="true"
 			className={className}
+			height={size}
+			shapeRendering="crispEdges"
 			style={{ flex: "none" }}
+			viewBox={`0 0 ${s} ${s}`}
+			width={size}
 		>
 			<path d={d} fill="currentColor" />
 		</svg>

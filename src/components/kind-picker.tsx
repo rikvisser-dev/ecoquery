@@ -1,10 +1,6 @@
 import { PixelIcon } from "#/components/pixel-icon";
-import {
-	formatEnergy,
-	INTERACTION_TYPES,
-	type InteractionKind,
-	totalWhPerUnit,
-} from "#/lib/impact";
+import type { InteractionKind } from "#/lib/impact";
+import { formatEnergy, INTERACTION_TYPES, totalWhPerUnit } from "#/lib/impact";
 
 /** Radio list for choosing an interaction type, showing each one's energy. */
 export function KindPicker({
@@ -26,16 +22,16 @@ export function KindPicker({
 			<div className="grid border-2">
 				{Object.entries(INTERACTION_TYPES).map(([key, t]) => (
 					<label
+						className="bg-card hover:bg-shade has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-stamp flex cursor-pointer items-center gap-3 border-b-2 px-3 py-2.5 last:border-b-0 has-[:focus-visible]:outline-3"
 						key={key}
-						className="flex cursor-pointer items-center gap-3 border-b-2 bg-card px-3 py-2.5 last:border-b-0 hover:bg-shade has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-stamp"
 					>
 						<input
-							type="radio"
-							name={name}
-							value={key}
 							checked={value === key}
-							onChange={() => onChange(key as InteractionKind)}
 							className="sr-only"
+							name={name}
+							onChange={() => onChange(key as InteractionKind)}
+							type="radio"
+							value={key}
 						/>
 						<PixelIcon name={key as InteractionKind} size={22} />
 						<span className="min-w-0 flex-1">

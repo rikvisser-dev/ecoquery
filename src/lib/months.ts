@@ -1,8 +1,8 @@
 export interface MonthRow {
+	count: number;
+	energyWh: number;
 	/** YYYY-MM */
 	month: string;
-	energyWh: number;
-	count: number;
 }
 
 /** "2025-03" -> "Mar 25" */
@@ -26,16 +26,20 @@ export function previousMonth(ym: string): string {
  * Rows must be sorted by month. `until` extends the range to a later month.
  */
 export function fillMonths(rows: MonthRow[], until?: string): MonthRow[] {
-	if (rows.length === 0) return [];
+	if (rows.length === 0) {
+		return [];
+	}
 	const byMonth = new Map(rows.map((r) => [r.month, r]));
-	const lastRow = rows[rows.length - 1].month;
+	const lastRow = (rows.at(-1) as MonthRow).month;
 	const last = until && until > lastRow ? until : lastRow;
 	const out: MonthRow[] = [];
 	let [y, m] = rows[0].month.split("-").map(Number);
 	while (true) {
 		const key = `${y}-${String(m).padStart(2, "0")}`;
 		out.push(byMonth.get(key) ?? { month: key, energyWh: 0, count: 0 });
-		if (key >= last) break;
+		if (key >= last) {
+			break;
+		}
 		m += 1;
 		if (m > 12) {
 			m = 1;

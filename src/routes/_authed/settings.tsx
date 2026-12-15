@@ -2,7 +2,8 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { authClient } from "#/lib/auth-client";
-import { DEFAULT_GRID, formatEnergy, GRIDS, type GridKey } from "#/lib/impact";
+import type { GridKey } from "#/lib/impact";
+import { DEFAULT_GRID, formatEnergy, GRIDS } from "#/lib/impact";
 import { deleteMyUsage, exportMyData, saveSettings } from "#/server/usage";
 import { useSettings } from "../_authed";
 
@@ -14,11 +15,13 @@ export const Route = createFileRoute("/_authed/settings")({
 type Status = { ok: boolean; text: string } | null;
 
 function StatusLine({ status }: { status: Status }) {
-	if (!status) return null;
+	if (!status) {
+		return null;
+	}
 	return (
 		<span
-			role={status.ok ? "status" : "alert"}
 			className={`text-xs ${status.ok ? "font-bold" : "text-destructive"}`}
+			role={status.ok ? "status" : "alert"}
 		>
 			{status.text}
 		</span>
@@ -38,9 +41,9 @@ function Section({
 		<section className="grid gap-x-10 gap-y-5 border-t-2 py-9 lg:grid-cols-[18rem_1fr]">
 			<div>
 				<h2 className="display m-0 text-3xl">{title}</h2>
-				<p className="mt-2 text-xs text-ink-soft">{description}</p>
+				<p className="text-ink-soft mt-2 text-xs">{description}</p>
 			</div>
-			<div className="min-w-0 max-w-xl">{children}</div>
+			<div className="max-w-xl min-w-0">{children}</div>
 		</section>
 	);
 }
@@ -54,9 +57,11 @@ function download(name: string, type: string, content: string) {
 	URL.revokeObjectURL(url);
 }
 
+const CSV_SPECIAL = /[",\n]/u;
+
 const csvCell = (v: unknown) => {
-	const s = v == null ? "" : String(v);
-	return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+	const s = v === null || v === undefined ? "" : String(v);
+	return CSV_SPECIAL.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 
 function Settings() {
@@ -70,37 +75,37 @@ function Settings() {
 			<h1 className="display mt-3 mb-10 text-5xl sm:text-6xl">Settings</h1>
 
 			<Section
-				title="Estimates"
 				description="These change how your numbers are worked out. Energy and water stay the same; only carbon depends on the grid."
+				title="Estimates"
 			>
 				<EstimateForm
-					grid={settings.grid as GridKey}
 					budget={settings.monthlyBudgetWh}
+					grid={settings.grid as GridKey}
 					onSaved={() => router.invalidate()}
 				/>
 			</Section>
 
-			<Section title="Profile" description="The name shown in the header.">
+			<Section description="The name shown in the header." title="Profile">
 				<ProfileForm name={user.name} onSaved={() => router.invalidate()} />
 			</Section>
 
 			<Section
-				title="Password"
 				description="Changing it signs you out everywhere else."
+				title="Password"
 			>
 				<PasswordForm />
 			</Section>
 
 			<Section
-				title="Your data"
 				description="Download everything stored about your usage, or clear it and start again."
+				title="Your data"
 			>
 				<DataActions onCleared={() => router.invalidate()} />
 			</Section>
 
 			<Section
-				title="Delete account"
 				description="Removes your account and all usage data for good. This cannot be undone."
+				title="Delete account"
 			>
 				<DeleteAccount
 					onDeleted={async () => {
@@ -123,7 +128,7 @@ function EstimateForm({
 	onSaved: () => void;
 }) {
 	const [grid, setGrid] = useState<GridKey>(
-		savedGrid in GRIDS ? savedGrid : DEFAULT_GRID,
+		savedGrid in GRIDS ? savedGrid : DEFAULT_GRID
 	);
 	const [budgetText, setBudgetText] = useState(budget ? String(budget) : "");
 	const [status, setStatus] = useState<Status>(null);
@@ -145,7 +150,7 @@ function EstimateForm({
 	}
 
 	return (
-		<form onSubmit={onSubmit} className="grid gap-6">
+		<form className="grid gap-6" onSubmit={onSubmit}>
 			<fieldset className="m-0 min-w-0 border-0 p-0">
 				<legend className="mb-2 p-0 text-[10.5px] tracking-[0.14em] uppercase">
 					Carbon assumption
@@ -153,16 +158,16 @@ function EstimateForm({
 				<div className="grid border-2">
 					{(Object.keys(GRIDS) as GridKey[]).map((key) => (
 						<label
+							className="bg-card hover:bg-shade has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-stamp flex cursor-pointer items-center gap-3 border-b-2 px-3 py-2.5 last:border-b-0 has-[:focus-visible]:outline-3"
 							key={key}
-							className="flex cursor-pointer items-center gap-3 border-b-2 bg-card px-3 py-2.5 last:border-b-0 hover:bg-shade has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-stamp"
 						>
 							<input
-								type="radio"
-								name="grid"
-								value={key}
 								checked={grid === key}
-								onChange={() => setGrid(key)}
 								className="sr-only"
+								name="grid"
+								onChange={() => setGrid(key)}
+								type="radio"
+								value={key}
 							/>
 							<span className="min-w-0 flex-1">
 								<span className="block font-bold">{GRIDS[key].label}</span>
@@ -176,7 +181,7 @@ function EstimateForm({
 						</label>
 					))}
 				</div>
-				<p className="mt-2 text-[11px] text-ink-soft">
+				<p className="text-ink-soft mt-2 text-[11px]">
 					What counts is the grid feeding the data centre, not where you live,
 					and providers rarely say. Pick the case you want to plan for.
 				</p>
@@ -185,15 +190,15 @@ function EstimateForm({
 			<label className="field">
 				Monthly energy budget, in Wh (optional)
 				<input
-					type="number"
-					min={1}
-					step="any"
 					inputMode="decimal"
-					placeholder="e.g. 200"
-					value={budgetText}
+					min={1}
 					onChange={(e) => setBudgetText(e.target.value)}
+					placeholder="e.g. 200"
+					step="any"
+					type="number"
+					value={budgetText}
 				/>
-				<span className="text-[11px] tracking-normal text-ink-soft normal-case">
+				<span className="text-ink-soft text-[11px] tracking-normal normal-case">
 					{Number(budgetText) > 0
 						? `${formatEnergy(Number(budgetText))} a month is about ${Math.round(Number(budgetText) / 0.3 / 30).toLocaleString()} standard chat prompts a day.`
 						: "Leave empty for no budget."}
@@ -201,7 +206,7 @@ function EstimateForm({
 			</label>
 
 			<div className="flex items-center gap-5">
-				<button type="submit" className="btn-primary">
+				<button className="btn-primary" type="submit">
 					Save estimates
 				</button>
 				<StatusLine status={status} />
@@ -216,24 +221,28 @@ function ProfileForm({ name, onSaved }: { name: string; onSaved: () => void }) {
 	async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
 		e.preventDefault();
 		const next = String(new FormData(e.currentTarget).get("name")).trim();
-		if (!next) return;
+		if (!next) {
+			return;
+		}
 		const { error } = await authClient.updateUser({ name: next });
 		setStatus(
 			error
 				? { ok: false, text: error.message ?? "Could not save." }
-				: { ok: true, text: "Saved ✓" },
+				: { ok: true, text: "Saved ✓" }
 		);
-		if (!error) onSaved();
+		if (!error) {
+			onSaved();
+		}
 	}
 
 	return (
-		<form onSubmit={onSubmit} className="grid gap-5">
+		<form className="grid gap-5" onSubmit={onSubmit}>
 			<label className="field">
 				Name
-				<input name="name" defaultValue={name} required maxLength={80} />
+				<input defaultValue={name} maxLength={80} name="name" required />
 			</label>
 			<div className="flex items-center gap-5">
-				<button type="submit" className="btn-primary">
+				<button className="btn-primary" type="submit">
 					Save name
 				</button>
 				<StatusLine status={status} />
@@ -263,28 +272,28 @@ function PasswordForm() {
 	}
 
 	return (
-		<form onSubmit={onSubmit} className="grid gap-5">
+		<form className="grid gap-5" onSubmit={onSubmit}>
 			<label className="field">
 				Current password
 				<input
-					name="current"
-					type="password"
-					required
 					autoComplete="current-password"
+					name="current"
+					required
+					type="password"
 				/>
 			</label>
 			<label className="field">
 				New password
 				<input
-					name="next"
-					type="password"
-					required
-					minLength={8}
 					autoComplete="new-password"
+					minLength={8}
+					name="next"
+					required
+					type="password"
 				/>
 			</label>
 			<div className="flex items-center gap-5">
-				<button type="submit" className="btn-primary">
+				<button className="btn-primary" type="submit">
 					Change password
 				</button>
 				<StatusLine status={status} />
@@ -304,7 +313,7 @@ function DataActions({ onCleared }: { onCleared: () => void }) {
 				download(
 					"ecoquery-data.json",
 					"application/json",
-					JSON.stringify(data, null, 2),
+					JSON.stringify(data, null, 2)
 				);
 			} else {
 				const header = [
@@ -319,12 +328,12 @@ function DataActions({ onCleared }: { onCleared: () => void }) {
 				const rows = data.entries.map((e) =>
 					[e.date, e.source, e.tool, e.kind, e.count, e.energyWh, e.note]
 						.map(csvCell)
-						.join(","),
+						.join(",")
 				);
 				download(
 					"ecoquery-usage.csv",
 					"text/csv",
-					[header.join(","), ...rows].join("\n"),
+					[header.join(","), ...rows].join("\n")
 				);
 			}
 		} catch {
@@ -336,16 +345,16 @@ function DataActions({ onCleared }: { onCleared: () => void }) {
 		<div className="grid gap-5">
 			<div className="flex flex-wrap gap-3">
 				<button
-					type="button"
 					className="btn-secondary"
 					onClick={() => exportAs("json")}
+					type="button"
 				>
 					Download JSON
 				</button>
 				<button
-					type="button"
 					className="btn-secondary"
 					onClick={() => exportAs("csv")}
+					type="button"
 				>
 					Download CSV
 				</button>
@@ -357,7 +366,6 @@ function DataActions({ onCleared }: { onCleared: () => void }) {
 							Delete every entry and import?
 						</span>
 						<button
-							type="button"
 							className="btn-secondary !border-stamp !text-stamp hover:!bg-stamp hover:!text-paper"
 							onClick={async () => {
 								try {
@@ -372,25 +380,26 @@ function DataActions({ onCleared }: { onCleared: () => void }) {
 								}
 								setConfirming(false);
 							}}
+							type="button"
 						>
 							Yes, delete it all
 						</button>
 						<button
-							type="button"
 							className="btn-secondary"
 							onClick={() => setConfirming(false)}
+							type="button"
 						>
 							Cancel
 						</button>
 					</>
 				) : (
 					<button
-						type="button"
 						className="btn-secondary"
 						onClick={() => {
 							setStatus(null);
 							setConfirming(true);
 						}}
+						type="button"
 					>
 						Clear all usage data
 					</button>
@@ -419,20 +428,20 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
 	}
 
 	return (
-		<form onSubmit={onSubmit} className="grid gap-5">
+		<form className="grid gap-5" onSubmit={onSubmit}>
 			<label className="field">
 				Confirm with your password
 				<input
-					name="password"
-					type="password"
-					required
 					autoComplete="current-password"
+					name="password"
+					required
+					type="password"
 				/>
 			</label>
 			<div className="flex items-center gap-5">
 				<button
-					type="submit"
 					className="btn-secondary !border-stamp !text-stamp hover:!bg-stamp hover:!text-paper"
+					type="submit"
 				>
 					Delete my account
 				</button>

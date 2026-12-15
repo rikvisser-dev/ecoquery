@@ -22,7 +22,9 @@ let client: Promise<PostHog> | undefined;
  * - visitors are never identified, so events are not tied to an account.
  */
 export function initAnalytics(): Promise<PostHog> | undefined {
-	if (typeof window === "undefined") return undefined;
+	if (typeof window === "undefined") {
+		return undefined;
+	}
 	client ??= Promise.all([
 		import("posthog-js"),
 		// Bundled so error tracking works without fetching scripts from PostHog

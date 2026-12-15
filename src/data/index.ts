@@ -9,7 +9,9 @@ const BY_ID = new Map(DATASET.map((d) => [d.id, d]));
 /** Looks up a record the model or the site cites. Throws on a bad id. */
 export function record(id: string): Datum {
 	const d = BY_ID.get(id);
-	if (!d) throw new Error(`No dataset record with id ${id}`);
+	if (!d) {
+		throw new Error(`No dataset record with id ${id}`);
+	}
 	return d;
 }
 

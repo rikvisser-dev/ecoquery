@@ -1,8 +1,5 @@
-import {
-	type ErrorComponentProps,
-	Link,
-	useRouter,
-} from "@tanstack/react-router";
+import type { ErrorComponentProps } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { captureError } from "#/lib/analytics";
 
@@ -12,7 +9,9 @@ export function ErrorPage({ error }: ErrorComponentProps) {
 		error instanceof Error && error.message === "Unauthorized";
 
 	useEffect(() => {
-		if (!unauthorized) captureError(error);
+		if (!unauthorized) {
+			captureError(error);
+		}
 	}, [error, unauthorized]);
 
 	return (
@@ -20,26 +19,26 @@ export function ErrorPage({ error }: ErrorComponentProps) {
 			<h1 className="display mt-4 text-6xl">
 				{unauthorized ? <>Please sign in again</> : <>Something went wrong</>}
 			</h1>
-			<p className="mx-auto mt-4 max-w-md text-ink-soft">
+			<p className="text-ink-soft mx-auto mt-4 max-w-md">
 				{unauthorized
 					? "Your session has ended."
 					: "The page hit an error. Your data is unaffected."}
 			</p>
 			<div className="mt-8 flex justify-center gap-4">
 				{unauthorized ? (
-					<Link to="/login" className="btn-primary">
+					<Link className="btn-primary" to="/login">
 						Sign in
 					</Link>
 				) : (
 					<button
-						type="button"
 						className="btn-primary"
 						onClick={() => router.invalidate()}
+						type="button"
 					>
 						Try again
 					</button>
 				)}
-				<Link to="/" className="btn-secondary">
+				<Link className="btn-secondary" to="/">
 					Back home
 				</Link>
 			</div>

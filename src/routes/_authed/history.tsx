@@ -1,13 +1,12 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { Trash2 } from "lucide-react";
 import { z } from "zod";
-
+import type { InteractionKind } from "#/lib/impact";
 import {
 	formatCo2,
 	formatEnergy,
 	formatKgCo2,
 	INTERACTION_TYPES,
-	type InteractionKind,
 	impactFromEnergy,
 } from "#/lib/impact";
 import { deleteEntry, getHistory } from "#/server/usage";
@@ -46,12 +45,12 @@ function History() {
 					<label className="field w-48">
 						Tool
 						<select
-							value={tool ?? ""}
 							onChange={(e) =>
 								navigate({
 									search: { page: 1, tool: e.target.value || undefined },
 								})
 							}
+							value={tool ?? ""}
 						>
 							<option value="">All tools</option>
 							{data.tools.map((t) => (
@@ -68,7 +67,7 @@ function History() {
 						No manual entries yet. Imported chats show up on the overview as
 						monthly totals.
 					</p>
-					<Link to="/log" className="btn-primary mt-6">
+					<Link className="btn-primary mt-6" to="/log">
 						Log usage
 					</Link>
 				</div>
@@ -87,7 +86,7 @@ function History() {
 						</thead>
 						<tbody>
 							{data.entries.map((e) => (
-								<tr key={e.id} className="border-t-2 align-top">
+								<tr className="border-t-2 align-top" key={e.id}>
 									<td className="p-3 whitespace-nowrap tabular-nums">
 										{e.date}
 									</td>
@@ -98,8 +97,8 @@ function History() {
 											INTERACTION_TYPES[e.kind as InteractionKind]?.label ??
 											e.kind
 										).toLowerCase()}
-										{e.note && (
-											<div className="text-[11px] text-ink-soft">{e.note}</div>
+										{Boolean(e.note) && (
+											<div className="text-ink-soft text-[11px]">{e.note}</div>
 										)}
 									</td>
 									<td className="p-3 text-right whitespace-nowrap tabular-nums">
@@ -110,13 +109,13 @@ function History() {
 									</td>
 									<td className="p-3 text-right">
 										<button
-											type="button"
 											aria-label={`Delete entry from ${e.date}`}
-											className="cursor-pointer hover:text-destructive"
+											className="hover:text-destructive cursor-pointer"
 											onClick={async () => {
 												await deleteEntry({ data: { id: e.id } });
 												await router.invalidate();
 											}}
+											type="button"
 										>
 											<Trash2 className="size-4" />
 										</button>
@@ -134,10 +133,10 @@ function History() {
 					className="flex items-center justify-between gap-4"
 				>
 					<Link
-						to="/history"
-						search={{ page: page - 1, tool }}
-						disabled={page <= 1}
 						className="btn-secondary aria-disabled:pointer-events-none aria-disabled:opacity-40"
+						disabled={page <= 1}
+						search={{ page: page - 1, tool }}
+						to="/history"
 					>
 						← Newer
 					</Link>
@@ -145,10 +144,10 @@ function History() {
 						Page {page} of {data.pages}
 					</span>
 					<Link
-						to="/history"
-						search={{ page: page + 1, tool }}
-						disabled={page >= data.pages}
 						className="btn-secondary aria-disabled:pointer-events-none aria-disabled:opacity-40"
+						disabled={page >= data.pages}
+						search={{ page: page + 1, tool }}
+						to="/history"
 					>
 						Older →
 					</Link>
