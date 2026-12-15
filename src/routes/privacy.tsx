@@ -16,6 +16,10 @@ const STORED = [
 		"A short-lived counter per IP address, used to block password guessing.",
 	],
 	[
+		"Request limits",
+		"Short-lived counters per IP address, and per account for changes you make, that stop floods of requests. They reset within a minute and are never written to the database.",
+	],
+	[
 		"Usage you log",
 		"The date, tool, kind of use, count and any note you type.",
 	],
@@ -31,6 +35,19 @@ const STORED = [
 	[
 		"Password resets",
 		"If you ask for one, a single-use link is emailed to you through Cloudflare and expires after an hour.",
+	],
+];
+
+const PROCESSORS = [
+	[
+		"Cloudflare",
+		"Hosts the site and its database, sends password-reset email and counts requests for the limits above. Like any web server it sees your IP address and browser with each request, and it keeps request logs for 7 days to find faults. Cloudflare runs a worldwide network, so a request may be handled outside the EU.",
+		"https://www.cloudflare.com/privacypolicy/",
+	],
+	[
+		"PostHog (EU)",
+		"Receives the anonymous analytics and error reports, stored in PostHog's EU region. Events are sent to this site first and forwarded from here, so your browser never connects to PostHog.",
+		"https://posthog.com/privacy",
 	],
 ];
 
@@ -68,6 +85,59 @@ function Privacy() {
 			</section>
 
 			<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
+				<h2 className="display m-0 text-3xl">Research and insights</h2>
+				<div className="max-w-[38rem] space-y-3">
+					<p className="m-0">
+						RIVI Software combines the usage people log and import, and the
+						anonymous analytics, into totals and averages across many accounts.
+						For example: how often people use AI tools each month, or how that
+						changes over time. These figures are used for research and insights
+						and may be published.
+					</p>
+					<p className="m-0">
+						Only combined figures ever leave the database. They never include
+						your name, email address, notes, or anything else that could
+						identify you, and groups too small to hide a single person are left
+						out.
+					</p>
+					<p className="m-0 text-ink-soft">
+						You can opt out at any time by emailing{" "}
+						<a href="mailto:privacy@rivi.software" className="link">
+							privacy@rivi.software
+						</a>
+						. Deleting your account also removes your data from future figures.
+						Figures that were already published stay as they are, since they
+						contain nothing about you personally.
+					</p>
+				</div>
+			</section>
+
+			<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
+				<h2 className="display m-0 text-3xl">Services used</h2>
+				<div className="max-w-[38rem]">
+					<p className="m-0 mb-4 text-ink-soft">
+						Two companies process data on this site's behalf. Neither may use it
+						for its own purposes. Your data is never sold, and nothing that
+						identifies you is shared with anyone else.
+					</p>
+					<dl className="m-0">
+						{PROCESSORS.map(([name, detail, policy]) => (
+							<div key={name} className="border-b py-3 first:pt-0">
+								<dt className="font-bold">{name}</dt>
+								<dd className="m-0 text-ink-soft">
+									{detail}{" "}
+									<a href={policy} className="link" rel="noopener">
+										Their privacy policy
+									</a>
+									.
+								</dd>
+							</div>
+						))}
+					</dl>
+				</div>
+			</section>
+
+			<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
 				<h2 className="display m-0 text-3xl">Not stored</h2>
 				<ul className="m-0 max-w-[38rem] list-none space-y-3 p-0">
 					{NOT_STORED.map((line) => (
@@ -90,6 +160,25 @@ function Privacy() {
 						you can download everything stored about your usage as JSON or CSV,
 						clear all usage data, or delete your account. Deleting the account
 						removes all of the above straight away.
+					</p>
+				</div>
+			</section>
+
+			<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
+				<h2 className="display m-0 text-3xl">Who runs this site</h2>
+				<div className="max-w-[38rem] space-y-3">
+					<p className="m-0">
+						EcoQuery is owned and operated by{" "}
+						<a href="https://rivi.software" className="link" rel="noopener">
+							RIVI Software
+						</a>
+						, which is responsible for the data described on this page. For
+						questions about your data, or to use your rights to see, correct or
+						delete it, email{" "}
+						<a href="mailto:privacy@rivi.software" className="link">
+							privacy@rivi.software
+						</a>
+						.
 					</p>
 				</div>
 			</section>
