@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { Trash2 } from "lucide-react";
+import { useCallback } from "react";
 import { z } from "zod";
+import { Select } from "#/components/select";
 import type { InteractionKind } from "#/lib/impact";
 import {
 	formatCo2,
@@ -30,6 +32,15 @@ function History() {
 	const navigate = Route.useNavigate();
 	const router = useRouter();
 	const gPerKwh = useGridIntensity();
+	const toolOptions = [
+		{ label: "All tools", value: "" },
+		...data.tools.map((t) => ({ label: t, value: t })),
+	];
+	const onTool = useCallback(
+		(next: string) =>
+			navigate({ search: { page: 1, tool: next || undefined } }),
+		[navigate]
+	);
 
 	return (
 		<div className="space-y-8">
@@ -43,22 +54,13 @@ function History() {
 					<h1 className="display mt-3 text-5xl sm:text-6xl">History</h1>
 				</div>
 				{data.tools.length > 1 && (
-					<label className="field w-48">
-						Tool
-						<select
-							onChange={(e) =>
-								navigate({
-									search: { page: 1, tool: e.target.value || undefined },
-								})
-							}
-							value={tool ?? ""}
-						>
-							<option value="">All tools</option>
-							{data.tools.map((t) => (
-								<option key={t}>{t}</option>
-							))}
-						</select>
-					</label>
+					<Select
+						className="w-48"
+						label="Tool"
+						onChange={onTool}
+						options={toolOptions}
+						value={tool ?? ""}
+					/>
 				)}
 			</header>
 

@@ -1,5 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { Checkbox } from "#/components/checkbox";
+import type { SelectOption } from "#/components/select";
+import { Select } from "#/components/select";
 import { ShareBar } from "#/components/share-bar";
 import { DATASET, DATASET_COMPILED, SOURCE_COUNT } from "#/data";
 import type { Datum, SourceType, Topic } from "#/data/schema";
@@ -116,6 +119,10 @@ function DataPage() {
 	const topicsPresent = TOPIC_KEYS.filter((t) =>
 		DATASET.some((d) => d.topic === t)
 	);
+	const topicOptions: SelectOption<Topic | "all">[] = [
+		{ label: "All topics", value: "all" },
+		...topicsPresent.map((t) => ({ label: TOPICS[t], value: t })),
+	];
 
 	return (
 		<div className="page-wrap py-16">
@@ -170,29 +177,20 @@ function DataPage() {
 			</header>
 
 			<div className="bg-paper sticky top-[4.4rem] z-10 flex flex-wrap items-end gap-x-8 gap-y-3 border-y-2 py-3">
-				<label className="field w-64">
-					Topic
-					<select
-						onChange={(e) => setTopic(e.target.value as Topic | "all")}
-						value={topic}
-					>
-						<option value="all">All topics</option>
-						{topicsPresent.map((t) => (
-							<option key={t} value={t}>
-								{TOPICS[t]}
-							</option>
-						))}
-					</select>
-				</label>
-				<label className="data flex cursor-pointer items-center gap-2 pb-2.5">
-					<input
-						checked={hideVendor}
-						className="accent-ink size-4"
-						onChange={(e) => setHideVendor(e.target.checked)}
-						type="checkbox"
-					/>
+				<Select
+					className="w-64"
+					label="Topic"
+					onChange={setTopic}
+					options={topicOptions}
+					value={topic}
+				/>
+				<Checkbox
+					checked={hideVendor}
+					className="data pb-2.5"
+					onChange={setHideVendor}
+				>
 					Hide company self-reports
-				</label>
+				</Checkbox>
 				<span className="data ml-auto pb-2.5">
 					{shown.length} of {DATASET.length} figures
 				</span>

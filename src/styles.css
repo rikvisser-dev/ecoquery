@@ -381,6 +381,421 @@
     outline: 3px solid var(--color-stamp);
     outline-offset: 0;
   }
+  .field-hint {
+    color: var(--color-ink-soft);
+    font-size: 11px;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  /*
+   * Form controls: Select and DatePicker open from a .control button,
+   * NumberField is a .stepper, Checkbox a .check, Slider a .slider.
+   */
+  .control {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border: 2px solid var(--color-ink);
+    background: var(--color-card);
+    color: var(--color-ink);
+    padding: 0.6rem 0.7rem;
+    font: 400 13px/1.4 var(--font-mono);
+    font-stretch: 87.5%;
+    letter-spacing: 0;
+    text-align: left;
+    text-transform: none;
+    cursor: pointer;
+  }
+  .control:hover {
+    background: var(--color-shade);
+  }
+  /* Open reads as pressed, like a pressed segment */
+  .control[aria-expanded="true"] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .control:focus-visible {
+    outline: 3px solid var(--color-stamp);
+    outline-offset: 0;
+  }
+  .control-chevron {
+    transition: transform 120ms steps(2);
+  }
+  .control[aria-expanded="true"] .control-chevron {
+    transform: rotate(180deg);
+  }
+
+  /* Feeds out of the trigger like paper from the printer */
+  .popover {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    left: 0;
+    width: max-content;
+    min-width: 100%;
+    max-width: min(28rem, calc(100vw - 32px));
+    font: 400 13px/1.4 var(--font-mono);
+    font-stretch: 87.5%;
+    letter-spacing: 0;
+    text-transform: none;
+    animation: feed-down 180ms steps(5) backwards;
+  }
+  .popover[data-side="top"] {
+    top: auto;
+    bottom: calc(100% + 6px);
+    animation-name: feed-up;
+  }
+  .popover[data-align="end"] {
+    left: auto;
+    right: 0;
+  }
+  /* Dithered drop shadow, as on the primary button. The popover's children
+     carry the background, so the shadow sits behind them. */
+  .popover::after {
+    content: "";
+    position: absolute;
+    inset: 6px -8px -8px 6px;
+    z-index: -1;
+    background: var(--d50) 0 0 / 4px 4px;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+
+  .menu {
+    position: relative;
+    max-height: min(20rem, 50vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 2px solid var(--color-ink);
+    background: var(--color-card);
+    padding: 4px 0;
+    scrollbar-color: var(--color-ink) var(--color-shade);
+    scrollbar-width: thin;
+  }
+  .menu-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 12px 7px 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  /* Highlighted from the keyboard or under the pointer: inverted */
+  .menu-option[data-active] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  /* The chosen one carries the same square as a kicker */
+  .menu-mark {
+    flex: none;
+    width: 8px;
+    height: 8px;
+  }
+  .menu-option[aria-selected="true"] {
+    font-weight: 700;
+  }
+  .menu-option[aria-selected="true"] .menu-mark {
+    background: currentColor;
+  }
+  .menu-hint {
+    flex: none;
+    padding-left: 16px;
+    font-size: 11px;
+    opacity: 0.7;
+  }
+
+  /* As wide as the trigger, within what a month grid needs and can use */
+  .popover:has(> .calendar) {
+    width: max(100%, 18rem);
+    min-width: 0;
+    max-width: min(22rem, calc(100vw - 32px));
+  }
+  .calendar {
+    position: relative;
+    border: 2px solid var(--color-ink);
+    background: var(--color-card);
+    padding: 10px 10px 8px;
+  }
+  .calendar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .calendar-title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 18px;
+    font-weight: 800;
+    font-variation-settings: "opsz" 96, "wdth" 92;
+    letter-spacing: -0.01em;
+  }
+  .calendar-nav,
+  .calendar-shortcut {
+    display: inline-grid;
+    place-items: center;
+    border: 2px solid var(--color-ink);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+  .calendar-nav {
+    width: 30px;
+    height: 30px;
+  }
+  .calendar-shortcut {
+    padding: 4px 10px;
+    font: 500 11px/1.3 var(--font-mono);
+    font-stretch: 87.5%;
+  }
+  .calendar-nav:hover:not(:disabled),
+  .calendar-shortcut:hover {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .calendar-nav:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+  .calendar-grid {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .calendar-grid th {
+    padding: 0 0 6px;
+    color: var(--color-ink-soft);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .calendar-grid td {
+    padding: 0;
+  }
+  .calendar-day {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-width: 36px;
+    height: 32px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .calendar-day:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+  .calendar-day[data-outside] {
+    color: var(--color-ink-soft);
+    opacity: 0.55;
+  }
+  .calendar-day[aria-current="date"] {
+    background: var(--color-highlight);
+  }
+  [aria-selected="true"] > .calendar-day {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-weight: 700;
+  }
+  /* Today and chosen: keep a highlight bar so today still shows */
+  [aria-selected="true"] > .calendar-day[aria-current="date"]::after {
+    content: "";
+    position: absolute;
+    left: 11px;
+    right: 11px;
+    bottom: 5px;
+    height: 3px;
+    background: var(--color-highlight);
+  }
+  .calendar-day:disabled {
+    opacity: 0.25;
+    cursor: not-allowed;
+  }
+  .calendar-day:focus-visible {
+    z-index: 1;
+    outline-offset: -1px;
+  }
+  .calendar-foot {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 2px dashed color-mix(in srgb, var(--color-ink) 55%, transparent);
+  }
+
+  .stepper {
+    display: flex;
+    border: 2px solid var(--color-ink);
+    background: var(--color-card);
+  }
+  .stepper:has(input:focus-visible) {
+    outline: 3px solid var(--color-stamp);
+  }
+  .stepper input[type="number"] {
+    flex: 1;
+    width: 0;
+    border: 0;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  .stepper input[type="number"]:focus-visible {
+    outline: none;
+  }
+  .stepper input::-webkit-inner-spin-button,
+  .stepper input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .stepper button {
+    display: grid;
+    flex: none;
+    width: 42px;
+    place-items: center;
+    border: 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .stepper button:first-child {
+    border-right: 2px solid var(--color-ink);
+  }
+  .stepper button:last-child {
+    border-left: 2px solid var(--color-ink);
+  }
+  .stepper button:hover:not(:disabled) {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .stepper button:active:not(:disabled) {
+    background: var(--d50) 0 0 / 4px 4px, var(--color-paper);
+    image-rendering: pixelated;
+    color: var(--color-ink);
+  }
+  .stepper button:disabled {
+    color: color-mix(in srgb, var(--color-ink) 30%, transparent);
+    cursor: not-allowed;
+  }
+
+  .check {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .check-box {
+    display: grid;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    place-items: center;
+    border: 2px solid var(--color-ink);
+    background: var(--color-card);
+    color: var(--color-paper);
+  }
+  .check-box svg {
+    visibility: hidden;
+  }
+  .check:hover .check-box {
+    background: var(--d25) 0 0 / 4px 4px, var(--color-card);
+    image-rendering: pixelated;
+  }
+  .check input:checked + .check-box {
+    background: var(--color-ink);
+  }
+  .check input:checked + .check-box svg {
+    visibility: visible;
+    animation: tick 150ms steps(3) backwards;
+  }
+  .check input:focus-visible + .check-box {
+    outline: 3px solid var(--color-stamp);
+    outline-offset: 2px;
+  }
+
+  /* Ink fills a dithered track up to a square handle with a grip line.
+     --fill (0 to 1) comes from the Slider component; the fill ends at the
+     handle's centre, which travels between half a handle from each end. */
+  .slider {
+    --handle: 14px;
+    display: block;
+    width: 100%;
+    height: 30px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .slider::-webkit-slider-runnable-track {
+    box-sizing: border-box;
+    height: 14px;
+    border: 2px solid var(--color-ink);
+    background:
+      linear-gradient(var(--color-ink), var(--color-ink)) 0 0 /
+        calc(var(--handle) / 2 + (100% - var(--handle)) * var(--fill, 0)) 100%
+        no-repeat,
+      var(--d25) 0 0 / 4px 4px,
+      var(--color-card);
+    image-rendering: pixelated;
+  }
+  .slider::-moz-range-track {
+    box-sizing: border-box;
+    height: 14px;
+    border: 2px solid var(--color-ink);
+    background:
+      linear-gradient(var(--color-ink), var(--color-ink)) 0 0 /
+        calc(var(--handle) / 2 + (100% - var(--handle)) * var(--fill, 0)) 100%
+        no-repeat,
+      var(--d25) 0 0 / 4px 4px,
+      var(--color-card);
+    image-rendering: pixelated;
+  }
+  .slider::-webkit-slider-thumb {
+    box-sizing: border-box;
+    width: var(--handle);
+    height: 28px;
+    margin-top: -9px;
+    border: 2px solid var(--color-ink);
+    border-radius: 0;
+    background:
+      linear-gradient(var(--color-paper), var(--color-paper)) 50% 50% / 2px 10px
+        no-repeat,
+      var(--color-ink);
+    -webkit-appearance: none;
+    appearance: none;
+    transition: transform 120ms steps(2);
+  }
+  .slider::-moz-range-thumb {
+    box-sizing: border-box;
+    width: var(--handle);
+    height: 28px;
+    border: 2px solid var(--color-ink);
+    border-radius: 0;
+    background:
+      linear-gradient(var(--color-paper), var(--color-paper)) 50% 50% / 2px 10px
+        no-repeat,
+      var(--color-ink);
+    transition: transform 120ms steps(2);
+  }
+  .slider:active::-webkit-slider-thumb {
+    transform: scaleY(1.15);
+  }
+  .slider:active::-moz-range-thumb {
+    transform: scaleY(1.15);
+  }
 
   /* Ticker tape */
   .tape {
@@ -754,6 +1169,28 @@
 @keyframes hop {
   50% {
     transform: translateY(-6px);
+  }
+}
+/* Popovers print out of their trigger; the negative insets keep the shadow */
+@keyframes feed-down {
+  from {
+    clip-path: inset(0 -12px 100% -12px);
+  }
+  to {
+    clip-path: inset(0 -12px -12px -12px);
+  }
+}
+@keyframes feed-up {
+  from {
+    clip-path: inset(100% -12px -12px -12px);
+  }
+  to {
+    clip-path: inset(-12px -12px -12px -12px);
+  }
+}
+@keyframes tick {
+  from {
+    clip-path: inset(0 100% 0 0);
   }
 }
 
