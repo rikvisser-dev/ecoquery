@@ -1,6 +1,7 @@
 import { createMiddleware, createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 
+import { toShard } from "#/db/shard-routing";
 import { auth } from "#/lib/auth";
 
 /** Returns the current session, or null when signed out. Safe to call anywhere. */
@@ -27,6 +28,12 @@ export const requireUser = createMiddleware({ type: "function" }).server(
 		if (!session) {
 			throw new Error("Unauthorized");
 		}
-		return next({ context: { userId: session.user.id } });
+		return next({
+			context: {
+				userId: session.user.id,
+				// Which database holds this user's usage data (src/db/shards.ts)
+				shard: toShard(session.user.shard),
+			},
+		});
 	}
 );

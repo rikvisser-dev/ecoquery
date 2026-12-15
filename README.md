@@ -9,7 +9,7 @@ Built with TanStack Start on Cloudflare Workers, D1 (via Drizzle ORM), Better Au
 ```bash
 npm install
 cp .dev.vars.example .dev.vars   # then set BETTER_AUTH_SECRET (npx -y @better-auth/cli secret)
-npm run db:migrate:local         # applies drizzle/*.sql to a local D1 in .cloudflare/
+npm run db:migrate:local         # applies drizzle/*.sql and drizzle-shard/*.sql to local D1s in .cloudflare/
 npm run dev                      # http://localhost:3000, running in workerd
 ```
 
@@ -32,6 +32,7 @@ The site runs on Cloudflare Workers with a D1 database (EU jurisdiction), manage
 ### D1 notes
 
 - Reads can come from read replicas. Each request uses one D1 session, and its bookmark is kept in the `d1-bookmark` cookie, so visitors always see their own writes (`src/db/replication.ts`). Replication is turned on per database with `cf d1 edit <id> --read-replication-mode auto`.
+- Usage data (`usage_entry`, `chat_import`, `user_settings`) is sharded by user over four databases. Shard 0 is the primary `DB`, which also holds auth and every user from before sharding. Shards 1–3 are `USAGE_SHARD_1`–`3`, and new sign-ups are spread over them. A user's shard is stored in `user.shard`. Routing is in `src/db/shard-routing.ts` and `src/db/shards.ts`. Shards have no `user` table, so account deletion clears the shard first (`deleteUsageData`). Shard migrations are generated into `drizzle-shard/`, and `db:generate` and `db:migrate:*` cover every database.
 - D1 has no interactive transactions. Multi-statement writes use `db.batch([...])`, which is atomic.
 - D1 caps bound parameters at 100 per statement, so bulk inserts are chunked (`ROWS_PER_INSERT` in `src/server/usage.ts`).
 - Imports are stored as monthly totals per kind and model to keep row counts small.

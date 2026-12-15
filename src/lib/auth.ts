@@ -5,6 +5,8 @@ import { tanstackStartCookies } from "better-auth/tanstack-start";
 
 import { db } from "#/db";
 import * as schema from "#/db/schema";
+import { shardForNewUser } from "#/db/shard-routing";
+import { deleteUsageData } from "#/db/shards";
 
 const FROM = { name: "EcoQuery", email: "no-reply@ecoquery.eu" };
 
@@ -56,8 +58,26 @@ export const auth = betterAuth({
 		cookieCache: { enabled: true, maxAge: SESSION_COOKIE_CACHE_SECONDS },
 	},
 	user: {
+		additionalFields: {
+			// Set on sign-up below; users can't choose it.
+			shard: { type: "number", required: false, input: false },
+		},
 		// Lets signed-in users delete their own account from Settings
-		deleteUser: { enabled: true },
+		deleteUser: {
+			enabled: true,
+			// Shard databases have no user table to cascade from, so the usage
+			// data goes first. If this fails, the account isn't deleted either.
+			beforeDelete: (user) => deleteUsageData(user.id),
+		},
+	},
+	databaseHooks: {
+		user: {
+			create: {
+				// Spread new users across the usage shards.
+				before: (user) =>
+					Promise.resolve({ data: { ...user, shard: shardForNewUser() } }),
+			},
+		},
 	},
 	emailAndPassword: {
 		enabled: true,
