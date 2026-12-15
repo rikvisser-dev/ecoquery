@@ -1,7 +1,18 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
+import {
+	AuthLayout,
+	ForgotPasswordLink,
+	FormAlert,
+	PasswordField,
+} from "#/components/auth-layout";
 import { authClient } from "#/lib/auth-client";
+
+const SUBMIT_LABEL = {
+	signin: { idle: "Sign in", pending: "Signing in…" },
+	signup: { idle: "Create account", pending: "Creating account…" },
+} as const;
 
 export function AuthForm({
 	mode,
@@ -14,10 +25,6 @@ export function AuthForm({
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 	const isSignup = mode === "signup";
-	let submitLabel = isSignup ? "Create account" : "Sign in";
-	if (pending) {
-		submitLabel = "Please wait…";
-	}
 
 	const onSubmit = useCallback(
 		async (e: React.FormEvent<HTMLFormElement>) => {
@@ -49,12 +56,26 @@ export function AuthForm({
 	);
 
 	return (
-		<div className="page-wrap py-16">
-			<h1 className="display text-5xl sm:text-6xl">
-				{isSignup ? "Create an account" : "Sign in"}
-			</h1>
-			<p className="text-ink-soft mt-5 max-w-md">
-				{isSignup ? (
+		<AuthLayout
+			footer={
+				isSignup ? (
+					<>
+						Have an account?{" "}
+						<Link className="link" to="/login">
+							Sign in
+						</Link>
+					</>
+				) : (
+					<>
+						New here?{" "}
+						<Link className="link" to="/signup">
+							Create an account
+						</Link>
+					</>
+				)
+			}
+			intro={
+				isSignup ? (
 					<>
 						An account keeps your logged usage and imports. It stores counts,
 						never the text of your chats.{" "}
@@ -64,14 +85,12 @@ export function AuthForm({
 					</>
 				) : (
 					"Use the email and password you signed up with."
-				)}
-			</p>
-
-			<form
-				className="mt-9 grid max-w-md gap-5"
-				method="post"
-				onSubmit={onSubmit}
-			>
+				)
+			}
+			kicker={isSignup ? "New account" : "Welcome back"}
+			title={isSignup ? "Create an account" : "Sign in"}
+		>
+			<form className="grid gap-5" method="post" onSubmit={onSubmit}>
 				{isSignup && (
 					<label className="field">
 						Name
@@ -82,52 +101,20 @@ export function AuthForm({
 					Email
 					<input autoComplete="email" name="email" required type="email" />
 				</label>
-				<label className="field">
-					Password{isSignup && " (8 characters or more)"}
-					<input
-						autoComplete={isSignup ? "new-password" : "current-password"}
-						minLength={8}
-						name="password"
-						required
-						type="password"
-					/>
-				</label>
-				{Boolean(error) && (
-					<p className="text-destructive m-0 text-xs" role="alert">
-						{error}
-					</p>
-				)}
-				<div className="mt-1 flex flex-wrap items-center gap-6">
-					<button className="btn-primary" disabled={pending} type="submit">
-						{submitLabel}
-					</button>
-					<span className="text-xs">
-						{!isSignup && (
-							<>
-								<Link className="link" to="/forgot-password">
-									Forgot password?
-								</Link>
-								{" · "}
-							</>
-						)}
-						{isSignup ? (
-							<>
-								Have an account?{" "}
-								<Link className="link" to="/login">
-									Sign in
-								</Link>
-							</>
-						) : (
-							<>
-								No account?{" "}
-								<Link className="link" to="/signup">
-									Create one
-								</Link>
-							</>
-						)}
-					</span>
-				</div>
+				<PasswordField
+					action={isSignup ? undefined : <ForgotPasswordLink />}
+					autoComplete={isSignup ? "new-password" : "current-password"}
+					hint={isSignup ? "8 characters or more" : undefined}
+				/>
+				{Boolean(error) && <FormAlert>{error}</FormAlert>}
+				<button
+					className="btn-primary auth-submit"
+					disabled={pending}
+					type="submit"
+				>
+					{SUBMIT_LABEL[mode][pending ? "pending" : "idle"]}
+				</button>
 			</form>
-		</div>
+		</AuthLayout>
 	);
 }

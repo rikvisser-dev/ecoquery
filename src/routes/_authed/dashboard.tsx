@@ -6,6 +6,7 @@ import { useCallback } from "react";
 import { BarList, ColumnChart, StatStrip } from "#/components/charts";
 import { CountUp } from "#/components/count-up";
 import { InsightList } from "#/components/insight-list";
+import { Receipt } from "#/components/receipt";
 import type { GridKey, InteractionKind } from "#/lib/impact";
 import {
 	DEFAULT_GRID,
@@ -21,7 +22,13 @@ import {
 } from "#/lib/impact";
 import { buildInsights } from "#/lib/insights";
 import { modelLabel } from "#/lib/models";
-import { fillMonths, monthLabel, previousMonth } from "#/lib/months";
+import {
+	daysInMonth,
+	fillMonths,
+	monthName,
+	monthTick,
+	previousMonth,
+} from "#/lib/months";
 import { dashboardQuery, deleteEntryMutation } from "#/lib/queries";
 import { useGridIntensity, useSettings } from "../_authed";
 
@@ -39,6 +46,12 @@ function kindLabel(kind: string) {
 
 /** Insights shown on the overview; the rest are on /insights. */
 const TOP_INSIGHTS = 2;
+
+/** Entries shown under "Recently logged"; the rest are in History. */
+const RECENT_ENTRIES = 5;
+
+/** Within this share of either end of the budget bar, "Today" sits inside it. */
+const TODAY_LABEL_EDGE = 0.12;
 
 const rounded = (n: number) =>
 	n < 10 ? n.toFixed(1) : Math.round(n).toLocaleString();
@@ -61,31 +74,42 @@ function leverTip(kind: string): string {
 	}
 }
 
-function PanelHeading({
+/** A section's label, with an optional link or note on the right. */
+const SectionHeading = ({
+	id,
 	title,
 	children,
 }: {
+	id?: string;
 	title: string;
 	children?: React.ReactNode;
-}) {
-	return (
-		<div className="mb-6 flex items-baseline justify-between gap-4">
-			<h2 className="m-0 text-[15px] font-bold">{title}</h2>
-			{Boolean(children) && <span className="text-xs">{children}</span>}
-		</div>
-	);
-}
+}) => (
+	<div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+		<h2 className="kicker m-0" id={id}>
+			{title}
+		</h2>
+		{Boolean(children) && <span className="text-xs">{children}</span>}
+	</div>
+);
 
 const kgTick = (g: number) => `${Number((g / 1000).toPrecision(2))} kg`;
 
-function DeleteEntryButton({ id }: { id: number }) {
+function DeleteEntryButton({
+	id,
+	date,
+	what,
+}: {
+	id: number;
+	date: string;
+	what: string;
+}) {
 	const { mutate, isPending } = useMutation(deleteEntryMutation);
 	const remove = useCallback(() => mutate(id), [id, mutate]);
 
 	return (
 		<button
-			aria-label="Delete entry"
-			className="hover:text-destructive cursor-pointer p-1 disabled:opacity-50"
+			aria-label={`Delete ${what} from ${date}`}
+			className="hover:text-destructive -mr-1 cursor-pointer p-1 disabled:opacity-50"
 			disabled={isPending}
 			onClick={remove}
 			type="button"
@@ -95,6 +119,196 @@ function DeleteEntryButton({ id }: { id: number }) {
 	);
 }
 
+/** Where "Today" sits over the budget bar: centred, or inside it near an end. */
+const todayLabelShift = (share: number): string => {
+	if (share < TODAY_LABEL_EDGE) {
+		return "0";
+	}
+	return share > 1 - TODAY_LABEL_EDGE ? "-100%" : "-50%";
+};
+
+/**
+ * This month's energy against the budget, with a mark for how much of the
+ * month has gone: a fill that stays left of the mark is on pace to stay
+ * within budget.
+ */
+const BudgetMeter = ({
+	usedWh,
+	budgetWh,
+	day,
+	days,
+}: {
+	usedWh: number;
+	budgetWh: number;
+	day: number;
+	days: number;
+}) => {
+	const used = usedWh / budgetWh;
+	const gone = Math.min(1, Math.max(0, day / days));
+	const over = usedWh > budgetWh;
+	return (
+		<div className="mt-7">
+			<div className="relative pt-5">
+				<span
+					aria-hidden
+					className="caption absolute top-0"
+					style={{
+						left: `${gone * 100}%`,
+						transform: `translateX(${todayLabelShift(gone)})`,
+					}}
+				>
+					Today
+				</span>
+				<div className="dither-25 h-3.5">
+					<div
+						className={`h-full ${over ? "bg-stamp" : "bg-ink"}`}
+						style={{ width: `${Math.min(100, used * 100)}%` }}
+					/>
+				</div>
+				<span
+					aria-hidden
+					className="budget-today"
+					style={{ left: `${gone * 100}%` }}
+				/>
+			</div>
+			<p className="mt-2 mb-0 text-xs">
+				{over ? (
+					<strong className="text-stamp">
+						Over your {formatEnergy(budgetWh)} energy budget by{" "}
+						{formatEnergy(usedWh - budgetWh)}
+					</strong>
+				) : (
+					<>
+						{Math.round(used * 100)}% of your {formatEnergy(budgetWh)} monthly
+						energy budget
+					</>
+				)}
+			</p>
+			<p className="text-ink-soft mt-1 mb-0 text-xs">
+				Day {day} of {days}
+				{over
+					? ""
+					: ` · on pace to ${used > gone ? "go over" : "stay within"} budget`}
+			</p>
+		</div>
+	);
+};
+
+interface RecentEntry {
+	count: number;
+	date: string;
+	energyWh: number;
+	id: number;
+	kind: string;
+	model: string | null;
+	note: string | null;
+	source: string;
+	tool: string;
+}
+
+/** The latest entries, as a ruled list that fits a phone. */
+const RecentList = ({ entries }: { entries: RecentEntry[] }) => (
+	<ul className="m-0 list-none border-b-2 p-0">
+		{entries.map((e) => {
+			const name = e.model ? modelLabel(e.model) : e.tool;
+			return (
+				<li
+					className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 border-t-2 py-3"
+					key={e.id}
+				>
+					<div className="min-w-0">
+						<div className="flex flex-wrap items-center gap-x-2.5">
+							<span className="font-bold">{name}</span>
+							{e.source === "agent" && (
+								<span className="caption border px-1.5 py-px">Agent</span>
+							)}
+						</div>
+						<div className="data text-ink-soft">
+							<time dateTime={e.date}>{e.date}</time> ·{" "}
+							{e.count.toLocaleString()} × {kindLabel(e.kind).toLowerCase()}
+							{Boolean(e.note) && <span> · {e.note}</span>}
+						</div>
+					</div>
+					<span className="data whitespace-nowrap tabular-nums">
+						{formatEnergy(e.energyWh)}
+					</span>
+					<DeleteEntryButton date={e.date} id={e.id} what={name} />
+				</li>
+			);
+		})}
+	</ul>
+);
+
+/** Ways to start counting, for an account with nothing logged yet. */
+const EmptyDashboard = ({ name }: { name: string }) => (
+	<div className="grid items-start gap-14 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16">
+		<div>
+			<div className="kicker">Hi {name}</div>
+			<h1 className="display mt-4 text-5xl sm:text-6xl">Nothing logged yet</h1>
+			<p className="text-ink-soft mt-5 max-w-lg">
+				Your footprint fills in as you count your AI use. There are three ways
+				to do that, and you can mix them.
+			</p>
+			<ol className="m-0 mt-9 list-none border-b-2 p-0">
+				<li className="start-step">
+					<span aria-hidden className="numeral text-4xl">
+						1
+					</span>
+					<div>
+						<h2 className="m-0 text-[15px] font-bold">
+							Let your agents log their own use
+						</h2>
+						<p className="text-ink-soft mt-1 mb-0 text-sm">
+							Make a token in Settings and paste the setup prompt into your
+							agent. Claude Code then logs every reply on its own.
+						</p>
+					</div>
+					<Link className="btn-primary mr-2" hash="agents" to="/settings">
+						Connect an agent
+					</Link>
+				</li>
+				<li className="start-step">
+					<span aria-hidden className="numeral text-4xl">
+						2
+					</span>
+					<div>
+						<h2 className="m-0 text-[15px] font-bold">
+							Import your chat history
+						</h2>
+						<p className="text-ink-soft mt-1 mb-0 text-sm">
+							Backfill months of use from a ChatGPT or Claude data export with
+							the ecoquery CLI. Only the counts are kept.
+						</p>
+					</div>
+					<Link className="btn-secondary" hash="your-data" to="/settings">
+						How to import
+					</Link>
+				</li>
+				<li className="start-step">
+					<span aria-hidden className="numeral text-4xl">
+						3
+					</span>
+					<div>
+						<h2 className="m-0 text-[15px] font-bold">Log usage by hand</h2>
+						<p className="text-ink-soft mt-1 mb-0 text-sm">
+							Add a day's or a week's use. Rough counts are fine.
+						</p>
+					</div>
+					<Link className="btn-secondary" to="/log">
+						Log usage
+					</Link>
+				</li>
+			</ol>
+		</div>
+		<Receipt
+			className="mx-auto"
+			energyWh={0}
+			footnote="Your totals print here once you log your first use."
+			item="Your AI use, counted"
+		/>
+	</div>
+);
+
 function Dashboard() {
 	const { user } = Route.useRouteContext();
 	const { data } = useSuspenseQuery(dashboardQuery(user.id));
@@ -102,30 +316,7 @@ function Dashboard() {
 	const gPerKwh = useGridIntensity();
 
 	if (data.totals.count === 0) {
-		return (
-			<div className="mx-auto max-w-2xl py-12 text-center">
-				<div className="kicker">Hi {user.name}</div>
-				<h1 className="display mt-4 text-5xl sm:text-6xl">
-					Nothing logged yet
-				</h1>
-				<p className="text-ink-soft mx-auto mt-5 max-w-lg">
-					Connect your AI agents so they log their own use, or log usage by
-					hand. To add your ChatGPT or Claude history,{" "}
-					<Link className="link" hash="your-data" to="/settings">
-						import its data export
-					</Link>{" "}
-					with the ecoquery CLI.
-				</p>
-				<div className="mt-8 flex justify-center gap-4">
-					<Link className="btn-primary" hash="agents" to="/settings">
-						Connect an agent
-					</Link>
-					<Link className="btn-secondary" to="/log">
-						Log usage
-					</Link>
-				</div>
-			</div>
-		);
+		return <EmptyDashboard name={user.name} />;
 	}
 
 	const total = impactFromEnergy(data.totals.energyWh, gPerKwh);
@@ -136,6 +327,8 @@ function Dashboard() {
 	const lastMonth = months.get(previousMonth(data.month))?.energyWh ?? 0;
 	const change = lastMonth > 0 ? (thisMonth - lastMonth) / lastMonth : null;
 	const budget = settings.monthlyBudgetWh;
+	const gridLabel =
+		GRIDS[settings.grid as GridKey]?.label ?? GRIDS[DEFAULT_GRID].label;
 	// The same usage at the lowest and highest published figures
 	const span = data.byKind.reduce(
 		(acc, k) => {
@@ -158,13 +351,16 @@ function Dashboard() {
 		day: data.day,
 		month: data.month,
 	}).slice(0, TOP_INSIGHTS);
+	const recent = data.recent.slice(0, RECENT_ENTRIES);
+	const firstMonth = data.byMonth[0]?.month ?? data.month;
 
 	return (
-		<div className="space-y-8">
-			<header className="flex flex-wrap items-end justify-between gap-4">
+		<div className="space-y-6 sm:space-y-8">
+			<header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5 pb-2">
 				<div>
 					<div className="kicker">
-						{data.totals.count.toLocaleString()} interactions tracked
+						{data.totals.count.toLocaleString()} interactions since{" "}
+						{monthName(firstMonth)}
 					</div>
 					<h1 className="display mt-3 text-5xl sm:text-6xl">
 						Your carbon footprint
@@ -178,16 +374,28 @@ function Dashboard() {
 			<StatStrip
 				items={[
 					{
-						label: "Carbon footprint · kg CO₂e",
+						icon: "cloud",
+						label: "Carbon · kg CO₂e",
 						value: <CountUp format={formatKg} value={total.co2g} />,
-						hint: `Published range ${formatKg(co2(span.lowWh))} to ${formatKg(co2(span.highWh))} · ≈ ${rounded(total.co2g * EQUIVALENTS.carKmPerGCo2)} km by petrol car · ${GRIDS[settings.grid as GridKey]?.label ?? GRIDS[DEFAULT_GRID].label}`,
+						hint: (
+							<>
+								≈ {rounded(total.co2g * EQUIVALENTS.carKmPerGCo2)} km by petrol
+								car. Published range {formatKg(co2(span.lowWh))} to{" "}
+								{formatKg(co2(span.highWh))} ·{" "}
+								<Link className="link" to="/settings">
+									{gridLabel}
+								</Link>
+							</>
+						),
 					},
 					{
+						icon: "bolt",
 						label: "Energy",
 						value: <CountUp format={formatEnergy} value={total.energyWh} />,
 						hint: `≈ ${rounded(total.energyWh * EQUIVALENTS.phoneChargesPerWh)} phone charges`,
 					},
 					{
+						icon: "drop",
 						label: "Water",
 						value: <CountUp format={formatWater} value={total.waterMl} />,
 						hint: `${formatWater(total.waterOnsiteMl)} for cooling on site, the rest for generating the electricity`,
@@ -195,96 +403,79 @@ function Dashboard() {
 				]}
 			/>
 
-			<div className="grid gap-8 lg:grid-cols-2">
-				<section className="panel p-6">
-					<PanelHeading title={`This month · ${monthLabel(data.month)}`}>
+			<section
+				aria-labelledby="this-month"
+				className="panel grid lg:grid-cols-[minmax(0,5fr)_minmax(0,9fr)]"
+			>
+				<div className="p-5 sm:p-6 lg:border-r-2">
+					<SectionHeading id="this-month" title="This month">
 						{change === null
 							? "No data for last month"
 							: `${change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(change * 100))}% vs last month`}
-					</PanelHeading>
-					<div className="numeral text-6xl">
+					</SectionHeading>
+					<p className="m-0 font-bold">{monthName(data.month)}</p>
+					<div className="numeral mt-5 text-6xl">
 						<CountUp format={formatKg} value={co2(thisMonth)} />
 					</div>
-					<p className="text-ink-soft mt-3 text-xs">
+					<p className="text-ink-soft mt-3 mb-0 text-xs">
 						CO₂e, from {formatEnergy(thisMonth)} of electricity
 					</p>
 					{budget ? (
-						<div className="mt-6">
-							<div className="dither-25 h-3.5">
-								<div
-									className={`h-full ${thisMonth > budget ? "bg-stamp" : "bg-ink"}`}
-									style={{
-										width: `${Math.min(100, (thisMonth / budget) * 100)}%`,
-									}}
-								/>
-							</div>
-							<p className="mt-2 text-xs">
-								{thisMonth > budget ? (
-									<strong className="text-stamp">
-										Over your {formatEnergy(budget)} energy budget by{" "}
-										{formatEnergy(thisMonth - budget)}
-									</strong>
-								) : (
-									<>
-										{Math.round((thisMonth / budget) * 100)}% of your{" "}
-										{formatEnergy(budget)} monthly energy budget
-									</>
-								)}
-							</p>
-						</div>
+						<BudgetMeter
+							budgetWh={budget}
+							day={data.day}
+							days={daysInMonth(data.month)}
+							usedWh={thisMonth}
+						/>
 					) : (
-						<p className="mt-6 text-xs">
+						<p className="mt-7 mb-0 text-xs">
 							<Link className="link" to="/settings">
 								Set a monthly budget
 							</Link>{" "}
 							to track yourself against it.
 						</p>
 					)}
-				</section>
+				</div>
+				<div className="border-t-2 p-5 sm:p-6 lg:border-t-0">
+					<SectionHeading title="Carbon per month">
+						kg CO₂e, estimated
+					</SectionHeading>
+					<ColumnChart
+						data={fillMonths(data.byMonth, data.month).map((m) => ({
+							label: monthName(m.month),
+							tick: monthTick(m.month),
+							partial: m.month === data.month,
+							value: co2(m.energyWh),
+							display: `${formatKgCo2(co2(m.energyWh))} · ${formatEnergy(m.energyWh)} · ${m.count.toLocaleString()} interactions`,
+						}))}
+						formatTick={kgTick}
+						height={210}
+						partialLabel="This month so far"
+						reference={
+							budget ? { label: "Budget", value: co2(budget) } : undefined
+						}
+						title="Estimated carbon footprint per month"
+					/>
+				</div>
+			</section>
 
-				<section className="panel p-6">
-					<PanelHeading title="Where most of it comes from" />
+			<div className="grid gap-6 sm:gap-8 md:grid-cols-2 lg:grid-cols-3">
+				<section className="panel bg-wash p-5 sm:p-6 md:col-span-2 lg:col-span-1">
+					<SectionHeading title="Where most of it comes from" />
 					<div className="numeral text-6xl">{topShare}%</div>
-					<p className="mt-4">
+					<p className="mt-4 mb-0">
 						of your footprint comes from{" "}
 						<strong>{kindLabel(top.kind).toLowerCase()}</strong>.
 					</p>
-					<p className="text-ink-soft mt-2 text-xs">
+					<p className="mt-3 mb-0 text-xs">
 						{leverTip(top.kind)}{" "}
-						<Link className="link text-ink" to="/reduce">
+						<Link className="link" to="/reduce">
 							More ways to cut it
 						</Link>
 					</p>
 				</section>
-			</div>
-
-			{insights.length > 0 && (
-				<section className="panel p-6">
-					<PanelHeading title="Your top tips">
-						<Link className="link" to="/insights">
-							All insights →
-						</Link>
-					</PanelHeading>
-					<InsightList gPerKwh={gPerKwh} insights={insights} />
-				</section>
-			)}
-
-			<section className="panel p-6">
-				<PanelHeading title="Carbon per month">kg CO₂e, estimated</PanelHeading>
-				<ColumnChart
-					data={fillMonths(data.byMonth, data.month).map((m) => ({
-						label: monthLabel(m.month),
-						value: co2(m.energyWh),
-						display: `${formatKgCo2(co2(m.energyWh))} · ${formatEnergy(m.energyWh)} · ${m.count.toLocaleString()} interactions`,
-					}))}
-					formatTick={kgTick}
-					title="Estimated carbon footprint per month"
-				/>
-			</section>
-
-			<div className="grid gap-8 lg:grid-cols-2">
-				<section className="panel p-6">
-					<PanelHeading title="By interaction type" />
+				<section className="panel p-5 sm:p-6">
+					<SectionHeading title="By interaction type" />
 					<BarList
 						data={kinds.map((k) => ({
 							label: kindLabel(k.kind),
@@ -294,8 +485,8 @@ function Dashboard() {
 						title="Carbon footprint by interaction type"
 					/>
 				</section>
-				<section className="panel p-6">
-					<PanelHeading title="By tool" />
+				<section className="panel p-5 sm:p-6">
+					<SectionHeading title="By tool" />
 					<BarList
 						data={data.byTool.map((t) => ({
 							label: t.tool,
@@ -307,41 +498,28 @@ function Dashboard() {
 				</section>
 			</div>
 
-			{data.recent.length > 0 && (
-				<section className="panel p-6">
-					<PanelHeading title="Recently logged">
-						<Link className="link" search={{ page: 1 }} to="/history">
-							All entries →
-						</Link>
-					</PanelHeading>
-					<div className="overflow-x-auto">
-						<table className="w-full border-collapse text-left text-xs">
-							<tbody>
-								{data.recent.slice(0, 5).map((e) => (
-									<tr className="border-t" key={e.id}>
-										<td className="py-2.5 pr-4 whitespace-nowrap tabular-nums">
-											{e.date}
-										</td>
-										<td className="py-2.5 pr-4 font-bold">
-											{e.model ? modelLabel(e.model) : e.tool}
-										</td>
-										<td className="text-ink-soft py-2.5 pr-4">
-											{e.count} × {kindLabel(e.kind).toLowerCase()}
-											{Boolean(e.note) && <span> · {e.note}</span>}
-										</td>
-										<td className="py-2.5 pr-2 text-right whitespace-nowrap tabular-nums">
-											{formatEnergy(e.energyWh)}
-										</td>
-										<td className="w-8 py-2.5 text-right">
-											<DeleteEntryButton id={e.id} />
-										</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
-					</div>
-				</section>
-			)}
+			<div className="grid gap-x-10 gap-y-12 pt-6 lg:grid-cols-2">
+				{insights.length > 0 && (
+					<section className="lg:only:col-span-2">
+						<SectionHeading title="Your top tips">
+							<Link className="link" to="/insights">
+								All insights →
+							</Link>
+						</SectionHeading>
+						<InsightList gPerKwh={gPerKwh} insights={insights} />
+					</section>
+				)}
+				{recent.length > 0 && (
+					<section className="lg:only:col-span-2">
+						<SectionHeading title="Recently logged">
+							<Link className="link" search={{ page: 1 }} to="/history">
+								All entries →
+							</Link>
+						</SectionHeading>
+						<RecentList entries={recent} />
+					</section>
+				)}
+			</div>
 		</div>
 	);
 }

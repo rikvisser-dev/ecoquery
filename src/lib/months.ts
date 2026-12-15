@@ -5,15 +5,36 @@ export interface MonthRow {
 	month: string;
 }
 
-/** "2025-03" -> "Mar 25" */
-export function monthLabel(ym: string): string {
+/** A YYYY-MM key as a UTC date on the 1st. */
+const firstOfMonth = (ym: string): Date => {
 	const [y, m] = ym.split("-").map(Number);
-	return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en", {
-		month: "short",
-		year: "2-digit",
+	return new Date(Date.UTC(y, m - 1, 1));
+};
+
+/** "2026-03" -> "March 2026", where "Mar 26" could be read as a day. */
+export const monthName = (ym: string): string =>
+	firstOfMonth(ym).toLocaleDateString("en", {
+		month: "long",
+		year: "numeric",
 		timeZone: "UTC",
 	});
-}
+
+/**
+ * A short label for a chart axis: "Mar", or the year for January, so a run
+ * of months shows where each year starts without a year on every label.
+ */
+export const monthTick = (ym: string): string => {
+	const date = firstOfMonth(ym);
+	return date.getUTCMonth() === 0
+		? String(date.getUTCFullYear())
+		: date.toLocaleDateString("en", { month: "short", timeZone: "UTC" });
+};
+
+/** How many days a YYYY-MM month has. */
+export const daysInMonth = (ym: string): number => {
+	const [y, m] = ym.split("-").map(Number);
+	return new Date(Date.UTC(y, m, 0)).getUTCDate();
+};
 
 /** The month before a YYYY-MM key. */
 export function previousMonth(ym: string): string {

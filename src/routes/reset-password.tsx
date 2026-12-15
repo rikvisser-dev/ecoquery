@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
+import { AuthLayout, FormAlert, PasswordField } from "#/components/auth-layout";
 import { authClient } from "#/lib/auth-client";
 import { textParam } from "#/lib/search-params";
 
@@ -50,60 +51,67 @@ function ResetPassword() {
 	);
 
 	const broken = !token || linkError;
+	let state: "done" | "broken" | "form" = "form";
+	if (done) {
+		state = "done";
+	} else if (broken) {
+		state = "broken";
+	}
 
 	return (
-		<div className="page-wrap py-16">
-			<h1 className="display text-5xl sm:text-6xl">
-				{done ? "Password changed" : "Choose a new password"}
-			</h1>
-			{done ? (
-				<div className="mt-6 max-w-md space-y-4">
+		<AuthLayout
+			footer={
+				state === "done" ? undefined : (
+					<Link className="link" to="/login">
+						Back to sign in
+					</Link>
+				)
+			}
+			intro={
+				state === "form"
+					? "Saving it signs you out everywhere, so you sign in again with the new one."
+					: undefined
+			}
+			kicker="Password reset"
+			title={state === "done" ? "Password changed" : "Choose a new password"}
+		>
+			{state === "done" && (
+				<div className="grid gap-6">
 					<p className="m-0">
 						You have been signed out everywhere. Sign in with the new password.
 					</p>
-					<Link className="btn-primary" to="/login">
+					<Link className="btn-primary auth-submit" to="/login">
 						Sign in
 					</Link>
 				</div>
-			) : null}
-			{!done && broken ? (
-				<div className="mt-6 max-w-md space-y-4">
-					<p className="m-0">
+			)}
+			{state === "broken" && (
+				<div className="grid gap-6">
+					<FormAlert>
 						This reset link is missing, already used or more than an hour old.
-					</p>
-					<Link className="btn-primary" to="/forgot-password">
+					</FormAlert>
+					<Link className="btn-primary auth-submit" to="/forgot-password">
 						Send a new link
 					</Link>
 				</div>
-			) : null}
-			{done || broken ? null : (
-				<form
-					className="mt-9 grid max-w-md gap-5"
-					method="post"
-					onSubmit={onSubmit}
-				>
-					<label className="field">
-						New password (8 characters or more)
-						<input
-							autoComplete="new-password"
-							minLength={8}
-							name="password"
-							required
-							type="password"
-						/>
-					</label>
-					{Boolean(error) && (
-						<p className="text-destructive m-0 text-xs" role="alert">
-							{error}
-						</p>
-					)}
-					<div>
-						<button className="btn-primary" disabled={pending} type="submit">
-							{pending ? "Please wait…" : "Save new password"}
-						</button>
-					</div>
+			)}
+			{state === "form" && (
+				<form className="grid gap-5" method="post" onSubmit={onSubmit}>
+					<PasswordField
+						autoComplete="new-password"
+						hint="8 characters or more"
+						label="New password"
+					/>
+					{Boolean(error) && <FormAlert>{error}</FormAlert>}
+					<button
+						className="btn-primary auth-submit"
+						disabled={pending}
+						type="submit"
+					>
+						{pending ? "Saving…" : "Save new password"}
+					</button>
 				</form>
 			)}
-		</div>
+		</AuthLayout>
 	);
 }
