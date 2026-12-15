@@ -8,427 +8,428 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthedRouteImport } from './routes/_authed'
-import { Route as DataRouteImport } from './routes/data'
-import { Route as DataDotcsvRouteImport } from './routes/data[.]csv'
-import { Route as DataDotjsonRouteImport } from './routes/data[.]json'
-import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as MethodologyRouteImport } from './routes/methodology'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as ReduceRouteImport } from './routes/reduce'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as SignupRouteImport } from './routes/signup'
-import { Route as AuthedDashboardRouteImport } from './routes/_authed/dashboard'
-import { Route as AuthedHistoryRouteImport } from './routes/_authed/history'
-import { Route as AuthedImportRouteImport } from './routes/_authed/import'
-import { Route as AuthedLogRouteImport } from './routes/_authed/log'
-import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
-import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as rootRouteImport } from "./routes/__root";
+import { Route as AuthedRouteImport } from "./routes/_authed";
+import { Route as AuthedDashboardRouteImport } from "./routes/_authed/dashboard";
+import { Route as AuthedHistoryRouteImport } from "./routes/_authed/history";
+import { Route as AuthedImportRouteImport } from "./routes/_authed/import";
+import { Route as AuthedLogRouteImport } from "./routes/_authed/log";
+import { Route as AuthedSettingsRouteImport } from "./routes/_authed/settings";
+import { Route as ApiAuthSplatRouteImport } from "./routes/api/auth/$";
+import { Route as DataRouteImport } from "./routes/data";
+import { Route as DataDotcsvRouteImport } from "./routes/data[.]csv";
+import { Route as DataDotjsonRouteImport } from "./routes/data[.]json";
+import { Route as ForgotPasswordRouteImport } from "./routes/forgot-password";
+import { Route as IndexRouteImport } from "./routes/index";
+import { Route as LoginRouteImport } from "./routes/login";
+import { Route as MethodologyRouteImport } from "./routes/methodology";
+import { Route as PrivacyRouteImport } from "./routes/privacy";
+import { Route as ReduceRouteImport } from "./routes/reduce";
+import { Route as ResetPasswordRouteImport } from "./routes/reset-password";
+import { Route as SignupRouteImport } from "./routes/signup";
 
 const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
+	id: "/",
+	path: "/",
+	getParentRoute: () => rootRouteImport,
+} as any);
 const AuthedRoute = AuthedRouteImport.update({
-  id: '/_authed',
-  getParentRoute: () => rootRouteImport,
-} as any)
+	id: "/_authed",
+	getParentRoute: () => rootRouteImport,
+} as any);
 const DataRoute = DataRouteImport.update({
-  id: '/data',
-  path: '/data',
-  getParentRoute: () => rootRouteImport,
-} as any)
+	id: "/data",
+	path: "/data",
+	getParentRoute: () => rootRouteImport,
+} as any);
 const DataDotcsvRoute = DataDotcsvRouteImport.update({
-  id: '/data.csv',
-  path: '/data.csv',
-  getParentRoute: () => rootRouteImport,
-} as any)
+	id: "/data.csv",
+	path: "/data.csv",
+	getParentRoute: () => rootRouteImport,
+} as any);
 const DataDotjsonRoute = DataDotjsonRouteImport.update({
-  id: '/data.json',
-  path: '/data.json',
-  getParentRoute: () => rootRouteImport,
-} as any)
+	id: "/data.json",
+	path: "/data.json",
+	getParentRoute: () => rootRouteImport,
+} as any);
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
-  id: '/forgot-password',
-  path: '/forgot-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
+	id: "/forgot-password",
+	path: "/forgot-password",
+	getParentRoute: () => rootRouteImport,
+} as any);
 const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
+	id: "/login",
+	path: "/login",
+	getParentRoute: () => rootRouteImport,
+} as any);
 const MethodologyRoute = MethodologyRouteImport.update({
-  id: '/methodology',
-  path: '/methodology',
-  getParentRoute: () => rootRouteImport,
-} as any)
+	id: "/methodology",
+	path: "/methodology",
+	getParentRoute: () => rootRouteImport,
+} as any);
 const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
+	id: "/privacy",
+	path: "/privacy",
+	getParentRoute: () => rootRouteImport,
+} as any);
 const ReduceRoute = ReduceRouteImport.update({
-  id: '/reduce',
-  path: '/reduce',
-  getParentRoute: () => rootRouteImport,
-} as any)
+	id: "/reduce",
+	path: "/reduce",
+	getParentRoute: () => rootRouteImport,
+} as any);
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
+	id: "/reset-password",
+	path: "/reset-password",
+	getParentRoute: () => rootRouteImport,
+} as any);
 const SignupRoute = SignupRouteImport.update({
-  id: '/signup',
-  path: '/signup',
-  getParentRoute: () => rootRouteImport,
-} as any)
+	id: "/signup",
+	path: "/signup",
+	getParentRoute: () => rootRouteImport,
+} as any);
 const AuthedDashboardRoute = AuthedDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => AuthedRoute,
-} as any)
+	id: "/dashboard",
+	path: "/dashboard",
+	getParentRoute: () => AuthedRoute,
+} as any);
 const AuthedHistoryRoute = AuthedHistoryRouteImport.update({
-  id: '/history',
-  path: '/history',
-  getParentRoute: () => AuthedRoute,
-} as any)
+	id: "/history",
+	path: "/history",
+	getParentRoute: () => AuthedRoute,
+} as any);
 const AuthedImportRoute = AuthedImportRouteImport.update({
-  id: '/import',
-  path: '/import',
-  getParentRoute: () => AuthedRoute,
-} as any)
+	id: "/import",
+	path: "/import",
+	getParentRoute: () => AuthedRoute,
+} as any);
 const AuthedLogRoute = AuthedLogRouteImport.update({
-  id: '/log',
-  path: '/log',
-  getParentRoute: () => AuthedRoute,
-} as any)
+	id: "/log",
+	path: "/log",
+	getParentRoute: () => AuthedRoute,
+} as any);
 const AuthedSettingsRoute = AuthedSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AuthedRoute,
-} as any)
+	id: "/settings",
+	path: "/settings",
+	getParentRoute: () => AuthedRoute,
+} as any);
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
-  id: '/api/auth/$',
-  path: '/api/auth/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
+	id: "/api/auth/$",
+	path: "/api/auth/$",
+	getParentRoute: () => rootRouteImport,
+} as any);
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/data': typeof DataRoute
-  '/data.csv': typeof DataDotcsvRoute
-  '/data.json': typeof DataDotjsonRoute
-  '/forgot-password': typeof ForgotPasswordRoute
-  '/login': typeof LoginRoute
-  '/methodology': typeof MethodologyRoute
-  '/privacy': typeof PrivacyRoute
-  '/reduce': typeof ReduceRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/signup': typeof SignupRoute
-  '/dashboard': typeof AuthedDashboardRoute
-  '/history': typeof AuthedHistoryRoute
-  '/import': typeof AuthedImportRoute
-  '/log': typeof AuthedLogRoute
-  '/settings': typeof AuthedSettingsRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
+	"/": typeof IndexRoute;
+	"/api/auth/$": typeof ApiAuthSplatRoute;
+	"/dashboard": typeof AuthedDashboardRoute;
+	"/data": typeof DataRoute;
+	"/data.csv": typeof DataDotcsvRoute;
+	"/data.json": typeof DataDotjsonRoute;
+	"/forgot-password": typeof ForgotPasswordRoute;
+	"/history": typeof AuthedHistoryRoute;
+	"/import": typeof AuthedImportRoute;
+	"/log": typeof AuthedLogRoute;
+	"/login": typeof LoginRoute;
+	"/methodology": typeof MethodologyRoute;
+	"/privacy": typeof PrivacyRoute;
+	"/reduce": typeof ReduceRoute;
+	"/reset-password": typeof ResetPasswordRoute;
+	"/settings": typeof AuthedSettingsRoute;
+	"/signup": typeof SignupRoute;
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/data': typeof DataRoute
-  '/data.csv': typeof DataDotcsvRoute
-  '/data.json': typeof DataDotjsonRoute
-  '/forgot-password': typeof ForgotPasswordRoute
-  '/login': typeof LoginRoute
-  '/methodology': typeof MethodologyRoute
-  '/privacy': typeof PrivacyRoute
-  '/reduce': typeof ReduceRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/signup': typeof SignupRoute
-  '/dashboard': typeof AuthedDashboardRoute
-  '/history': typeof AuthedHistoryRoute
-  '/import': typeof AuthedImportRoute
-  '/log': typeof AuthedLogRoute
-  '/settings': typeof AuthedSettingsRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
+	"/": typeof IndexRoute;
+	"/api/auth/$": typeof ApiAuthSplatRoute;
+	"/dashboard": typeof AuthedDashboardRoute;
+	"/data": typeof DataRoute;
+	"/data.csv": typeof DataDotcsvRoute;
+	"/data.json": typeof DataDotjsonRoute;
+	"/forgot-password": typeof ForgotPasswordRoute;
+	"/history": typeof AuthedHistoryRoute;
+	"/import": typeof AuthedImportRoute;
+	"/log": typeof AuthedLogRoute;
+	"/login": typeof LoginRoute;
+	"/methodology": typeof MethodologyRoute;
+	"/privacy": typeof PrivacyRoute;
+	"/reduce": typeof ReduceRoute;
+	"/reset-password": typeof ResetPasswordRoute;
+	"/settings": typeof AuthedSettingsRoute;
+	"/signup": typeof SignupRoute;
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/_authed': typeof AuthedRouteWithChildren
-  '/data': typeof DataRoute
-  '/data.csv': typeof DataDotcsvRoute
-  '/data.json': typeof DataDotjsonRoute
-  '/forgot-password': typeof ForgotPasswordRoute
-  '/login': typeof LoginRoute
-  '/methodology': typeof MethodologyRoute
-  '/privacy': typeof PrivacyRoute
-  '/reduce': typeof ReduceRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/signup': typeof SignupRoute
-  '/_authed/dashboard': typeof AuthedDashboardRoute
-  '/_authed/history': typeof AuthedHistoryRoute
-  '/_authed/import': typeof AuthedImportRoute
-  '/_authed/log': typeof AuthedLogRoute
-  '/_authed/settings': typeof AuthedSettingsRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
+	__root__: typeof rootRouteImport;
+	"/": typeof IndexRoute;
+	"/_authed": typeof AuthedRouteWithChildren;
+	"/_authed/dashboard": typeof AuthedDashboardRoute;
+	"/_authed/history": typeof AuthedHistoryRoute;
+	"/_authed/import": typeof AuthedImportRoute;
+	"/_authed/log": typeof AuthedLogRoute;
+	"/_authed/settings": typeof AuthedSettingsRoute;
+	"/api/auth/$": typeof ApiAuthSplatRoute;
+	"/data": typeof DataRoute;
+	"/data.csv": typeof DataDotcsvRoute;
+	"/data.json": typeof DataDotjsonRoute;
+	"/forgot-password": typeof ForgotPasswordRoute;
+	"/login": typeof LoginRoute;
+	"/methodology": typeof MethodologyRoute;
+	"/privacy": typeof PrivacyRoute;
+	"/reduce": typeof ReduceRoute;
+	"/reset-password": typeof ResetPasswordRoute;
+	"/signup": typeof SignupRoute;
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/data'
-    | '/data.csv'
-    | '/data.json'
-    | '/forgot-password'
-    | '/login'
-    | '/methodology'
-    | '/privacy'
-    | '/reduce'
-    | '/reset-password'
-    | '/signup'
-    | '/dashboard'
-    | '/history'
-    | '/import'
-    | '/log'
-    | '/settings'
-    | '/api/auth/$'
-  fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/data'
-    | '/data.csv'
-    | '/data.json'
-    | '/forgot-password'
-    | '/login'
-    | '/methodology'
-    | '/privacy'
-    | '/reduce'
-    | '/reset-password'
-    | '/signup'
-    | '/dashboard'
-    | '/history'
-    | '/import'
-    | '/log'
-    | '/settings'
-    | '/api/auth/$'
-  id:
-    | '__root__'
-    | '/'
-    | '/_authed'
-    | '/data'
-    | '/data.csv'
-    | '/data.json'
-    | '/forgot-password'
-    | '/login'
-    | '/methodology'
-    | '/privacy'
-    | '/reduce'
-    | '/reset-password'
-    | '/signup'
-    | '/_authed/dashboard'
-    | '/_authed/history'
-    | '/_authed/import'
-    | '/_authed/log'
-    | '/_authed/settings'
-    | '/api/auth/$'
-  fileRoutesById: FileRoutesById
+	fileRoutesByFullPath: FileRoutesByFullPath;
+	fileRoutesById: FileRoutesById;
+	fileRoutesByTo: FileRoutesByTo;
+	fullPaths:
+		| "/"
+		| "/data"
+		| "/data.csv"
+		| "/data.json"
+		| "/forgot-password"
+		| "/login"
+		| "/methodology"
+		| "/privacy"
+		| "/reduce"
+		| "/reset-password"
+		| "/signup"
+		| "/dashboard"
+		| "/history"
+		| "/import"
+		| "/log"
+		| "/settings"
+		| "/api/auth/$";
+	id:
+		| "__root__"
+		| "/"
+		| "/_authed"
+		| "/data"
+		| "/data.csv"
+		| "/data.json"
+		| "/forgot-password"
+		| "/login"
+		| "/methodology"
+		| "/privacy"
+		| "/reduce"
+		| "/reset-password"
+		| "/signup"
+		| "/_authed/dashboard"
+		| "/_authed/history"
+		| "/_authed/import"
+		| "/_authed/log"
+		| "/_authed/settings"
+		| "/api/auth/$";
+	to:
+		| "/"
+		| "/data"
+		| "/data.csv"
+		| "/data.json"
+		| "/forgot-password"
+		| "/login"
+		| "/methodology"
+		| "/privacy"
+		| "/reduce"
+		| "/reset-password"
+		| "/signup"
+		| "/dashboard"
+		| "/history"
+		| "/import"
+		| "/log"
+		| "/settings"
+		| "/api/auth/$";
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  AuthedRoute: typeof AuthedRouteWithChildren
-  DataRoute: typeof DataRoute
-  DataDotcsvRoute: typeof DataDotcsvRoute
-  DataDotjsonRoute: typeof DataDotjsonRoute
-  ForgotPasswordRoute: typeof ForgotPasswordRoute
-  LoginRoute: typeof LoginRoute
-  MethodologyRoute: typeof MethodologyRoute
-  PrivacyRoute: typeof PrivacyRoute
-  ReduceRoute: typeof ReduceRoute
-  ResetPasswordRoute: typeof ResetPasswordRoute
-  SignupRoute: typeof SignupRoute
-  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+	ApiAuthSplatRoute: typeof ApiAuthSplatRoute;
+	AuthedRoute: typeof AuthedRouteWithChildren;
+	DataDotcsvRoute: typeof DataDotcsvRoute;
+	DataDotjsonRoute: typeof DataDotjsonRoute;
+	DataRoute: typeof DataRoute;
+	ForgotPasswordRoute: typeof ForgotPasswordRoute;
+	IndexRoute: typeof IndexRoute;
+	LoginRoute: typeof LoginRoute;
+	MethodologyRoute: typeof MethodologyRoute;
+	PrivacyRoute: typeof PrivacyRoute;
+	ReduceRoute: typeof ReduceRoute;
+	ResetPasswordRoute: typeof ResetPasswordRoute;
+	SignupRoute: typeof SignupRoute;
 }
 
-declare module '@tanstack/react-router' {
-  interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authed': {
-      id: '/_authed'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AuthedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/data': {
-      id: '/data'
-      path: '/data'
-      fullPath: '/data'
-      preLoaderRoute: typeof DataRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/data.csv': {
-      id: '/data.csv'
-      path: '/data.csv'
-      fullPath: '/data.csv'
-      preLoaderRoute: typeof DataDotcsvRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/data.json': {
-      id: '/data.json'
-      path: '/data.json'
-      fullPath: '/data.json'
-      preLoaderRoute: typeof DataDotjsonRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/forgot-password': {
-      id: '/forgot-password'
-      path: '/forgot-password'
-      fullPath: '/forgot-password'
-      preLoaderRoute: typeof ForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/methodology': {
-      id: '/methodology'
-      path: '/methodology'
-      fullPath: '/methodology'
-      preLoaderRoute: typeof MethodologyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reduce': {
-      id: '/reduce'
-      path: '/reduce'
-      fullPath: '/reduce'
-      preLoaderRoute: typeof ReduceRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/signup': {
-      id: '/signup'
-      path: '/signup'
-      fullPath: '/signup'
-      preLoaderRoute: typeof SignupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authed/dashboard': {
-      id: '/_authed/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AuthedDashboardRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/history': {
-      id: '/_authed/history'
-      path: '/history'
-      fullPath: '/history'
-      preLoaderRoute: typeof AuthedHistoryRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/import': {
-      id: '/_authed/import'
-      path: '/import'
-      fullPath: '/import'
-      preLoaderRoute: typeof AuthedImportRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/log': {
-      id: '/_authed/log'
-      path: '/log'
-      fullPath: '/log'
-      preLoaderRoute: typeof AuthedLogRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/settings': {
-      id: '/_authed/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AuthedSettingsRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/api/auth/$': {
-      id: '/api/auth/$'
-      path: '/api/auth/$'
-      fullPath: '/api/auth/$'
-      preLoaderRoute: typeof ApiAuthSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-  }
+declare module "@tanstack/react-router" {
+	interface FileRoutesByPath {
+		"/": {
+			id: "/";
+			path: "/";
+			fullPath: "/";
+			preLoaderRoute: typeof IndexRouteImport;
+			parentRoute: typeof rootRouteImport;
+		};
+		"/_authed": {
+			id: "/_authed";
+			path: "";
+			fullPath: "/";
+			preLoaderRoute: typeof AuthedRouteImport;
+			parentRoute: typeof rootRouteImport;
+		};
+		"/_authed/dashboard": {
+			id: "/_authed/dashboard";
+			path: "/dashboard";
+			fullPath: "/dashboard";
+			preLoaderRoute: typeof AuthedDashboardRouteImport;
+			parentRoute: typeof AuthedRoute;
+		};
+		"/_authed/history": {
+			id: "/_authed/history";
+			path: "/history";
+			fullPath: "/history";
+			preLoaderRoute: typeof AuthedHistoryRouteImport;
+			parentRoute: typeof AuthedRoute;
+		};
+		"/_authed/import": {
+			id: "/_authed/import";
+			path: "/import";
+			fullPath: "/import";
+			preLoaderRoute: typeof AuthedImportRouteImport;
+			parentRoute: typeof AuthedRoute;
+		};
+		"/_authed/log": {
+			id: "/_authed/log";
+			path: "/log";
+			fullPath: "/log";
+			preLoaderRoute: typeof AuthedLogRouteImport;
+			parentRoute: typeof AuthedRoute;
+		};
+		"/_authed/settings": {
+			id: "/_authed/settings";
+			path: "/settings";
+			fullPath: "/settings";
+			preLoaderRoute: typeof AuthedSettingsRouteImport;
+			parentRoute: typeof AuthedRoute;
+		};
+		"/api/auth/$": {
+			id: "/api/auth/$";
+			path: "/api/auth/$";
+			fullPath: "/api/auth/$";
+			preLoaderRoute: typeof ApiAuthSplatRouteImport;
+			parentRoute: typeof rootRouteImport;
+		};
+		"/data": {
+			id: "/data";
+			path: "/data";
+			fullPath: "/data";
+			preLoaderRoute: typeof DataRouteImport;
+			parentRoute: typeof rootRouteImport;
+		};
+		"/data.csv": {
+			id: "/data.csv";
+			path: "/data.csv";
+			fullPath: "/data.csv";
+			preLoaderRoute: typeof DataDotcsvRouteImport;
+			parentRoute: typeof rootRouteImport;
+		};
+		"/data.json": {
+			id: "/data.json";
+			path: "/data.json";
+			fullPath: "/data.json";
+			preLoaderRoute: typeof DataDotjsonRouteImport;
+			parentRoute: typeof rootRouteImport;
+		};
+		"/forgot-password": {
+			id: "/forgot-password";
+			path: "/forgot-password";
+			fullPath: "/forgot-password";
+			preLoaderRoute: typeof ForgotPasswordRouteImport;
+			parentRoute: typeof rootRouteImport;
+		};
+		"/login": {
+			id: "/login";
+			path: "/login";
+			fullPath: "/login";
+			preLoaderRoute: typeof LoginRouteImport;
+			parentRoute: typeof rootRouteImport;
+		};
+		"/methodology": {
+			id: "/methodology";
+			path: "/methodology";
+			fullPath: "/methodology";
+			preLoaderRoute: typeof MethodologyRouteImport;
+			parentRoute: typeof rootRouteImport;
+		};
+		"/privacy": {
+			id: "/privacy";
+			path: "/privacy";
+			fullPath: "/privacy";
+			preLoaderRoute: typeof PrivacyRouteImport;
+			parentRoute: typeof rootRouteImport;
+		};
+		"/reduce": {
+			id: "/reduce";
+			path: "/reduce";
+			fullPath: "/reduce";
+			preLoaderRoute: typeof ReduceRouteImport;
+			parentRoute: typeof rootRouteImport;
+		};
+		"/reset-password": {
+			id: "/reset-password";
+			path: "/reset-password";
+			fullPath: "/reset-password";
+			preLoaderRoute: typeof ResetPasswordRouteImport;
+			parentRoute: typeof rootRouteImport;
+		};
+		"/signup": {
+			id: "/signup";
+			path: "/signup";
+			fullPath: "/signup";
+			preLoaderRoute: typeof SignupRouteImport;
+			parentRoute: typeof rootRouteImport;
+		};
+	}
 }
 
 interface AuthedRouteChildren {
-  AuthedDashboardRoute: typeof AuthedDashboardRoute
-  AuthedHistoryRoute: typeof AuthedHistoryRoute
-  AuthedImportRoute: typeof AuthedImportRoute
-  AuthedLogRoute: typeof AuthedLogRoute
-  AuthedSettingsRoute: typeof AuthedSettingsRoute
+	AuthedDashboardRoute: typeof AuthedDashboardRoute;
+	AuthedHistoryRoute: typeof AuthedHistoryRoute;
+	AuthedImportRoute: typeof AuthedImportRoute;
+	AuthedLogRoute: typeof AuthedLogRoute;
+	AuthedSettingsRoute: typeof AuthedSettingsRoute;
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
-  AuthedDashboardRoute: AuthedDashboardRoute,
-  AuthedHistoryRoute: AuthedHistoryRoute,
-  AuthedImportRoute: AuthedImportRoute,
-  AuthedLogRoute: AuthedLogRoute,
-  AuthedSettingsRoute: AuthedSettingsRoute,
-}
+	AuthedDashboardRoute,
+	AuthedHistoryRoute,
+	AuthedImportRoute,
+	AuthedLogRoute,
+	AuthedSettingsRoute,
+};
 
 const AuthedRouteWithChildren =
-  AuthedRoute._addFileChildren(AuthedRouteChildren)
+	AuthedRoute._addFileChildren(AuthedRouteChildren);
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  AuthedRoute: AuthedRouteWithChildren,
-  DataRoute: DataRoute,
-  DataDotcsvRoute: DataDotcsvRoute,
-  DataDotjsonRoute: DataDotjsonRoute,
-  ForgotPasswordRoute: ForgotPasswordRoute,
-  LoginRoute: LoginRoute,
-  MethodologyRoute: MethodologyRoute,
-  PrivacyRoute: PrivacyRoute,
-  ReduceRoute: ReduceRoute,
-  ResetPasswordRoute: ResetPasswordRoute,
-  SignupRoute: SignupRoute,
-  ApiAuthSplatRoute: ApiAuthSplatRoute,
-}
+	IndexRoute,
+	AuthedRoute: AuthedRouteWithChildren,
+	DataRoute,
+	DataDotcsvRoute,
+	DataDotjsonRoute,
+	ForgotPasswordRoute,
+	LoginRoute,
+	MethodologyRoute,
+	PrivacyRoute,
+	ReduceRoute,
+	ResetPasswordRoute,
+	SignupRoute,
+	ApiAuthSplatRoute,
+};
 export const routeTree = rootRouteImport
-  ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>()
+	._addFileChildren(rootRouteChildren)
+	._addFileTypes<FileRouteTypes>();
 
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
+import type { getRouter } from "./router.tsx";
+import type { startInstance } from "./start.ts";
+
+declare module "@tanstack/react-start" {
+	interface Register {
+		config: Awaited<ReturnType<typeof startInstance.getOptions>>;
+		router: Awaited<ReturnType<typeof getRouter>>;
+		ssr: true;
+	}
 }

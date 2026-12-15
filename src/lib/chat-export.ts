@@ -3,18 +3,18 @@
  * leave this module; message text never gets sent to the server.
  */
 import { strFromU8, unzipSync } from "fflate";
-
-import { IMPORT_KIND, type InteractionKind } from "./impact";
+import type { InteractionKind } from "./impact";
+import { IMPORT_KIND } from "./impact";
 
 export type Provider = "chatgpt" | "claude";
 
 export interface ParsedExport {
-	provider: Provider;
 	conversations: number;
 	days: { date: string; kind: InteractionKind; count: number }[];
+	provider: Provider;
 }
 
-const CONVERSATIONS_FILE = /(^|\/)conversations(-\d+)?\.json$/;
+const CONVERSATIONS_FILE = /(?:^|\/)conversations(?:-\d+)?\.json$/u;
 
 export async function parseExportFile(file: File): Promise<ParsedExport> {
 	const bytes = new Uint8Array(await file.arrayBuffer());
@@ -40,8 +40,8 @@ export async function parseExportFile(file: File): Promise<ParsedExport> {
 		let parsed: unknown;
 		try {
 			parsed = JSON.parse(text);
-		} catch {
-			throw new Error("This file is not valid JSON.");
+		} catch (error) {
+			throw new Error("This file is not valid JSON.", { cause: error });
 		}
 		if (!Array.isArray(parsed)) {
 			throw new Error("Expected a list of conversations.");
@@ -56,17 +56,23 @@ export function parseConversations(conversations: unknown[]): ParsedExport {
 	const first = conversations.find((c) => c && typeof c === "object") as
 		| Record<string, unknown>
 		| undefined;
-	if (!first) throw new Error("This export has no conversations.");
+	if (!first) {
+		throw new Error("This export has no conversations.");
+	}
 
-	if ("mapping" in first) return parseChatGpt(conversations);
-	if ("chat_messages" in first) return parseClaude(conversations);
+	if ("mapping" in first) {
+		return parseChatGpt(conversations);
+	}
+	if ("chat_messages" in first) {
+		return parseClaude(conversations);
+	}
 	throw new Error(
-		"Unrecognised format. Upload the conversations.json (or the zip) from a ChatGPT or Claude data export.",
+		"Unrecognised format. Upload the conversations.json (or the zip) from a ChatGPT or Claude data export."
 	);
 }
 
 class DayCounter {
-	private counts = new Map<string, number>();
+	private readonly counts = new Map<string, number>();
 	add(date: string, kind: InteractionKind, n = 1) {
 		const key = `${date}|${kind}`;
 		this.counts.set(key, (this.counts.get(key) ?? 0) + n);
@@ -86,7 +92,9 @@ function isoDate(value: unknown): string | null {
 	} else if (typeof value === "string") {
 		d = new Date(value);
 	}
-	if (!d || Number.isNaN(d.getTime())) return null;
+	if (!d || Number.isNaN(d.getTime())) {
+		return null;
+	}
 	return d.toISOString().slice(0, 10);
 }
 
@@ -108,10 +116,14 @@ function parseChatGpt(conversations: unknown[]): ParsedExport {
 		const fallback = isoDate(conv.create_time);
 		for (const node of Object.values(conv.mapping ?? {})) {
 			const msg = node?.message;
-			if (!msg) continue;
+			if (!msg) {
+				continue;
+			}
 			const role = msg.author?.role;
 			const date = isoDate(msg.create_time) ?? fallback;
-			if (!date) continue;
+			if (!date) {
+				continue;
+			}
 
 			const parts = msg.content?.parts ?? [];
 			const images = parts.filter(
@@ -119,16 +131,18 @@ function parseChatGpt(conversations: unknown[]): ParsedExport {
 					p &&
 					typeof p === "object" &&
 					(p as { content_type?: string }).content_type ===
-						"image_asset_pointer",
+						"image_asset_pointer"
 			).length;
 
 			if (role === "tool" && images > 0) {
 				counter.add(date, "image", images);
 			} else if (role === "assistant" && msg.content?.content_type === "text") {
 				const hasText = parts.some(
-					(p) => typeof p === "string" && p.trim().length > 0,
+					(p) => typeof p === "string" && p.trim().length > 0
 				);
-				if (hasText) counter.add(date, IMPORT_KIND);
+				if (hasText) {
+					counter.add(date, IMPORT_KIND);
+				}
 			}
 		}
 	}
@@ -148,9 +162,13 @@ function parseClaude(conversations: unknown[]): ParsedExport {
 		};
 		const fallback = isoDate(conv.created_at);
 		for (const msg of conv.chat_messages ?? []) {
-			if (msg.sender !== "assistant") continue;
+			if (msg.sender !== "assistant") {
+				continue;
+			}
 			const date = isoDate(msg.created_at) ?? fallback;
-			if (date) counter.add(date, IMPORT_KIND);
+			if (date) {
+				counter.add(date, IMPORT_KIND);
+			}
 		}
 	}
 	return {

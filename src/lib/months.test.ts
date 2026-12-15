@@ -23,7 +23,7 @@ describe("fillMonths", () => {
 
 	it('ignores an "until" before the data ends, and handles no data', () => {
 		expect(
-			fillMonths([row("2025-01"), row("2025-02")], "2024-06"),
+			fillMonths([row("2025-01"), row("2025-02")], "2024-06")
 		).toHaveLength(2);
 		expect(fillMonths([])).toEqual([]);
 	});

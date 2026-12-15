@@ -7,6 +7,7 @@ import { Receipt } from "#/components/receipt";
 import { Reveal } from "#/components/reveal";
 import { ShareBar } from "#/components/share-bar";
 import { DATASET, record } from "#/data";
+import type { InteractionKind } from "#/lib/impact";
 import {
 	AVERAGE_QUERY,
 	comparison,
@@ -16,7 +17,6 @@ import {
 	formatEnergy,
 	formatWater,
 	INTERACTION_TYPES,
-	type InteractionKind,
 	impactFromEnergy,
 	TRAINING,
 	totalWhPerUnit,
@@ -32,6 +32,8 @@ const STANDARD = INTERACTION_TYPES["text-standard"];
 /** A standard prompt with its training share, the figure the site counts. */
 const STANDARD_WH = totalWhPerUnit("text-standard");
 const PER_DAY = 20;
+// Cuts a publisher name before its first bracket, comma or slash.
+const PUBLISHER_SEPARATOR = /[(,/]/u;
 
 /**
  * The receipt sizes on offer. The default is the average query, not the
@@ -94,19 +96,19 @@ function Home() {
 						0.3 Wh, is a company's median for one short question, and leaves
 						both out. Where published figures disagree, this site uses the
 						higher ones and shows the range.{" "}
-						<Link to="/data" className="link">
+						<Link className="link" to="/data">
 							All {DATASET.length} figures
 						</Link>
 					</p>
 					<div className="caption mt-9 mb-2.5">Print a receipt for</div>
 					{/* biome-ignore lint/a11y/useSemanticElements: a fieldset would restyle the segmented control */}
-					<div className="seg" role="group" aria-label="Receipt amount">
+					<div aria-label="Receipt amount" className="seg" role="group">
 						{(Object.keys(MODES) as Mode[]).map((m) => (
 							<button
-								key={m}
-								type="button"
 								aria-pressed={mode === m}
+								key={m}
 								onClick={() => setMode(m)}
+								type="button"
 							>
 								{MODES[m].button}
 							</button>
@@ -115,22 +117,22 @@ function Home() {
 				</div>
 				<div className="stage">
 					<Globe className="stage-globe" />
-					<div className="stage-hint" aria-hidden>
+					<div aria-hidden className="stage-hint">
 						↺ drag to spin
 					</div>
 					<Receipt
-						shared
-						printKey={mode}
-						item={current.item}
 						energyWh={current.energyWh}
 						footnote={comparison(current.energyWh)}
+						item={current.item}
+						printKey={mode}
+						shared
 					/>
 				</div>
 			</section>
 
 			<Scale />
 
-			<div className="border-y-2 bg-wash">
+			<div className="bg-wash border-y-2">
 				<PlantScene />
 			</div>
 			<div className="page-wrap caption flex flex-wrap justify-between gap-x-6 pt-2">
@@ -147,7 +149,7 @@ function Home() {
 				<ShareBar page="home" />
 			</div>
 
-			<section className="border-t-2 bg-wash">
+			<section className="bg-wash border-t-2">
 				<div className="page-wrap grid items-end gap-8 pt-20 pb-12 lg:grid-cols-[1.2fr_0.8fr]">
 					<div>
 						<h2 className="display text-[clamp(40px,5.4vw,76px)]">
@@ -161,8 +163,8 @@ function Home() {
 					</div>
 					<div className="lg:justify-self-end">
 						<Link
-							to={session ? "/dashboard" : "/signup"}
 							className="btn-primary mr-2 mb-2 !px-6 !py-3.5 !text-[13px]"
+							to={session ? "/dashboard" : "/signup"}
 						>
 							{session ? "Open my footprint" : "Create an account"}
 						</Link>
@@ -187,14 +189,14 @@ function Tape() {
 	];
 	// Repeated so the strip can loop seamlessly at -50%.
 	const strip = [0, 1, 2, 3].flatMap((copy) =>
-		items.map(([label, text]) => ({ key: `${copy}-${text}`, label, text })),
+		items.map(([label, text]) => ({ key: `${copy}-${text}`, label, text }))
 	);
 	return (
-		<div className="tape" aria-hidden>
+		<div aria-hidden className="tape">
 			<div>
 				{strip.map((s) => (
 					<span key={s.key}>
-						{s.label && <b>{s.label} </b>}
+						{Boolean(s.label) && <b>{s.label} </b>}
 						{s.text}
 						<span className="!mr-0 !ml-9">▚</span>
 					</span>
@@ -235,11 +237,11 @@ function Scale() {
 				<ol className="m-0 list-none border-b-2 p-0">
 					{types.map(([kind, t], i) => (
 						<li
-							key={kind}
 							className="scale-row grid grid-cols-[36px_5rem_1fr] items-center gap-4 border-t-2 py-4 sm:grid-cols-[44px_8.5rem_1fr]"
+							key={kind}
 							style={{ "--i": i } as React.CSSProperties}
 						>
-							<PixelIcon name={kind} size={44} className="max-w-full" />
+							<PixelIcon className="max-w-full" name={kind} size={44} />
 							<span className="numeral text-4xl sm:text-[52px]">
 								{Math.round(per(kind) / base).toLocaleString()}×
 							</span>
@@ -274,7 +276,7 @@ const SQUARES = Array.from({ length: 200 }, (_, n) => n);
 /** Data centres' share of world electricity, as 3 squares in 200. */
 function Share() {
 	return (
-		<section className="mt-16 border-y-2 bg-highlight py-20">
+		<section className="bg-highlight mt-16 border-y-2 py-20">
 			<Reveal className="page-wrap grid gap-14 lg:grid-cols-[0.8fr_1.2fr]">
 				<div>
 					<div className="headline text-[clamp(72px,10vw,144px)] leading-[0.9]">
@@ -303,20 +305,20 @@ function Share() {
 					</p>
 					<p className="caption mt-6">
 						Sources: IEA, Ireland CSO, US Department of Energy, Guidi et al. ·{" "}
-						<Link to="/data" className="link">
+						<Link className="link" to="/data">
 							The dataset
 						</Link>
 					</p>
 				</div>
 				<div
+					aria-label="200 squares, 3 of them filled"
 					className="grid200 grid grid-cols-[repeat(20,1fr)] gap-1 self-center"
 					role="img"
-					aria-label="200 squares, 3 of them filled"
 				>
 					{SQUARES.map((n) => (
 						<span
-							key={n}
 							className={n < 3 ? "on" : undefined}
+							key={n}
 							style={{ "--n": n } as React.CSSProperties}
 						/>
 					))}
@@ -339,19 +341,19 @@ function LeftOut() {
 			</p>
 			<ul className="m-0 mt-10 grid list-none gap-x-10 p-0 md:grid-cols-2">
 				{EXCLUDED.map((x) => {
-					const source = record(x.basis).source;
+					const { source } = record(x.basis);
 					return (
-						<li key={x.title} className="border-t-2 py-6">
+						<li className="border-t-2 py-6" key={x.title}>
 							<div className="numeral text-[52px]">{x.figure}</div>
 							<h3 className="m-0 mt-4 font-bold">{x.title}</h3>
 							<p className="mt-1 max-w-[30rem]">{x.text}</p>
 							<a
-								href={source.url}
-								target="_blank"
-								rel="noreferrer"
 								className="caption link mt-3 inline-block"
+								href={source.url}
+								rel="noreferrer"
+								target="_blank"
 							>
-								{source.publisher.split(/[(,/]/)[0].trim()},{" "}
+								{source.publisher.split(PUBLISHER_SEPARATOR)[0].trim()},{" "}
 								{source.published.slice(0, 4)}
 							</a>
 						</li>
@@ -397,14 +399,14 @@ function Elsewhere() {
 			<dl className="m-0 mt-10 grid border-b-2 sm:grid-cols-2 lg:grid-cols-4 lg:border-b-0">
 				{rows.map((r) => (
 					<div
-						key={r.thing}
 						className="border-t-2 py-5 lg:border-l-2 lg:px-5 lg:first:border-l-0 lg:first:pl-0"
+						key={r.thing}
 					>
 						<dd className="numeral m-0 text-[56px]">≈ {roughly(r.prompts)}</dd>
 						<dt className="mt-3">
 							<span className="data block">prompts</span>
 							<span className="font-bold">{r.thing}</span>
-							{r.note && <span className="data block">{r.note}</span>}
+							{Boolean(r.note) && <span className="data block">{r.note}</span>}
 						</dt>
 					</div>
 				))}
@@ -420,7 +422,7 @@ function Calculator() {
 	const energyWh = totalWhPerUnit(kind) * perDay * 365;
 
 	return (
-		<section id="estimate" className="border-t-2 py-20">
+		<section className="border-t-2 py-20" id="estimate">
 			<div className="page-wrap grid gap-14 lg:grid-cols-[1.2fr_0.8fr]">
 				<div>
 					<h2 className="display text-[clamp(36px,4.6vw,64px)]">
@@ -435,27 +437,27 @@ function Calculator() {
 								</span>
 							</span>
 							<input
-								type="range"
-								min={1}
 								max={200}
-								value={perDay}
+								min={1}
 								onChange={(e) => setPerDay(Number(e.target.value))}
+								type="range"
+								value={perDay}
 							/>
 						</label>
 						<KindPicker
-							name="calc-kind"
 							legend="Typical interaction"
-							value={kind}
+							name="calc-kind"
 							onChange={setKind}
+							value={kind}
 						/>
 					</div>
 				</div>
 				<div className="lg:pt-20">
 					<Receipt
 						className="mx-auto lg:sticky lg:top-24"
-						item={`${perDay} × ${type.label.toLowerCase()} a day, for 365 days`}
 						energyWh={energyWh}
 						footnote={comparison(energyWh)}
+						item={`${perDay} × ${type.label.toLowerCase()} a day, for 365 days`}
 					/>
 				</div>
 			</div>

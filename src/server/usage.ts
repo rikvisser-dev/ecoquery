@@ -15,9 +15,9 @@ import { requireUser } from "./auth";
 import { limitWrites } from "./rate-limit";
 
 const kindSchema = z.enum(
-	Object.keys(INTERACTION_TYPES) as [keyof typeof INTERACTION_TYPES],
+	Object.keys(INTERACTION_TYPES) as [keyof typeof INTERACTION_TYPES]
 );
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
 
 /**
  * D1 allows at most 100 bound parameters per statement. A usage_entry row
@@ -33,7 +33,7 @@ const ROWS_PER_INSERT = 8;
 const energyWh = sql<number>`(${usageEntry.count} * case ${usageEntry.kind} ${sql.raw(
 	Object.keys(INTERACTION_TYPES)
 		.map((k) => `when '${k}' then ${totalWhPerUnit(k)}`)
-		.join(" "),
+		.join(" ")
 )} else 0 end)`;
 
 /** A usage row, with its energy from the current model. */
@@ -41,8 +41,9 @@ const entryColumns = { ...getTableColumns(usageEntry), energyWh };
 
 function chunk<T>(items: T[], size: number): T[][] {
 	const out: T[][] = [];
-	for (let i = 0; i < items.length; i += size)
+	for (let i = 0; i < items.length; i += size) {
 		out.push(items.slice(i, i + size));
+	}
 	return out;
 }
 
@@ -113,7 +114,7 @@ export const getImports = createServerFn({ method: "GET" })
 			.select()
 			.from(chatImport)
 			.where(eq(chatImport.userId, context.userId))
-			.orderBy(desc(chatImport.createdAt)),
+			.orderBy(desc(chatImport.createdAt))
 	);
 
 export const addManualEntry = createServerFn({ method: "POST" })
@@ -125,7 +126,7 @@ export const addManualEntry = createServerFn({ method: "POST" })
 			kind: kindSchema,
 			count: z.number().int().min(1).max(100_000),
 			note: z.string().trim().max(200).optional(),
-		}),
+		})
 	)
 	.handler(async ({ context, data }) => {
 		await db.insert(usageEntry).values({
@@ -147,7 +148,7 @@ export const deleteEntry = createServerFn({ method: "POST" })
 		await db
 			.delete(usageEntry)
 			.where(
-				and(eq(usageEntry.id, data.id), eq(usageEntry.userId, context.userId)),
+				and(eq(usageEntry.id, data.id), eq(usageEntry.userId, context.userId))
 			);
 	});
 
@@ -161,7 +162,7 @@ const importSchema = z.object({
 				date: dateSchema,
 				kind: kindSchema,
 				count: z.number().int().min(1),
-			}),
+			})
 		)
 		.min(1)
 		.max(20_000),
@@ -211,8 +212,8 @@ export const saveImport = createServerFn({ method: "POST" })
 			.where(
 				and(
 					eq(chatImport.userId, userId),
-					eq(chatImport.provider, data.provider),
-				),
+					eq(chatImport.provider, data.provider)
+				)
 			);
 
 		await db.batch([
@@ -221,16 +222,16 @@ export const saveImport = createServerFn({ method: "POST" })
 				.where(
 					and(
 						eq(usageEntry.userId, userId),
-						inArray(usageEntry.importId, previousImports),
-					),
+						inArray(usageEntry.importId, previousImports)
+					)
 				),
 			db
 				.delete(chatImport)
 				.where(
 					and(
 						eq(chatImport.userId, userId),
-						eq(chatImport.provider, data.provider),
-					),
+						eq(chatImport.provider, data.provider)
+					)
 				),
 			db.insert(chatImport).values({
 				id: importId,
@@ -240,10 +241,10 @@ export const saveImport = createServerFn({ method: "POST" })
 				conversations: data.conversations,
 				responses,
 				firstDate: dates[0],
-				lastDate: dates[dates.length - 1],
+				lastDate: dates.at(-1),
 			}),
 			...chunk(rows, ROWS_PER_INSERT).map((c) =>
-				db.insert(usageEntry).values(c),
+				db.insert(usageEntry).values(c)
 			),
 		]);
 
@@ -260,16 +261,13 @@ export const deleteImport = createServerFn({ method: "POST" })
 				.where(
 					and(
 						eq(usageEntry.importId, data.id),
-						eq(usageEntry.userId, context.userId),
-					),
+						eq(usageEntry.userId, context.userId)
+					)
 				),
 			db
 				.delete(chatImport)
 				.where(
-					and(
-						eq(chatImport.id, data.id),
-						eq(chatImport.userId, context.userId),
-					),
+					and(eq(chatImport.id, data.id), eq(chatImport.userId, context.userId))
 				),
 		]);
 	});
@@ -298,7 +296,7 @@ export const saveSettings = createServerFn({ method: "POST" })
 		z.object({
 			grid: z.enum(Object.keys(GRIDS) as [keyof typeof GRIDS]),
 			monthlyBudgetWh: z.number().positive().max(10_000_000).nullable(),
-		}),
+		})
 	)
 	.handler(async ({ context, data }) => {
 		await db
@@ -316,12 +314,12 @@ export const getHistory = createServerFn({ method: "GET" })
 		z.object({
 			page: z.number().int().min(1).max(10_000),
 			tool: z.string().max(60).optional(),
-		}),
+		})
 	)
 	.handler(async ({ context, data }) => {
 		const mine = and(
 			eq(usageEntry.userId, context.userId),
-			eq(usageEntry.source, "manual"),
+			eq(usageEntry.source, "manual")
 		);
 		const where = data.tool ? and(mine, eq(usageEntry.tool, data.tool)) : mine;
 

@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import satori from "satori";
 
 import { DATASET, DATASET_COMPILED, SOURCE_COUNT } from "#/data";
+import type { InteractionKind } from "#/lib/impact";
 import {
 	AVERAGE_QUERY,
 	formatCo2,
@@ -17,10 +18,10 @@ import {
 	formatWater,
 	GRID_G_CO2_PER_KWH,
 	INTERACTION_TYPES,
-	type InteractionKind,
 	impactFromEnergy,
 } from "#/lib/impact";
-import { OG_SIZE, PAGES, type PageKey, SITE_URL } from "#/lib/site";
+import type { PageKey } from "#/lib/site";
+import { OG_SIZE, PAGES, SITE_URL } from "#/lib/site";
 
 const C = {
 	paper: "#f1efe4",
@@ -46,7 +47,7 @@ const FONTS = [
 		name: "Bricolage",
 		data: await font(
 			"bricolage-grotesque",
-			"bricolage-grotesque-latin-500-normal.woff",
+			"bricolage-grotesque-latin-500-normal.woff"
 		),
 		weight: 500 as const,
 	},
@@ -54,7 +55,7 @@ const FONTS = [
 		name: "Bricolage",
 		data: await font(
 			"bricolage-grotesque",
-			"bricolage-grotesque-latin-800-normal.woff",
+			"bricolage-grotesque-latin-800-normal.woff"
 		),
 		weight: 800 as const,
 	},
@@ -73,22 +74,22 @@ function dither(color: string, cell = 3) {
 }
 
 const LOGO = `data:image/svg+xml;base64,${Buffer.from(
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" fill="#0e3b2e"/><path d="M3 3h7v2H5v2h4v2H5v2h5v2H3z" fill="#c9e265"/><rect x="11" y="11" width="2" height="2" fill="#e4572e"/></svg>',
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" fill="#0e3b2e"/><path d="M3 3h7v2H5v2h4v2H5v2h5v2H3z" fill="#c9e265"/><rect x="11" y="11" width="2" height="2" fill="#e4572e"/></svg>'
 ).toString("base64")}`;
 
 /** The bundled font subsets have no ≈ or subscript ₂. */
 const plain = (text: string) => text.replaceAll("≈", "~").replaceAll("₂", "2");
 
 interface Card {
+	footnote: string;
 	kicker: string;
+	receiptHead: string;
+	/** Receipt rows: label, value. */
+	rows: [string, string][];
+	subtitle: string;
 	title: string;
 	/** Headline size in px; long titles need less. */
 	titleSize: number;
-	subtitle: string;
-	/** Receipt rows: label, value. */
-	rows: [string, string][];
-	receiptHead: string;
-	footnote: string;
 }
 
 const avg = impactFromEnergy(AVERAGE_QUERY.totalWh);
@@ -162,7 +163,7 @@ const CARDS: Record<PageKey, Card> = {
 };
 
 function Image({ card }: { card: Card }): ReactNode {
-	const host = new URL(SITE_URL).host;
+	const { host } = new URL(SITE_URL);
 	return (
 		<div
 			style={{
@@ -193,11 +194,11 @@ function Image({ card }: { card: Card }): ReactNode {
 			>
 				<div style={{ display: "flex", alignItems: "center", gap: 18 }}>
 					<img
-						src={LOGO}
-						width={36}
-						height={36}
 						alt=""
+						height={36}
+						src={LOGO}
 						style={{ border: `2px solid ${C.highlight}` }}
+						width={36}
 					/>
 					<span style={{ color: C.highlight }}>EcoQuery</span>
 					<span style={{ opacity: 0.6 }}>/</span>

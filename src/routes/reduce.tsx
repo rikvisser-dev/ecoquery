@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { PixelIcon, type PixelIconName } from "#/components/pixel-icon";
+import type { PixelIconName } from "#/components/pixel-icon";
+import { PixelIcon } from "#/components/pixel-icon";
 import { Receipt } from "#/components/receipt";
 import { ShareBar } from "#/components/share-bar";
 import {
@@ -85,28 +86,28 @@ function Reduce() {
 				<h1 className="display mt-4 text-6xl sm:text-7xl">
 					Five ways to use less, biggest saving first
 				</h1>
-				<p className="mt-6 max-w-[38rem] text-[15px] text-ink-soft">
+				<p className="text-ink-soft mt-6 max-w-[38rem] text-[15px]">
 					What you ask an AI to do matters far more than how often you ask.
 					These are ordered by how much each one saves, using the same estimates
 					as the rest of this site.
 				</p>
-				<ShareBar page="reduce" className="mt-8" />
+				<ShareBar className="mt-8" page="reduce" />
 			</header>
 
 			<div className="grid gap-14 lg:grid-cols-[1.25fr_0.75fr]">
 				<ol className="m-0 list-none border-b-2 p-0">
 					{TIPS.map((tip) => (
 						<li
-							key={tip.title}
 							className="grid grid-cols-[36px_1fr] gap-x-5 gap-y-1 border-t-2 py-6 sm:grid-cols-[44px_7rem_1fr]"
+							key={tip.title}
 						>
-							<PixelIcon name={tip.icon} size={44} className="max-w-full" />
+							<PixelIcon className="max-w-full" name={tip.icon} size={44} />
 							<span className="numeral hidden text-[50px] sm:block">
 								{tip.factor}
 							</span>
 							<div>
 								<h2 className="m-0 text-[15px] font-bold">{tip.title}</h2>
-								<p className="mt-2 text-ink-soft">{tip.body}</p>
+								<p className="text-ink-soft mt-2">{tip.body}</p>
 							</div>
 						</li>
 					))}
@@ -115,10 +116,10 @@ function Reduce() {
 				<aside>
 					<div className="kicker mb-5">What one swap saves</div>
 					<Receipt
-						item={`Saved: ${SWAPPED_PER_DAY} prompts a day moved from a reasoning model to a standard one, for a year`}
-						shared
 						energyWh={savedWh}
 						footnote={comparison(savedWh)}
+						item={`Saved: ${SWAPPED_PER_DAY} prompts a day moved from a reasoning model to a standard one, for a year`}
+						shared
 					/>
 				</aside>
 			</div>
@@ -134,14 +135,14 @@ function Reduce() {
 						chat is a small part of their personal footprint; the reasoning,
 						image and video figures above are where that changes.
 					</p>
-					<p className="m-0 text-ink-soft">
+					<p className="text-ink-soft m-0">
 						The large effects come from how AI is built and run at scale: where
 						data centres are sited, what powers them, and how efficient the
 						models are. Asking providers to publish real measurements does more
 						than any single habit on this page.
 					</p>
 					<p className="m-0">
-						<Link to="/methodology" className="link">
+						<Link className="link" to="/methodology">
 							How these numbers are estimated
 						</Link>
 					</p>
