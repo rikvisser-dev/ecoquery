@@ -10,6 +10,7 @@ const FOOTPRINT_PATHS = new Set([
 	"/log",
 	"/history",
 	"/settings",
+	"/welcome",
 ]);
 
 interface Props {

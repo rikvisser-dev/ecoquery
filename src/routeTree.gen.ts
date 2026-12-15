@@ -28,6 +28,7 @@ import { Route as AuthedHistoryRouteImport } from './routes/_authed/history'
 import { Route as AuthedInsightsRouteImport } from './routes/_authed/insights'
 import { Route as AuthedLogRouteImport } from './routes/_authed/log'
 import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
+import { Route as AuthedWelcomeRouteImport } from './routes/_authed/welcome'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1ExportRouteImport } from './routes/api/v1/export'
 import { Route as ApiV1FootprintRouteImport } from './routes/api/v1/footprint'
@@ -129,6 +130,11 @@ const AuthedSettingsRoute = AuthedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedWelcomeRoute = AuthedWelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -179,6 +185,7 @@ export interface FileRoutesByFullPath {
   '/insights': typeof AuthedInsightsRoute
   '/log': typeof AuthedLogRoute
   '/settings': typeof AuthedSettingsRoute
+  '/welcome': typeof AuthedWelcomeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/export': typeof ApiV1ExportRoute
   '/api/v1/footprint': typeof ApiV1FootprintRoute
@@ -205,6 +212,7 @@ export interface FileRoutesByTo {
   '/insights': typeof AuthedInsightsRoute
   '/log': typeof AuthedLogRoute
   '/settings': typeof AuthedSettingsRoute
+  '/welcome': typeof AuthedWelcomeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/export': typeof ApiV1ExportRoute
   '/api/v1/footprint': typeof ApiV1FootprintRoute
@@ -233,6 +241,7 @@ export interface FileRoutesById {
   '/_authed/insights': typeof AuthedInsightsRoute
   '/_authed/log': typeof AuthedLogRoute
   '/_authed/settings': typeof AuthedSettingsRoute
+  '/_authed/welcome': typeof AuthedWelcomeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/export': typeof ApiV1ExportRoute
   '/api/v1/footprint': typeof ApiV1FootprintRoute
@@ -261,6 +270,7 @@ export interface FileRouteTypes {
     | '/insights'
     | '/log'
     | '/settings'
+    | '/welcome'
     | '/api/auth/$'
     | '/api/v1/export'
     | '/api/v1/footprint'
@@ -287,6 +297,7 @@ export interface FileRouteTypes {
     | '/insights'
     | '/log'
     | '/settings'
+    | '/welcome'
     | '/api/auth/$'
     | '/api/v1/export'
     | '/api/v1/footprint'
@@ -314,6 +325,7 @@ export interface FileRouteTypes {
     | '/_authed/insights'
     | '/_authed/log'
     | '/_authed/settings'
+    | '/_authed/welcome'
     | '/api/auth/$'
     | '/api/v1/export'
     | '/api/v1/footprint'
@@ -480,6 +492,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSettingsRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/welcome': {
+      id: '/_authed/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof AuthedWelcomeRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -531,6 +550,7 @@ interface AuthedRouteChildren {
   AuthedInsightsRoute: typeof AuthedInsightsRoute
   AuthedLogRoute: typeof AuthedLogRoute
   AuthedSettingsRoute: typeof AuthedSettingsRoute
+  AuthedWelcomeRoute: typeof AuthedWelcomeRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
@@ -539,6 +559,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedInsightsRoute: AuthedInsightsRoute,
   AuthedLogRoute: AuthedLogRoute,
   AuthedSettingsRoute: AuthedSettingsRoute,
+  AuthedWelcomeRoute: AuthedWelcomeRoute,
 }
 
 const AuthedRouteWithChildren =

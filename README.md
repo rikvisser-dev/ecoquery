@@ -43,7 +43,7 @@ The site runs on Cloudflare Workers with a D1 database (EU jurisdiction), manage
 
 Signed-in users make API tokens under **Settings → Agents**. A token can log usage, import chat exports, and read and export the owner's usage, nothing else: it can't see or change the account. Only a SHA-256 hash is stored (`api_token` table, `src/lib/api-token.ts`). Tokens live in the primary database with the auth tables. A request looks up the token's owner and their shard, and reads and writes usage there (`src/server/agent.ts`). Replicas can lag a few seconds behind a new token, so a token a replica doesn't know is looked up again on the primary.
 
-Right after a token is made, Settings shows a prompt to paste into an agent, with the token filled in (`src/lib/agent-setup-prompt.ts`). The agent then sets itself up: Claude Code installs the CLI's hooks; other agents add the MCP server to their user-level settings, plus a line in their user-level instructions to call `log_usage`, because not every client shows a server's instructions to the model. Its test checks that the prompt names every MCP tool and only runs CLI commands that exist, so update the prompt when either changes.
+Right after a token is made, Settings and the setup wizard show a prompt to paste into an agent, with the token filled in (`src/lib/agent-setup-prompt.ts`). The agent then sets itself up: Claude Code installs the CLI's hooks; other agents add the MCP server to their user-level settings, plus a line in their user-level instructions to call `log_usage`, because not every client shows a server's instructions to the model. Its test checks that the prompt names every MCP tool and only runs CLI commands that exist, so update the prompt when either changes.
 
 | Way in | Where | What it's for |
 | --- | --- | --- |
@@ -84,7 +84,15 @@ Signed-in pages read and write through TanStack Query. Query keys, query and mut
 - Data counts as fresh for 30 seconds. After that a page shows the cached data at once and refetches in the background, as it also does when the browser tab regains focus.
 - Each write is a mutation that lists the queries it changes in `meta.invalidates`. The ones on screen refetch before the mutation counts as done, so a button stays pending until the page shows the result. The rest are dropped, so no tab shows data from before the write. Failed writes go to PostHog, which drops the browser's copies of errors the server already handled (`src/lib/server-error.ts`), so only failures the browser alone saw, such as a lost connection, add a report.
 - Keys include the user's id, and signing out clears the cache, so one account's data never shows for the next person on the same browser.
-- The session stays in the router context (`beforeLoad` in `src/routes/__root.tsx`). `router.invalidate()` reloads it after signing in or out and after a name change.
+- The session stays in the router context (`beforeLoad` in `src/routes/__root.tsx`). `router.invalidate()` reloads it after signing out and after a name change. Signing in or up only navigates: every navigation runs the root `beforeLoad` again, and invalidating there would also rerun the sign-in page's redirect for signed-in visitors, which raced the navigation and could send people to `/dashboard` instead.
+
+## Setup wizard
+
+New accounts land in `/welcome` (`src/routes/_authed/welcome.tsx`, steps in `src/lib/onboarding.ts`): connect an agent, import chat history, then pick a grid and a monthly budget, ending on a summary. Each step has its own `?step=`, so Back and Forward work, and every step can be skipped. Nothing records finishing it: until the first usage arrives, the empty Overview's agent and import buttons open its steps.
+
+- The agent step makes a token and shows the setup prompt. It then asks every 3 seconds whether the token has been used and whether new usage has arrived, so it can say when the agent connects and when its first usage is in. Asking pauses while the tab is hidden and stops after 10 minutes, with a button to look again.
+- The token is kept in memory while the wizard is open, so the history step can show it for `ecoquery login`. Leaving the wizard forgets it, as in Settings.
+- The grid and budget fields and the agent setup (token, prompt, setups by hand) are the ones Settings shows: `src/components/estimate-fields.tsx` and `AgentSetup` in `src/components/agent-tokens.tsx`.
 
 ## Checks
 
@@ -101,7 +109,7 @@ npm run build
 | --- | --- |
 | Public pages | `src/routes/index.tsx` (overview + calculator), `methodology.tsx`, `reduce.tsx` (ways to cut usage), `privacy.tsx` |
 | Auth | `src/lib/auth.ts`, `src/routes/api/auth/$.ts`, `src/routes/{login,signup,forgot-password,reset-password}.tsx` |
-| Protected area | `src/routes/_authed.tsx` (redirects to `/login`), `src/routes/_authed/{dashboard,insights,log,history,settings}.tsx` |
+| Protected area | `src/routes/_authed.tsx` (redirects to `/login`), `src/routes/_authed/{dashboard,insights,log,history,settings,welcome}.tsx` |
 | Server functions | `src/server/auth.ts` (`getSession`, `requireUser` middleware), `src/server/usage.ts`, `src/server/api-tokens.ts` |
 | Data fetching | `src/lib/queries.ts`: query keys, query and mutation options and the query client, wired to the router in `src/router.tsx` |
 | Estimation model | `src/lib/impact.ts`: every coefficient and source lives here |

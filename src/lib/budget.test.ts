@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { describeBudget } from "./budget";
+import { budgetFrom, describeBudget, isValidBudget } from "./budget";
 import { estimateEnergyWh, formatEnergy } from "./impact";
 
 /** Energy logged for one standard chat prompt, training share included */
@@ -39,5 +39,25 @@ describe(describeBudget, () => {
 		expect(describeBudget(PROMPT_WH * 30 * 12_345)).toContain(
 			"about 12,345 standard chat prompts a day"
 		);
+	});
+});
+
+describe(budgetFrom, () => {
+	it("reads the box's text as Wh, and an empty box as no budget", () => {
+		expect(budgetFrom("200")).toBe(200);
+		expect(budgetFrom(" 12.5 ")).toBe(12.5);
+		expect(budgetFrom("")).toBeNull();
+		expect(budgetFrom("   ")).toBeNull();
+		expect(budgetFrom("lots")).toBeNaN();
+	});
+});
+
+describe(isValidBudget, () => {
+	it("takes no budget or a positive one, and nothing else", () => {
+		expect(isValidBudget(null)).toBeTruthy();
+		expect(isValidBudget(200)).toBeTruthy();
+		expect(isValidBudget(0)).toBeFalsy();
+		expect(isValidBudget(-5)).toBeFalsy();
+		expect(isValidBudget(Number.NaN)).toBeFalsy();
 	});
 });

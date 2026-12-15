@@ -71,6 +71,44 @@ const ManualSetup = ({ origin, token }: { origin: string; token: string }) => {
 };
 
 /**
+ * How to connect an agent with a token just made: the token, a prompt that
+ * has the agent set itself up, and the setups by hand folded away. Settings
+ * and the setup wizard both show it.
+ */
+export const AgentSetup = ({ token }: { token: string }) => {
+	const { origin } = window.location;
+	return (
+		<>
+			<CopyBlock label="Your token" text={token} />
+			<CopyBlock
+				hint="Paste it into Claude Code, Codex, Cursor or another agent that can run commands or change its own settings. The agent sets itself up and tells you what it changed. The prompt holds your token, so only give it to your own agent."
+				label="Easiest: paste this prompt into your agent"
+				text={agentSetupPrompt({ origin, token })}
+				wrap
+			/>
+			<details className="group border-t-2 border-dashed pt-4">
+				<summary className="flex cursor-pointer list-none items-start gap-3 marker:hidden [&::-webkit-details-marker]:hidden">
+					<PixelIcon
+						className="mt-1 group-open:rotate-180"
+						name="chevron-down"
+					/>
+					<span>
+						<span className="block text-[13px] font-bold">
+							Or set it up by hand
+						</span>
+						<span className="text-ink-soft block text-[11px]">
+							Claude Code hooks, Claude Code over MCP, mcp.json for Cursor and
+							others, or plain HTTP
+						</span>
+					</span>
+				</summary>
+				<ManualSetup origin={origin} token={token} />
+			</details>
+		</>
+	);
+};
+
+/**
  * A token just made: the token itself, a prompt for the agent to set itself
  * up, and the manual setup folded away. Takes focus as it opens, so the
  * keyboard and screen readers land on it.
@@ -82,7 +120,6 @@ const NewToken = ({
 	created: Created;
 	onDone: () => void;
 }) => {
-	const { origin } = window.location;
 	const headingId = useId();
 	return (
 		<section aria-labelledby={headingId} className="bg-paper border-2">
@@ -104,31 +141,7 @@ const NewToken = ({
 						it, before you close this.
 					</p>
 				</div>
-				<CopyBlock label="Your token" text={created.token} />
-				<CopyBlock
-					hint="Paste it into Claude Code, Codex, Cursor or another agent that can run commands or change its own settings. The agent sets itself up and tells you what it changed. The prompt holds your token, so only give it to your own agent."
-					label="Easiest: paste this prompt into your agent"
-					text={agentSetupPrompt({ origin, token: created.token })}
-					wrap
-				/>
-				<details className="group border-t-2 border-dashed pt-4">
-					<summary className="flex cursor-pointer list-none items-start gap-3 marker:hidden [&::-webkit-details-marker]:hidden">
-						<PixelIcon
-							className="mt-1 group-open:rotate-180"
-							name="chevron-down"
-						/>
-						<span>
-							<span className="block text-[13px] font-bold">
-								Or set it up by hand
-							</span>
-							<span className="text-ink-soft block text-[11px]">
-								Claude Code hooks, Claude Code over MCP, mcp.json for Cursor and
-								others, or plain HTTP
-							</span>
-						</span>
-					</summary>
-					<ManualSetup origin={origin} token={created.token} />
-				</details>
+				<AgentSetup token={created.token} />
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t-2 pt-4">
 					<button className="btn-secondary" onClick={onDone} type="button">
 						Done

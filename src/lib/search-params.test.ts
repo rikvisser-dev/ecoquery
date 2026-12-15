@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pageParam, textParam } from "./search-params";
+import { choiceParam, pageParam, textParam } from "./search-params";
 
 describe(textParam, () => {
 	it("keeps text", () => {
@@ -28,4 +28,20 @@ describe(pageParam, () => {
 			expect(pageParam(value)).toBe(1);
 		}
 	);
+});
+
+describe(choiceParam, () => {
+	const SIZES = ["small", "large"] as const;
+
+	it("keeps one of the choices", () => {
+		expect(choiceParam("large", SIZES, "small")).toBe("large");
+	});
+
+	it("falls back for anything else", () => {
+		expect(choiceParam(undefined, SIZES, "small")).toBe("small");
+		expect(choiceParam("huge", SIZES, "small")).toBe("small");
+		expect(choiceParam("Large", SIZES, "small")).toBe("small");
+		expect(choiceParam(["large"], SIZES, "small")).toBe("small");
+		expect(choiceParam(1, SIZES, "small")).toBe("small");
+	});
 });

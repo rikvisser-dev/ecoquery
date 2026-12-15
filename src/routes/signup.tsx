@@ -9,5 +9,6 @@ export const Route = createFileRoute("/signup")({
 		}
 	},
 	head: () => ({ meta: [{ title: "Create account · EcoQuery" }] }),
-	component: () => <AuthForm mode="signup" />,
+	// New accounts start in the setup wizard
+	component: () => <AuthForm mode="signup" redirectTo="/welcome" />,
 });

@@ -4,19 +4,19 @@ import {
 	useNavigate,
 	useRouter,
 } from "@tanstack/react-router";
-import type { ChangeEvent, FormEvent, MouseEvent, ReactNode } from "react";
+import type { FormEvent, MouseEvent, ReactNode } from "react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { AgentTokens } from "#/components/agent-tokens";
 import { CopyBlock } from "#/components/copy-block";
-import { NumberField } from "#/components/number-field";
+import { BudgetField, GridPicker } from "#/components/estimate-fields";
 import { PasswordField } from "#/components/password-field";
 import { useAfterSignOut } from "#/lib/after-sign-out";
 import { authClient } from "#/lib/auth-client";
-import { describeBudget } from "#/lib/budget";
+import { budgetFrom, isValidBudget } from "#/lib/budget";
 import { focusOnMount } from "#/lib/focus-on-mount";
 import type { GridKey } from "#/lib/impact";
-import { DEFAULT_GRID, GRIDS } from "#/lib/impact";
+import { gridKey } from "#/lib/impact";
 import {
 	apiTokensQuery,
 	deleteMyUsageMutation,
@@ -244,21 +244,7 @@ const Actions = ({ children }: { children: ReactNode }) => (
 	<div className="flex flex-wrap items-center gap-x-5 gap-y-3">{children}</div>
 );
 
-const isGridKey = (key: string): key is GridKey => Object.hasOwn(GRIDS, key);
-
-const GRID_KEYS = Object.keys(GRIDS).filter(isGridKey);
-
-/** The dirtiest grid fills its bar; the others are drawn against it */
-const MAX_G_PER_KWH = Math.max(...GRID_KEYS.map((key) => GRIDS[key].gPerKwh));
-
-/** How far the budget's − and + buttons move it */
-const BUDGET_STEP_WH = 10;
-
 const UNSAVED: Status = { ok: true, text: "Unsaved changes" };
-
-/** The budget box's text as a budget: null when empty, NaN when not a number */
-const budgetFrom = (text: string): number | null =>
-	text.trim() === "" ? null : Number(text);
 
 /** Beside Save: how the save went, or else whether there is anything to save */
 const estimateNote = ({
@@ -279,44 +265,6 @@ const estimateNote = ({
 	return dirty ? UNSAVED : null;
 };
 
-/** One carbon assumption, with a bar for how dirty its grid is. */
-const GridOption = ({
-	checked,
-	grid,
-	onChange,
-}: {
-	checked: boolean;
-	grid: GridKey;
-	onChange: (e: ChangeEvent<HTMLInputElement>) => void;
-}) => {
-	const { gPerKwh, label, note } = GRIDS[grid];
-	return (
-		<label className="bg-card hover:bg-shade has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-stamp flex cursor-pointer items-center gap-4 border-b-2 px-3 py-2.5 last:border-b-0 has-[:focus-visible]:outline-3">
-			<input
-				checked={checked}
-				className="sr-only"
-				name="grid"
-				onChange={onChange}
-				type="radio"
-				value={grid}
-			/>
-			<span className="min-w-0 flex-1">
-				<span className="block font-bold">{label}</span>
-				<span className="block text-[11px] opacity-75">{note}</span>
-			</span>
-			<span className="grid shrink-0 justify-items-end gap-1.5">
-				<span className="text-[11px] tabular-nums">{gPerKwh} g/kWh</span>
-				<span aria-hidden className="block h-1.5 w-16 bg-current/20">
-					<span
-						className="block h-full bg-current"
-						style={{ width: `${(gPerKwh / MAX_G_PER_KWH) * 100}%` }}
-					/>
-				</span>
-			</span>
-		</label>
-	);
-};
-
 const EstimateForm = ({
 	budget,
 	grid: saved,
@@ -324,21 +272,17 @@ const EstimateForm = ({
 	budget: number | null;
 	grid: string;
 }) => {
-	const savedGrid = isGridKey(saved) ? saved : DEFAULT_GRID;
+	const savedGrid = gridKey(saved);
 	const [grid, setGrid] = useState<GridKey>(savedGrid);
 	const [budgetText, setBudgetText] = useState(budget ? String(budget) : "");
 	const [status, setStatus] = useState<Status>(null);
 	const { mutate: save, isPending } = useMutation(saveSettingsMutation);
-	const hintId = useId();
 	const value = budgetFrom(budgetText);
 	const dirty = grid !== savedGrid || value !== budget;
 
-	const onGrid = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-		const next = e.currentTarget.value;
-		if (isGridKey(next)) {
-			setGrid(next);
-			setStatus(null);
-		}
+	const onGrid = useCallback((next: GridKey) => {
+		setGrid(next);
+		setStatus(null);
 	}, []);
 
 	const onBudget = useCallback((text: string) => {
@@ -349,7 +293,7 @@ const EstimateForm = ({
 	const onSubmit = useCallback(
 		(e: FormEvent) => {
 			e.preventDefault();
-			if (value !== null && !(value > 0)) {
+			if (!isValidBudget(value)) {
 				setStatus({ ok: false, text: "Budget must be a positive number." });
 				return;
 			}
@@ -368,40 +312,8 @@ const EstimateForm = ({
 
 	return (
 		<form className="grid gap-7" method="post" onSubmit={onSubmit}>
-			<fieldset aria-describedby={hintId} className="m-0 min-w-0 border-0 p-0">
-				<legend className="mb-1 p-0 text-[10.5px] tracking-[0.14em] uppercase">
-					Carbon assumption
-				</legend>
-				<p className="text-ink-soft mt-0 mb-3 text-[11px]" id={hintId}>
-					What counts is the grid feeding the data centre, not where you live,
-					and providers rarely say. Pick the case you want to plan for.
-				</p>
-				<div className="grid border-2">
-					{GRID_KEYS.map((key) => (
-						<GridOption
-							checked={grid === key}
-							grid={key}
-							key={key}
-							onChange={onGrid}
-						/>
-					))}
-				</div>
-			</fieldset>
-
-			<NumberField
-				className="sm:max-w-sm"
-				description={
-					value !== null && value > 0
-						? describeBudget(value)
-						: "Leave empty for no budget."
-				}
-				label="Monthly energy budget, in Wh (optional)"
-				min={1}
-				onChange={onBudget}
-				placeholder="e.g. 200"
-				step={BUDGET_STEP_WH}
-				value={budgetText}
-			/>
+			<GridPicker onChange={onGrid} value={grid} />
+			<BudgetField onChange={onBudget} value={budgetText} />
 
 			<Actions>
 				<button className="btn-primary" disabled={isPending} type="submit">

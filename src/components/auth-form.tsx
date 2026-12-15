@@ -49,7 +49,10 @@ export const AuthForm = ({
 				setError(authError.message ?? "Something went wrong");
 				return;
 			}
-			await router.invalidate();
+			// A navigation runs every route's beforeLoad again, the root's too, so
+			// the new session loads on the way. router.invalidate() would also rerun
+			// this page's own "signed in already" redirect to /dashboard, which
+			// raced this one and could win.
 			await router.navigate({ to: redirectTo });
 		},
 		[mode, redirectTo, router]

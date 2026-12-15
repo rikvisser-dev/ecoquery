@@ -228,6 +228,16 @@ export const DEFAULT_GRID: GridKey = "usDataCentres";
 export const gridIntensity = (grid: string | null | undefined): number =>
 	GRIDS[grid as GridKey]?.gPerKwh ?? GRID_G_CO2_PER_KWH;
 
+/** A grid this model knows. Own keys only, so "toString" isn't one. */
+export const isGridKey = (key: string): key is GridKey =>
+	Object.hasOwn(GRIDS, key);
+
+export const GRID_KEYS = Object.keys(GRIDS).filter(isGridKey);
+
+/** The grid a saved setting names, or the default for one it doesn't. */
+export const gridKey = (grid: string | null | undefined): GridKey =>
+	grid && isGridKey(grid) ? grid : DEFAULT_GRID;
+
 /**
  * Water consumed per kWh, in litres, in two parts.
  *
