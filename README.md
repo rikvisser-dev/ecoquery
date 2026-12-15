@@ -4,16 +4,18 @@
 
 The environmental impact of AI: public explainers, plus a signed-in dashboard for tracking your own footprint.
 
-Built with TanStack Start on Cloudflare Workers, D1 (via Drizzle ORM), Better Auth (email/password), and Tailwind. Live at https://ecoquery.eu.
+Built with TanStack Start on Cloudflare Workers, D1 (via Drizzle ORM), Better Auth (email and password, or GitHub), and Tailwind. Live at https://ecoquery.eu.
 
 ## Local development
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars   # then set BETTER_AUTH_SECRET (npx -y @better-auth/cli secret)
+cp .dev.vars.example .dev.vars   # then set BETTER_AUTH_SECRET (npx -y @better-auth/cli secret) and the GitHub app's keys
 npm run db:migrate:local         # applies drizzle/*.sql and drizzle-shard/*.sql to local D1s in .cloudflare/
 npm run dev                      # http://localhost:3000, running in workerd
 ```
+
+Signing in with GitHub locally needs a GitHub OAuth app of its own (GitHub → Settings → Developer settings → OAuth Apps), with homepage `http://localhost:3000` and callback URL `http://localhost:3000/api/auth/callback/github`. Put its client ID and a client secret in `.dev.vars` as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
 
 ## Production
 
@@ -22,7 +24,8 @@ The site runs on Cloudflare Workers with a D1 database (EU jurisdiction), manage
 - **Address:** https://ecoquery.eu. `www.ecoquery.eu`, `ecoquery.nl` and `www.ecoquery.nl` are attached to the same Worker and redirect there (`src/start.ts`).
 - **Deploy:** merging to `main` deploys through Workers Builds, which runs `npx cf build` and then `npm run deploy:prebuilt`. To deploy by hand, sign in with `npx cf login` and run `npm run deploy`. Both apply pending D1 migrations first, so new code never goes live before its tables exist, and nothing is deployed if a migration fails. The Workers Builds API token needs D1 Edit for this (its default permissions don't include D1).
 - **Database changes:** edit `src/db/schema.ts`, run `npm run db:generate`, then `npm run db:migrate:local`. The next deploy applies them to production while the previous version is still live, so add tables and columns rather than dropping or renaming them in the same change. Preview builds (`npx cf previews deploy`) use the production databases and don't migrate, so a preview can't use a table its branch adds until that branch is deployed.
-- **Secret:** `BETTER_AUTH_SECRET` is stored on the Worker. Deploys keep it. To rotate it: `npx cf workers secrets update BETTER_AUTH_SECRET --script-name ecoquery` (this signs everyone out).
+- **Secrets:** `BETTER_AUTH_SECRET`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are stored on the Worker. Deploys keep them, and refuse to run while one is missing. To rotate the auth secret: `npx cf workers secrets update BETTER_AUTH_SECRET --script-name ecoquery` (this signs everyone out).
+- **GitHub sign-in:** production uses its own GitHub OAuth app, with homepage `https://ecoquery.eu` and callback URL `https://ecoquery.eu/api/auth/callback/github`. Its keys are the two `GITHUB_` secrets.
 - **Email:** password-reset links are sent from `no-reply@ecoquery.eu` through Cloudflare Email Service (the `EMAIL` binding). In local development the email is written to `.cloudflare/tmp/email/` and its path is printed in the dev server log.
 - **Rate limiting:**
   - Sign-in and account endpoints: Better Auth counts attempts per IP address in the `rate_limit` table: 10 sign-ins a minute, 5 sign-ups a minute, 3 reset requests per 5 minutes (`src/lib/auth.ts`).
@@ -86,6 +89,16 @@ Signed-in pages read and write through TanStack Query. Query keys, query and mut
 - Keys include the user's id, and signing out clears the cache, so one account's data never shows for the next person on the same browser.
 - The session stays in the router context (`beforeLoad` in `src/routes/__root.tsx`). `router.invalidate()` reloads it after signing out and after a name change. Signing in or up only navigates: every navigation runs the root `beforeLoad` again, and invalidating there would also rerun the sign-in page's redirect for signed-in visitors, which raced the navigation and could send people to `/dashboard` instead.
 
+## Signing in with GitHub
+
+Better Auth's GitHub provider (`src/lib/auth.ts`) asks for `read:user` and `user:email`, which give the name and email addresses.
+
+- **New accounts:** "Continue with GitHub" on `/login` or `/signup` opens an account when no account has the GitHub email, and sends it to the setup wizard. GitHub's email must be verified there; otherwise the sign-up is refused (`src/lib/oauth-accounts.ts`), so nobody can open an account under an address they don't own.
+- **Existing accounts:** a GitHub sign-in never joins an account by email (`disableImplicitLinking`), because sign-ups with a password don't verify their email, and whoever made that account may not own the address. Signed-in users connect GitHub under **Settings → Account**, and its verified email must match the account's.
+- **Kept:** the GitHub account number (`account.account_id`). Database hooks blank the OAuth tokens, as nothing calls GitHub after sign-in, and the avatar URL isn't stored.
+- **Without a password:** Settings offers to email a link that sets one (the password-reset flow adds a password to an account that has none). Deleting the account then needs a session from the last day (Better Auth's `freshAge`). An older session signs in with GitHub again and comes back to `/settings?next=delete-account`. GitHub can only be disconnected while the account has a password (`src/server/sign-in-methods.ts`).
+- **Errors:** GitHub sends the browser back with `?error=<code>`, which `src/lib/github-errors.ts` puts into words. A flow that can't tell where it came from returns to `/login`.
+
 ## Setup wizard
 
 New accounts land in `/welcome` (`src/routes/_authed/welcome.tsx`, steps in `src/lib/onboarding.ts`): connect an agent, import chat history, then pick a grid and a monthly budget, ending on a summary. Each step has its own `?step=`, so Back and Forward work, and every step can be skipped. Nothing records finishing it: until the first usage arrives, the empty Overview's agent and import buttons open its steps.
@@ -108,7 +121,7 @@ npm run build
 | Area | Files |
 | --- | --- |
 | Public pages | `src/routes/index.tsx` (overview + calculator), `methodology.tsx`, `reduce.tsx` (ways to cut usage), `privacy.tsx` |
-| Auth | `src/lib/auth.ts`, `src/routes/api/auth/$.ts`, `src/routes/{login,signup,forgot-password,reset-password}.tsx` |
+| Auth | `src/lib/auth.ts`, `src/lib/oauth-accounts.ts`, `src/routes/api/auth/$.ts`, `src/routes/{login,signup,forgot-password,reset-password}.tsx`, `src/server/sign-in-methods.ts` |
 | Protected area | `src/routes/_authed.tsx` (redirects to `/login`), `src/routes/_authed/{dashboard,insights,log,history,settings,welcome}.tsx` |
 | Server functions | `src/server/auth.ts` (`getSession`, `requireUser` middleware), `src/server/usage.ts`, `src/server/api-tokens.ts` |
 | Data fetching | `src/lib/queries.ts`: query keys, query and mutation options and the query client, wired to the router in `src/router.tsx` |

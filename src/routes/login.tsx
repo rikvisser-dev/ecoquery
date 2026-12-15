@@ -4,14 +4,18 @@ import { AuthForm } from "#/components/auth-form";
 import { textParam } from "#/lib/search-params";
 
 const Login = () => {
-	const { redirect: to } = Route.useSearch();
+	const { error, redirect: to } = Route.useSearch();
 	// Only allow same-site relative redirects
 	const safe = to?.startsWith("/") && !to.startsWith("//") ? to : "/dashboard";
-	return <AuthForm mode="signin" redirectTo={safe} />;
+	return <AuthForm githubError={error} mode="signin" redirectTo={safe} />;
 };
 
 export const Route = createFileRoute("/login")({
-	validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
+	validateSearch: (
+		search: Record<string, unknown>
+	): { error?: string; redirect?: string } => ({
+		// Set when signing in with GitHub didn't work
+		error: textParam(search.error),
 		redirect: textParam(search.redirect),
 	}),
 	beforeLoad: ({ context }) => {

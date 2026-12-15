@@ -67,8 +67,12 @@ export default defineConfig(({ mode }) => ({
 				namespace: "4102",
 				simple: { limit: 30, period: 60 },
 			}),
-			// Set with `cf workers secrets`; locally it comes from .dev.vars.
+			// Set with `cf workers secrets`; locally they come from .dev.vars.
 			BETTER_AUTH_SECRET: bindings.secret(),
+			// Sign in with GitHub, from a GitHub OAuth app (README.md). Production
+			// and local development each have their own app.
+			GITHUB_CLIENT_ID: bindings.secret(),
+			GITHUB_CLIENT_SECRET: bindings.secret(),
 		},
 	},
 }));

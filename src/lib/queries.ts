@@ -12,6 +12,7 @@ import {
 	listApiTokens,
 	revokeApiToken,
 } from "#/server/api-tokens";
+import { disconnectGitHub, getSignInMethods } from "#/server/sign-in-methods";
 import {
 	addManualEntry,
 	deleteEntry,
@@ -82,6 +83,7 @@ export const createQueryClient = (): QueryClient =>
 const USAGE = ["usage"] as const;
 const SETTINGS = ["settings"] as const;
 const API_TOKENS = ["api-tokens"] as const;
+const SIGN_IN_METHODS = ["sign-in-methods"] as const;
 
 /** Totals and breakdowns behind the Overview and Insights tabs. */
 export const dashboardQuery = (userId: string) =>
@@ -123,6 +125,13 @@ export const apiTokensQuery = (userId: string) =>
 		queryFn: () => listApiTokens(),
 	});
 
+/** Whether the account has a password, GitHub, or both to sign in with. */
+export const signInMethodsQuery = (userId: string) =>
+	queryOptions({
+		queryKey: [...SIGN_IN_METHODS, userId],
+		queryFn: () => getSignInMethods(),
+	});
+
 /** The `data` a server function takes. */
 type DataOf<TServerFn> = TServerFn extends (options: {
 	data: infer TData;
@@ -161,4 +170,9 @@ export const createApiTokenMutation = mutationOptions({
 export const revokeApiTokenMutation = mutationOptions({
 	mutationFn: (id: string) => revokeApiToken({ data: { id } }),
 	meta: { invalidates: [API_TOKENS] },
+});
+
+export const disconnectGitHubMutation = mutationOptions({
+	mutationFn: () => disconnectGitHub(),
+	meta: { invalidates: [SIGN_IN_METHODS] },
 });
