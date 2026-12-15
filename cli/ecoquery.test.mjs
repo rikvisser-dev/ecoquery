@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
 	countConversations,
 	csvRows,
+	modelFromCommandLine,
 	modelFromTranscript,
 	readChatExport,
 	withLocalTools,
@@ -43,6 +44,47 @@ describe(modelFromTranscript, () => {
 	it("returns null when there is no assistant message", () => {
 		expect(modelFromTranscript("")).toBeNull();
 		expect(modelFromTranscript(line({ type: "user" }))).toBeNull();
+	});
+});
+
+describe(modelFromCommandLine, () => {
+	const claude = "claude -p --no-session-persistence --output-format json";
+
+	it("reads --model in either form and tidies the id", () => {
+		expect(
+			modelFromCommandLine(`${claude} --model claude-sonnet-4-5-20250929`, {})
+		).toBe("claude-sonnet-4-5");
+		expect(
+			modelFromCommandLine(
+				`${claude} --model=claude-opus-4-5[1m] --verbose`,
+				{}
+			)
+		).toBe("claude-opus-4-5");
+	});
+
+	it("turns an alias into the model it stands for", () => {
+		const env = { ANTHROPIC_DEFAULT_HAIKU_MODEL: "claude-haiku-4-5[1m]" };
+		expect(modelFromCommandLine(`${claude} --model haiku`, env)).toBe(
+			"claude-haiku-4-5"
+		);
+		expect(modelFromCommandLine(`${claude} --model opus[1m]`, env)).toBe(
+			"claude-opus"
+		);
+	});
+
+	it("falls back to ANTHROPIC_MODEL", () => {
+		const env = { ANTHROPIC_MODEL: "sonnet" };
+		expect(modelFromCommandLine(claude, env)).toBe("claude-sonnet");
+		expect(modelFromCommandLine(`${claude} --model gpt-5`, env)).toBe("gpt-5");
+	});
+
+	it("returns null when nothing names a model", () => {
+		expect(modelFromCommandLine("", {})).toBeNull();
+		expect(modelFromCommandLine(claude, {})).toBeNull();
+		expect(modelFromCommandLine(`${claude} --model default`, {})).toBeNull();
+		expect(
+			modelFromCommandLine(`${claude} --fallback-model haiku`, {})
+		).toBeNull();
 	});
 });
 

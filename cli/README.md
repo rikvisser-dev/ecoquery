@@ -24,7 +24,9 @@ One file, no dependencies, Node 18.17 or later.
 ecoquery install claude-code
 ```
 
-This adds `Stop` and `SubagentStop` hooks to `~/.claude/settings.json`. After each reply, Claude Code logs one long or reasoning prompt and the model it used. Only the model name is sent, never the conversation. The hook never prints anything or fails the session. `ecoquery uninstall claude-code` removes it.
+This adds `Stop` and `SubagentStop` hooks to `~/.claude/settings.json`. After each reply, Claude Code logs one long or reasoning prompt and the model it used. Only the model name is sent, never the conversation.
+
+The hook reads the model from the session's transcript. Sessions that keep no transcript (`claude -p --no-session-persistence`, which many SDK apps run) are logged with the model Claude Code was started with, from `--model` or `ANTHROPIC_MODEL`. If neither names one, the reply is logged without a model. The hook never prints anything or fails the session. `ecoquery uninstall claude-code` removes it.
 
 ## Import your ChatGPT or Claude history
 

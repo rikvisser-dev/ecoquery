@@ -14,6 +14,7 @@
  *
  * Run `ecoquery help` for everything.
  */
+import { execFileSync } from "node:child_process";
 import {
 	chmodSync,
 	closeSync,
@@ -35,7 +36,7 @@ import { createInterface } from "node:readline";
 import { parseArgs, promisify } from "node:util";
 import { inflateRawSync } from "node:zlib";
 
-const VERSION = "1.1.0";
+const VERSION = "1.1.1";
 const DEFAULT_URL = "https://ecoquery.eu";
 const CONFIG_DIR = nodePath.join(
 	process.env.XDG_CONFIG_HOME || nodePath.join(homedir(), ".config"),
@@ -55,6 +56,13 @@ const IMPORT_TIMEOUT_MS = 60_000;
 const TRANSCRIPT_TAIL_BYTES = 256 * 1024;
 /** Model ids often end in a release date: claude-sonnet-4-5-20250929 */
 const DATE_SUFFIX = /-\d{8}$/u;
+/** Claude Code takes "opus[1m]" for the long context window of a model */
+const CONTEXT_SUFFIX = /\[\w+\]$/u;
+/** The model Claude Code was started with: --model opus, --model=claude-opus-4-5 */
+const MODEL_FLAG = /(?:^|\s)--model(?:=|\s+)(?<model>\S+)/u;
+/** Claude Code's model aliases. ANTHROPIC_DEFAULT_<ALIAS>_MODEL can repoint each. */
+const MODEL_ALIASES = new Set(["fable", "haiku", "opus", "sonnet"]);
+const PS_TIMEOUT_MS = 1000;
 const HOOK_MARKER = "hook claude-code";
 const TRAILING_SLASHES = /\/+$/u;
 
@@ -912,6 +920,72 @@ export const modelFromTranscript = (text) => {
 	return null;
 };
 
+const tidyModel = (model) =>
+	model.replace(CONTEXT_SUFFIX, "").replace(DATE_SUFFIX, "");
+
+/**
+ * The model a Claude Code command line names with --model, else the one
+ * ANTHROPIC_MODEL names, which is the order Claude Code itself goes by.
+ * An alias becomes the model it stands for. Other words, like "default",
+ * don't say which model, so they give null, as does naming none.
+ */
+export const modelFromCommandLine = (commandLine, env) => {
+	const named =
+		commandLine.match(MODEL_FLAG)?.groups?.model ?? env.ANTHROPIC_MODEL;
+	if (!named) {
+		return null;
+	}
+	const model = tidyModel(named);
+	if (MODEL_ALIASES.has(model)) {
+		const target = env[`ANTHROPIC_DEFAULT_${model.toUpperCase()}_MODEL`];
+		return target ? tidyModel(target) : `claude-${model}`;
+	}
+	return model.includes("-") ? model : null;
+};
+
+/**
+ * The command line of the Claude Code process running this hook, which
+ * CLAUDE_PID names, or "" where ps can't tell (Windows).
+ */
+const claudeCommandLine = () => {
+	try {
+		return execFileSync(
+			"ps",
+			["-o", "args=", "-p", process.env.CLAUDE_PID || String(process.ppid)],
+			{
+				encoding: "utf-8",
+				stdio: ["ignore", "pipe", "ignore"],
+				timeout: PS_TIMEOUT_MS,
+			}
+		);
+	} catch {
+		return "";
+	}
+};
+
+/**
+ * The model that wrote the reply a hook reports: the last one in the
+ * transcript. Sessions that keep no transcript, such as `claude -p
+ * --no-session-persistence` and the SDK apps that run it, get a path to a
+ * file that never appears, so for those it is the model Claude Code was
+ * started with. Not for a subagent, which may run a different model.
+ */
+const hookModel = (input) => {
+	const transcript = input.agent_transcript_path || input.transcript_path;
+	if (transcript && existsSync(transcript)) {
+		const model = modelFromTranscript(
+			readTail(transcript, TRANSCRIPT_TAIL_BYTES)
+		);
+		if (model) {
+			return model;
+		}
+	}
+	if (input.hook_event_name === "SubagentStop") {
+		return null;
+	}
+	return modelFromCommandLine(claudeCommandLine(), process.env);
+};
+
 /**
  * Run by Claude Code's Stop and SubagentStop hooks: logs one reply. It never
  * fails the hook or prints anything, so it can't disturb the session.
@@ -919,11 +993,7 @@ export const modelFromTranscript = (text) => {
 const hookClaudeCode = async () => {
 	try {
 		const input = JSON.parse((await readStdin()) || "{}");
-		let model = null;
-		const transcript = input.agent_transcript_path || input.transcript_path;
-		if (transcript && existsSync(transcript)) {
-			model = modelFromTranscript(readTail(transcript, TRANSCRIPT_TAIL_BYTES));
-		}
+		const model = hookModel(input);
 		const body = { tool: "Claude Code", count: 1 };
 		if (model) {
 			body.model = model;

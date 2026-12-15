@@ -1,6 +1,6 @@
 {
 	"name": "@rivi-software/ecoquery",
-	"version": "1.1.0",
+	"version": "1.1.1",
 	"description": "Log AI usage to EcoQuery from a terminal, a script or an agent, import ChatGPT and Claude history, export your data, and see its energy, carbon and water footprint. Includes a Claude Code hook and an MCP bridge.",
 	"keywords": [
 		"ai",
