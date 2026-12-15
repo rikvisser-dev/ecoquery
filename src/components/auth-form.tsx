@@ -11,6 +11,7 @@ import { PasswordField } from "#/components/password-field";
 import { setSignedIn, track } from "#/lib/analytics";
 import { authClient } from "#/lib/auth-client";
 import { githubErrorMessage } from "#/lib/github-errors";
+import { OPERATOR } from "#/lib/site";
 
 const SUBMIT_LABEL = {
 	signin: { idle: "Sign in", pending: "Signing in…" },
@@ -141,8 +142,9 @@ export const AuthForm = ({
 			intro={
 				isSignup ? (
 					<>
-						An account keeps your logged usage and imports. It stores counts,
-						never the text of your chats.{" "}
+						{OPERATOR.name}, which runs EcoQuery, keeps your logged usage and
+						imports in your account. It stores counts, never the text of your
+						chats.{" "}
 						<Link className="link text-ink" to="/privacy">
 							What is stored
 						</Link>

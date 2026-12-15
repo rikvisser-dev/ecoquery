@@ -2,7 +2,7 @@
 
 The `ecoquery` command: log AI usage to [EcoQuery](https://ecoquery.eu) from a terminal, a script or an agent, import your ChatGPT or Claude history, export everything again, and see its estimated energy, carbon and water footprint.
 
-One file, no dependencies, Node 18.17 or later.
+One file, no dependencies, Node 18.17 or later. EcoQuery and this CLI are created and operated by [RIVI Software](https://rivi.software).
 
 ## Set up
 
@@ -103,4 +103,4 @@ Estimates come from published figures, with ranges. See [how they are worked out
 
 ## License
 
-[PolyForm Shield 1.0.0](LICENSE.md)
+[PolyForm Shield 1.0.0](LICENSE.md). Copyright 2026 RIVI Software.

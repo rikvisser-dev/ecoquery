@@ -11,6 +11,7 @@ import {
 	NO_PROVIDER_TOKENS,
 	refuseUnverifiedEmail,
 } from "#/lib/oauth-accounts";
+import { OPERATOR } from "#/lib/site";
 
 const FROM = { name: "EcoQuery", email: "no-reply@ecoquery.eu" };
 
@@ -25,11 +26,14 @@ const resetEmail = (name: string, url: string) => {
 		url,
 		"",
 		"If it wasn't you, ignore this email. Your password stays as it is.",
+		"",
+		`EcoQuery is created and operated by ${OPERATOR.name}, ${OPERATOR.url}`,
 	].join("\n");
 	const html = `<p>Hi ${escapeHtml(name)},</p>
 <p>Someone asked to reset the password for your EcoQuery account. If that was you, open this link within the next hour to choose a new one:</p>
 <p><a href="${escapeHtml(url)}">Reset my password</a></p>
-<p>If it wasn't you, ignore this email. Your password stays as it is.</p>`;
+<p>If it wasn't you, ignore this email. Your password stays as it is.</p>
+<p style="color:#45695c;font-size:13px">EcoQuery is created and operated by <a href="${OPERATOR.url}">${OPERATOR.name}</a>.</p>`;
 	return { text, html };
 };
 

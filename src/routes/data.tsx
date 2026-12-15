@@ -8,7 +8,7 @@ import { ShareBar } from "#/components/share-bar";
 import { DATASET, DATASET_COMPILED, SOURCE_COUNT } from "#/data";
 import type { Datum, SourceType, Topic } from "#/data/schema";
 import { formatAlso, formatValue, SOURCE_TYPES, TOPICS } from "#/data/schema";
-import { seo } from "#/lib/site";
+import { OPERATOR, seo } from "#/lib/site";
 
 const TOPIC_KEYS = Object.keys(TOPICS) as Topic[];
 
@@ -146,7 +146,9 @@ const DataPage = () => {
 						<a className="btn-secondary" href="/data.csv">
 							Download CSV
 						</a>
-						<span className="data">Compiled {DATASET_COMPILED}</span>
+						<span className="data">
+							Compiled {DATASET_COMPILED} by {OPERATOR.name}
+						</span>
 					</div>
 					<ShareBar className="mt-6" page="data" />
 				</div>

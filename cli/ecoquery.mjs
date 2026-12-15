@@ -109,7 +109,9 @@ Usage:
   Add --json to log, footprint, kinds, import or imports for machine-readable output.
 
 Environment:
-  ECOQUERY_TOKEN, ECOQUERY_URL     Override the saved token and site.`;
+  ECOQUERY_TOKEN, ECOQUERY_URL     Override the saved token and site.
+
+EcoQuery is created and operated by RIVI Software: https://rivi.software`;
 
 class CliError extends Error {
 	name = "CliError";

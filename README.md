@@ -4,6 +4,8 @@
 
 The environmental impact of AI: public explainers, plus a signed-in dashboard for tracking your own footprint.
 
+EcoQuery is created and operated by [RIVI Software](https://rivi.software). The name and contact details shown on the site live in `OPERATOR` in `src/lib/site.ts`.
+
 Built with TanStack Start on Cloudflare Workers, D1 (via Drizzle ORM), Better Auth (email and password, or GitHub), and Tailwind. Live at https://ecoquery.eu.
 
 ## Local development
