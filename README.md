@@ -74,7 +74,7 @@ Try it locally with `ECOQUERY_URL=http://localhost:3000 node cli/ecoquery.mjs lo
 
 The estimation model in `src/lib/impact.ts` cites dataset records by id through `basis` fields, and tests fail if a cited record is missing or a grid or water factor drifts from its source. To add or correct a figure, edit the JSON and run `npm test`.
 
-Models (`src/lib/models.ts`) do not get their own coefficients: each is sorted into one of those kinds, by catalogue or by name, and links to a dataset record where a per-model figure is published. The Insights tab (`src/lib/insights.ts`) works out tips and savings from a user's own usage with the same coefficients.
+Models (`src/lib/models.ts`) do not get their own coefficients: each is sorted into one of those kinds, by catalogue or by name, and links to a dataset record where a per-model figure is published. The Insights tab (`src/lib/insights.ts`) works out tips and savings from a user's own usage with the same coefficients. The steps under each tip are worded for what the user mainly uses AI for (`src/lib/role.ts`, `src/lib/advice.ts`): their choice on the Insights page, stored in `user_settings.role`, or else what their usage points to. Turns logged by agents count as reasoning prompts whichever model ran them, so tips for them count fewer turns, never a lighter model.
 
 ## Data on signed-in pages
 

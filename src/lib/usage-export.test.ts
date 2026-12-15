@@ -30,7 +30,7 @@ const exported = (
 ): UsageExport => ({
 	entries,
 	imports: [],
-	settings: { grid: "usDataCentres", monthlyBudgetWh: null },
+	settings: { grid: "usDataCentres", monthlyBudgetWh: null, role: null },
 	truncated,
 });
 
@@ -83,7 +83,7 @@ describe(formatExport, () => {
 		).toStrictEqual({
 			entries: [entry("2026-12-01")],
 			imports: [],
-			settings: { grid: "usDataCentres", monthlyBudgetWh: null },
+			settings: { grid: "usDataCentres", monthlyBudgetWh: null, role: null },
 		});
 	});
 });

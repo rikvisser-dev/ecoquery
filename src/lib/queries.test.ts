@@ -29,6 +29,7 @@ import {
 	deleteMyUsageMutation,
 	historyQuery,
 	revokeApiTokenMutation,
+	saveRoleMutation,
 	saveSettingsMutation,
 	settingsQuery,
 } from "./queries";
@@ -52,6 +53,7 @@ vi.mock<Stubbed<typeof Usage>>(import("#/server/usage"), () => ({
 	getDashboard: answersEmpty(),
 	getHistory: answersEmpty(),
 	getSettings: answersEmpty(),
+	saveRole: answersEmpty(),
 	saveSettings: answersEmpty(),
 }));
 vi.mock<Stubbed<typeof ApiTokens>>(import("#/server/api-tokens"), () => ({
@@ -157,6 +159,11 @@ const WRITES: {
 				grid: DEFAULT_GRID,
 				monthlyBudgetWh: null,
 			}),
+		changes: ["settings"],
+	},
+	{
+		write: "choosing a role",
+		save: (client) => mutate(client, saveRoleMutation, "coding"),
 		changes: ["settings"],
 	},
 	{

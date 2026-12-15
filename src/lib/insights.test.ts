@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { howFor } from "./advice";
 import { estimateEnergyWh, INTERACTION_TYPES } from "./impact";
-import type { ModelRow, UsageSummary } from "./insights";
-import { buildInsights, whatIfSavingWh } from "./insights";
+import type { ModelRow, ToolRow, UsageSummary } from "./insights";
+import {
+	buildInsights,
+	standardPromptsPerDay,
+	whatIfSavingWh,
+} from "./insights";
 
 const row = (
 	kind: string,
@@ -12,9 +17,20 @@ const row = (
 ): ModelRow => ({
 	kind,
 	count,
+	agentCount: 0,
 	model,
 	tool,
 	energyWh: estimateEnergyWh(kind, count),
+});
+
+/** Turns an agent logged: reasoning prompts, whichever model ran them. */
+const agentRow = (
+	count: number,
+	tool = "Claude Code",
+	model = "claude-opus-4-5"
+): ModelRow => ({
+	...row("text-reasoning", count, model, tool),
+	agentCount: count,
 });
 
 /** One month of usage, in the current month, from these rows. */
@@ -32,12 +48,27 @@ const summary = (
 		k.energyWh += r.energyWh;
 		byKind.set(r.kind, k);
 	}
+	const byTool = new Map<string, ToolRow>();
+	for (const r of rows) {
+		const t = byTool.get(r.tool) ?? {
+			tool: r.tool,
+			count: 0,
+			agentCount: 0,
+			energyWh: 0,
+		};
+		t.count += r.count;
+		t.agentCount += r.agentCount;
+		t.energyWh += r.energyWh;
+		byTool.set(r.tool, t);
+	}
 	return {
 		month: "2026-12",
 		day: 15,
 		budgetWh: null,
+		role: null,
 		byModel: rows,
 		byKind: [...byKind.values()],
+		byTool: [...byTool.values()],
 		byMonth: [
 			{
 				month: "2026-12",
@@ -75,6 +106,112 @@ describe("model swaps", () => {
 	});
 });
 
+const titleFor = (rows: ModelRow[]) =>
+	buildInsights(summary(rows)).find((i) => i.id === "agent-questions")?.title;
+
+const stepsOf = (s: UsageSummary, id: string) =>
+	buildInsights(s).find((i) => i.id === id)?.steps;
+
+describe("agent turns", () => {
+	const { whPerUnit: reasoning } = INTERACTION_TYPES["text-reasoning"];
+	const { whPerUnit: standard } = INTERACTION_TYPES["text-standard"];
+
+	it("doesn't suggest a lighter model, which wouldn't change what a turn counts as", () => {
+		const insights = buildInsights(summary([agentRow(200)]));
+		expect(insights.map((i) => i.id)).not.toContain("swap-claude-opus-4-5");
+	});
+
+	it("counts the saving in turns a chat could have answered, and names the agent", () => {
+		const insights = buildInsights(summary([agentRow(200)]));
+		const tip = insights.find((i) => i.id === "agent-questions");
+		expect(tip?.title).toBe(
+			"Ask quick questions in a chat, not in Claude Code"
+		);
+		expect(tip?.savingWh).toBeCloseTo(200 * 0.1 * (reasoning - standard));
+	});
+
+	it("says what its count of turns cannot show, with the sources", () => {
+		const insights = buildInsights(summary([agentRow(200)]));
+		const note = insights.find((i) => i.id === "agent-sessions");
+		expect(note?.savingWh).toBeUndefined();
+		expect(note?.basis).toStrictEqual([
+			"text-inference-simon-couch-1",
+			"text-inference-climate-brink-1",
+		]);
+	});
+
+	it("still suggests a swap for the prompts typed to the same model", () => {
+		const mixed = { ...row("text-reasoning", 100, "o3"), agentCount: 60 };
+		const swap = buildInsights(summary([mixed])).find(
+			(i) => i.id === "swap-o3"
+		);
+		expect(swap?.savingWh).toBeCloseTo(40 * 0.5 * (reasoning - standard));
+	});
+
+	it("names two agents, and no more", () => {
+		expect(titleFor([agentRow(30), agentRow(10, "Cursor", "gpt-5")])).toBe(
+			"Ask quick questions in a chat, not in Claude Code and Cursor"
+		);
+		expect(
+			titleFor([
+				agentRow(30),
+				agentRow(10, "Cursor", "gpt-5"),
+				agentRow(5, "Codex", "gpt-5-codex"),
+			])
+		).toBe("Ask quick questions in a chat, not in your agents");
+	});
+
+	it("has nothing to say about agents to someone without one", () => {
+		const found = ids(summary([row("text-standard", 50, "gpt-4o")]));
+		expect(found).not.toContain("agent-questions");
+		expect(found).not.toContain("agent-sessions");
+	});
+});
+
+describe("steps for a role", () => {
+	it("words them for the role the usage points to", () => {
+		// Mostly agent turns: software development
+		const s = summary([agentRow(200), row("text-standard", 20, "gpt-4o")]);
+		expect(stepsOf(s, "ask-once")).toStrictEqual(
+			howFor("ask-once", "coding").steps
+		);
+	});
+
+	it("words them for the role the user chose, over what the usage says", () => {
+		const s = summary([agentRow(200), row("text-standard", 20, "gpt-4o")], {
+			role: "writing",
+		});
+		expect(stepsOf(s, "ask-once")).toStrictEqual(
+			howFor("ask-once", "writing").steps
+		);
+		expect(stepsOf(s, "swap-gpt-4o")).toStrictEqual(
+			howFor("standard", "writing").steps
+		);
+	});
+
+	it("keeps the saving the same whatever the role", () => {
+		const rows = [row("text-reasoning", 100, "o3"), row("video", 4, "sora")];
+		const saving = (role: string | null) =>
+			buildInsights(summary(rows, { role })).map((i) => i.savingWh);
+		expect(saving("creative")).toStrictEqual(saving("coding"));
+		expect(saving("creative")).toStrictEqual(saving(null));
+	});
+
+	it("cites the study behind a step that rests on one", () => {
+		const s = summary([row("video", 4, "sora")]);
+		const tip = buildInsights(s).find((i) => i.id === "video-drafts");
+		expect(tip?.steps).toStrictEqual(howFor("video", "creative").steps);
+		expect(tip?.basis).toStrictEqual(["video-generation-arxiv-2"]);
+	});
+
+	it("ignores a saved role it doesn't know", () => {
+		const s = summary([agentRow(200)], { role: "astronaut" });
+		expect(stepsOf(s, "ask-once")).toStrictEqual(
+			howFor("ask-once", "coding").steps
+		);
+	});
+});
+
 describe("model mix", () => {
 	it("names a model whose energy far outweighs its share of requests", () => {
 		const s = summary([
@@ -86,6 +223,12 @@ describe("model mix", () => {
 		expect(outsized?.title).toBe(
 			"o3 is 10% of your requests and 32% of your energy"
 		);
+	});
+
+	it("points to fewer turns when the outsized model is an agent's", () => {
+		const s = summary([agentRow(10), row("text-standard", 90, "gpt-4o")]);
+		const outsized = buildInsights(s).find((i) => i.id === "outsized-model");
+		expect(outsized?.body).toContain("the lever is fewer turns");
 	});
 
 	it("asks for the model when most prompts were logged without one", () => {
@@ -138,6 +281,16 @@ describe("trend and suggested budget", () => {
 		});
 		expect(ids(s)).not.toContain("trend");
 		expect(ids(s)).toContain("suggest-budget");
+	});
+});
+
+describe("usage as standard prompts a day", () => {
+	it("turns a typical month into the site's own unit", () => {
+		// 30.4 days of 20 standard prompts, in one month
+		const perDay = standardPromptsPerDay(
+			summary([row("text-standard", (365 / 12) * 20, "gpt-4o")])
+		);
+		expect(perDay).toBeCloseTo(20);
 	});
 });
 

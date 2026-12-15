@@ -1,9 +1,12 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
+import { Basis } from "#/components/basis";
 import { InsightList } from "#/components/insight-list";
 import { Receipt } from "#/components/receipt";
+import type { SelectOption } from "#/components/select";
+import { Select } from "#/components/select";
 import { Slider } from "#/components/slider";
 import { record } from "#/data";
 import { SOURCE_TYPES } from "#/data/schema";
@@ -19,11 +22,22 @@ import type { ModelRow, UsageSummary, WhatIf } from "#/lib/insights";
 import {
 	buildInsights,
 	potentialSavingWh,
+	standardPromptsPerDay,
 	typicalMonthWh,
+	usageSummary,
 	whatIfSavingWh,
 } from "#/lib/insights";
 import { modelInfo, modelLabel } from "#/lib/models";
-import { dashboardQuery } from "#/lib/queries";
+import { dashboardQuery, saveRoleMutation } from "#/lib/queries";
+import type { Role, RoleInUse } from "#/lib/role";
+import {
+	isRole,
+	mixParts,
+	ROLE_KEYS,
+	ROLES,
+	roleInUse,
+	usageMix,
+} from "#/lib/role";
 
 import { useGridIntensity, useSettings } from "../_authed";
 
@@ -155,6 +169,120 @@ const WhatIfPanel = ({
 	);
 };
 
+const pct = (share: number) => `${Math.round(share * PERCENT)}%`;
+
+/** The picker's choice for leaving the role to the usage. */
+const FROM_USAGE = "from-usage";
+
+type RoleChoice = Role | typeof FROM_USAGE;
+
+const ROLE_OPTIONS: SelectOption<RoleChoice>[] = [
+	{ value: FROM_USAGE, label: "Work it out from my usage" },
+	...ROLE_KEYS.map((key) => ({
+		value: key,
+		label: ROLES[key].label,
+		hint: ROLES[key].description,
+	})),
+];
+
+/** Under the picker: where the role in use came from. */
+const roleNote = ({ guess, role }: RoleInUse): string => {
+	if (guess) {
+		return `Now ${ROLES[role].label.toLowerCase()}: ${pct(guess.share)} of your energy goes on ${guess.what}. Choose another if that isn't you.`;
+	}
+	return "Your choice. It changes the steps under each tip; what a tip saves still comes from your usage.";
+};
+
+/** Who the tips are worded for: the user's choice, or what their usage says. */
+const RolePicker = ({
+	chosen,
+	inUse,
+}: {
+	/** The saved choice, or null while it is left to the usage */
+	chosen: Role | null;
+	inUse: RoleInUse;
+}) => {
+	const {
+		mutate: save,
+		isError,
+		isPending,
+		variables,
+	} = useMutation(saveRoleMutation);
+	const onChange = useCallback(
+		(choice: RoleChoice) => save(choice === FROM_USAGE ? null : choice),
+		[save]
+	);
+	// The new choice shows at once; the tips follow when it is saved
+	const shown = isPending ? (variables ?? null) : chosen;
+
+	return (
+		<Select
+			description={
+				isError ? (
+					<span className="text-destructive" role="alert">
+						Could not save. Try again.
+					</span>
+				) : (
+					roleNote(inUse)
+				)
+			}
+			label="Tips written for"
+			onChange={onChange}
+			options={ROLE_OPTIONS}
+			value={shown ?? FROM_USAGE}
+		/>
+	);
+};
+
+/** How much someone uses, on what, and who their tips are worded for. */
+const UsageProfile = ({
+	chosen,
+	inUse,
+	summary,
+}: {
+	chosen: Role | null;
+	inUse: RoleInUse;
+	summary: UsageSummary;
+}) => {
+	const parts = mixParts(usageMix(summary.byModel));
+	const perDay = standardPromptsPerDay(summary);
+	return (
+		<section
+			aria-label="Your use"
+			className="panel divide-ink grid divide-y-2 lg:grid-cols-2 lg:divide-x-2 lg:divide-y-0"
+		>
+			<div className="p-5 sm:p-6">
+				<h2 className="kicker m-0">A typical month</h2>
+				<div className="numeral mt-4 text-5xl sm:mt-5">
+					{formatEnergy(typicalMonthWh(summary))}
+				</div>
+				<p className="text-ink-soft mt-3 mb-0 text-xs">
+					The energy of about{" "}
+					{perDay < 10
+						? perDay.toFixed(1)
+						: Math.round(perDay).toLocaleString()}{" "}
+					standard chat prompts a day.
+				</p>
+				<ul className="m-0 mt-4 grid list-none gap-1 p-0 text-xs">
+					{parts.map((part) => (
+						<li className="flex gap-3" key={part.what}>
+							<span className="w-9 shrink-0 text-right font-bold tabular-nums">
+								{pct(part.share)}
+							</span>
+							{part.what}
+						</li>
+					))}
+				</ul>
+			</div>
+			<div className="p-5 sm:p-6">
+				<RolePicker chosen={chosen} inUse={inUse} />
+			</div>
+		</section>
+	);
+};
+
+const renderBasis = (ids: readonly string[]) => <Basis ids={ids} />;
+
 const Insights = () => {
 	const { user } = Route.useRouteContext();
 	const { data } = useSuspenseQuery(dashboardQuery(user.id));
@@ -185,14 +313,9 @@ const Insights = () => {
 		);
 	}
 
-	const summary: UsageSummary = {
-		budgetWh: settings.monthlyBudgetWh,
-		byKind: data.byKind,
-		byModel: data.byModel,
-		byMonth: data.byMonth,
-		day: data.day,
-		month: data.month,
-	};
+	const summary = usageSummary(data, settings);
+	const chosen = settings.role && isRole(settings.role) ? settings.role : null;
+	const inUse = roleInUse(chosen, usageMix(summary.byModel));
 	const insights = buildInsights(summary);
 	const potential = potentialSavingWh(insights);
 	const models = groupByModel(data.byModel);
@@ -214,9 +337,17 @@ const Insights = () => {
 				</p>
 			</header>
 
+			<UsageProfile chosen={chosen} inUse={inUse} summary={summary} />
+
 			<section>
-				<h2 className="kicker mb-4">Tips for you</h2>
-				<InsightList gPerKwh={gPerKwh} insights={insights} />
+				<h2 className="kicker mb-4">
+					Tips for you, written for {ROLES[inUse.role].label.toLowerCase()}
+				</h2>
+				<InsightList
+					gPerKwh={gPerKwh}
+					insights={insights}
+					renderBasis={renderBasis}
+				/>
 			</section>
 
 			<section>

@@ -89,6 +89,11 @@ export const defineUsageTables = (userId?: () => AnySQLiteColumn) => {
 		grid: text("grid").notNull().default("world"),
 		/** Optional monthly energy budget, in Wh */
 		monthlyBudgetWh: real("monthly_budget_wh"),
+		/**
+		 * What the user mainly uses AI for: a key into ROLES in src/lib/role.ts.
+		 * Null until they say, and then it is worked out from their usage.
+		 */
+		role: text("role"),
 		updatedAt: integer("updated_at", { mode: "timestamp_ms" })
 			.notNull()
 			.default(sql`(unixepoch() * 1000)`)

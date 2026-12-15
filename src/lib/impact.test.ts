@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { record } from "../data";
 import {
+	AGENT_SESSION,
 	AVERAGE_QUERY,
 	comparison,
 	DEFAULT_GRID,
@@ -19,6 +20,7 @@ import {
 	INTERACTION_TYPES,
 	impactFromEnergy,
 	TRAINING,
+	VIDEO_SCALING_BASIS,
 	WATER,
 } from "./impact";
 
@@ -143,6 +145,8 @@ describe("every coefficient cites the dataset", () => {
 		WATER.electricityBasis,
 		AVERAGE_QUERY.basis,
 		TRAINING.basis,
+		...AGENT_SESSION.basis,
+		VIDEO_SCALING_BASIS,
 	];
 
 	it.each(ids)("%s exists", (id) => {
@@ -157,5 +161,13 @@ describe("every coefficient cites the dataset", () => {
 		expect(record(TRAINING.basis).value).toBe(TRAINING.whPerPrompt);
 		expect(record(WATER.onsiteBasis).value).toBe(WATER.onsiteLPerKwh);
 		expect(record(WATER.electricityBasis).value).toBe(WATER.electricityLPerKwh);
+	});
+
+	it("quotes the two agent-session estimates as their sources give them", () => {
+		const [lowSession, highSession] = AGENT_SESSION.basis.map(record);
+		expect(lowSession.unit).toBe("Wh");
+		expect(lowSession.value).toBe(AGENT_SESSION.lowWh);
+		expect(highSession.unit).toBe("kWh");
+		expect((highSession.value ?? 0) * 1000).toBe(AGENT_SESSION.highWh);
 	});
 });

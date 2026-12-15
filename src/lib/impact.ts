@@ -165,6 +165,27 @@ export const AVERAGE_QUERY = {
 	basis: "text-inference-openai-3",
 } as const;
 
+/**
+ * A whole coding-agent session, as two developers worked it out for their own
+ * Claude Code use: the median of each. Estimates from token counts, not
+ * measurements, and 15 times apart. The lower one had 24 requests in its
+ * median session; the higher one about ten million tokens, with subagents.
+ * Not used in any total: an agent turn is counted as one reasoning prompt.
+ * Shown beside that count, because it cannot tell a short turn from a long one.
+ */
+export const AGENT_SESSION = {
+	lowWh: 41,
+	highWh: 600,
+	basis: ["text-inference-simon-couch-1", "text-inference-climate-brink-1"],
+} as const;
+
+/**
+ * The study behind the advice to test video short and small: across open
+ * video models it found energy grows quadratically with resolution and with
+ * length.
+ */
+export const VIDEO_SCALING_BASIS = "video-generation-arxiv-2";
+
 /** Kind for a response in an imported chat export that doesn't name its model. */
 export const IMPORT_KIND: InteractionKind = "text-standard";
 
