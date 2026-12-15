@@ -1,0 +1,15 @@
+version: 2
+updates:
+  # Workflows pin actions to commit SHAs; this keeps the pins current. Minor and
+  # patch bumps come as one weekly PR, major ones on their own. A release has to
+  # be a week old first, so a hijacked one is likely caught before it lands here.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: [ "*" ]
+        update-types: [ minor, patch ]

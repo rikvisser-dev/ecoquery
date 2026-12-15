@@ -22,11 +22,15 @@ jobs:
       contents: write # push the cli-v* tag
       id-token: write # npm trusted publishing (OIDC), no token secret needed
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      # No git credentials on disk (the tag goes through the API below), and no
+      # shared npm cache, since this job can publish and push.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 26
-          cache: npm
+          package-manager-cache: false
           registry-url: https://registry.npmjs.org
 
       - name: Is this version already on npm?
@@ -51,7 +55,6 @@ jobs:
         run: npm publish
       - if: steps.version.outputs.publish == 'true'
         env:
+          GH_TOKEN: ${{ github.token }}
           TAG: cli-v${{ steps.version.outputs.version }}
-        run: |
-          git tag "$TAG"
-          git push origin "$TAG"
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA"

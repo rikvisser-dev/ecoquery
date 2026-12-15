@@ -1,5 +1,7 @@
 # EcoQuery
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/rivi-software/ecoquery/badge)](https://scorecard.dev/viewer/?uri=github.com/rivi-software/ecoquery)
+
 The environmental impact of AI: public explainers, plus a signed-in dashboard for tracking your own footprint.
 
 Built with TanStack Start on Cloudflare Workers, D1 (via Drizzle ORM), Better Auth (email/password), and Tailwind. Live at https://ecoquery.eu.
