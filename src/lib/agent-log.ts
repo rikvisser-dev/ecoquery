@@ -144,14 +144,26 @@ const shortVolume = (ml: number): string =>
 		? `${(ml / ML_PER_L).toPrecision(3)} L`
 		: `${Math.round(ml)} ml`;
 
+/** "About 14 Wh (published range …), 8 g CO₂ and 82 ml of water." */
+export const describeImpact = (
+	{
+		energyWh,
+		lowWh,
+		highWh,
+	}: { energyWh: number; highWh: number; lowWh: number },
+	gPerKwh: number
+): string => {
+	const impact = impactFromEnergy(energyWh, gPerKwh);
+	return `About ${shortEnergy(energyWh)} (published range ${shortEnergy(lowWh)}–${shortEnergy(highWh)}), ${shortMass(impact.co2g)} CO₂ and ${shortVolume(impact.waterMl)} of water.`;
+};
+
 /** One line describing a logged entry, for an agent to read. */
 export const describeEntry = (entry: AgentEntry, gPerKwh: number): string => {
 	const label = INTERACTION_TYPES[entry.kind].label.toLowerCase();
-	const impact = impactFromEnergy(entry.energyWh, gPerKwh);
 	const model = entry.model ? ` (${entry.model})` : "";
 	return [
 		`Logged ${entry.count} × ${label}${model} for ${entry.tool} on ${entry.date}.`,
-		`About ${shortEnergy(entry.energyWh)} (published range ${shortEnergy(entry.lowWh)}–${shortEnergy(entry.highWh)}), ${shortMass(impact.co2g)} CO₂ and ${shortVolume(impact.waterMl)} of water.`,
+		describeImpact(entry, gPerKwh),
 	].join(" ");
 };
 

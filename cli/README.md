@@ -1,6 +1,6 @@
 # @rivi-software/ecoquery
 
-The `ecoquery` command: log AI usage to [EcoQuery](https://ecoquery.eu) from a terminal, a script or an agent, and see its estimated energy, carbon and water footprint.
+The `ecoquery` command: log AI usage to [EcoQuery](https://ecoquery.eu) from a terminal, a script or an agent, import your ChatGPT or Claude history, export everything again, and see its estimated energy, carbon and water footprint.
 
 One file, no dependencies, Node 18.17 or later.
 
@@ -26,6 +26,27 @@ ecoquery install claude-code
 
 This adds `Stop` and `SubagentStop` hooks to `~/.claude/settings.json`. After each reply, Claude Code logs one long or reasoning prompt and the model it used. Only the model name is sent, never the conversation. The hook never prints anything or fails the session. `ecoquery uninstall claude-code` removes it.
 
+## Import your ChatGPT or Claude history
+
+Ask ChatGPT (Settings → Data controls → Export data) or Claude (Settings → Privacy → Export data) for a data export, then:
+
+```sh
+ecoquery import ~/Downloads/your-export.zip
+```
+
+The zip, its `conversations.json` or the folder it was unzipped into all work. The export is read on your computer and only the number of responses per day and model is sent, never the messages. `--dry-run` shows what would be sent without sending it.
+
+Exports are cumulative, so importing from the same app again replaces the earlier import. `ecoquery imports` lists your imports and `ecoquery imports remove chatgpt` (or `claude`) deletes one.
+
+## Export your data
+
+```sh
+ecoquery export --output ecoquery-data.json
+ecoquery export --output ecoquery-usage.csv
+```
+
+JSON holds your entries, imports and settings; CSV has one row per entry. Without `--output` it prints to the terminal. `--from` and `--to` (YYYY-MM-DD) limit the entries to a range.
+
 ## Let any agent log its own work (MCP)
 
 Clients that support remote MCP servers can connect straight to `https://ecoquery.eu/mcp` with the header `Authorization: Bearer <token>`:
@@ -47,7 +68,7 @@ For clients that only start local servers, use the stdio bridge:
 }
 ```
 
-The tools are `log_usage`, `get_footprint` and `list_kinds`.
+The tools are `log_usage`, `get_footprint`, `export_usage` and `list_kinds`. The stdio server adds `import_chat_export`, which imports an export file on your computer the same way `ecoquery import` does, so an agent can do it without reading your conversations.
 
 ## Commands
 
@@ -59,12 +80,17 @@ ecoquery log [options]           Log usage. Every option is optional:
     --count N  --model ID  --kind KIND  --tool NAME  --note TEXT  --date YYYY-MM-DD
 ecoquery footprint [--days N]    Totals for the last N days (default 30)
 ecoquery kinds                   Kinds of usage and their energy per use
+ecoquery import FILE [--dry-run] Import a ChatGPT or Claude data export
+ecoquery imports                 List your imports
+ecoquery imports remove APP      Delete your chatgpt or claude import
+ecoquery export [options]        Everything stored about your usage:
+    --format json|csv  --from YYYY-MM-DD  --to YYYY-MM-DD  --output FILE
 ecoquery install claude-code     Log every Claude Code reply
 ecoquery uninstall claude-code   Stop doing that
 ecoquery mcp                     MCP server over stdio
 ```
 
-`--json` gives machine-readable output for `log`, `footprint` and `kinds`.
+`--json` gives machine-readable output for `log`, `footprint`, `kinds`, `import` and `imports`.
 
 ```sh
 $ ecoquery log --model gpt-5 --tool Codex

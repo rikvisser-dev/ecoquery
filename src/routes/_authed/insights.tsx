@@ -171,12 +171,16 @@ function Insights() {
 			<div className="mx-auto max-w-2xl py-12 text-center">
 				<h1 className="display text-5xl sm:text-6xl">No insights yet</h1>
 				<p className="text-ink-soft mx-auto mt-5 max-w-lg">
-					Insights are worked out from your own usage. Import a ChatGPT or
-					Claude export, or log a few days by hand, and they appear here.
+					Insights are worked out from your own usage. Connect an agent,{" "}
+					<Link className="link" hash="your-data" to="/settings">
+						import a ChatGPT or Claude export
+					</Link>{" "}
+					with the ecoquery CLI, or log a few days by hand, and they appear
+					here.
 				</p>
 				<div className="mt-8 flex justify-center gap-4">
-					<Link className="btn-primary" to="/import">
-						Import chats
+					<Link className="btn-primary" hash="agents" to="/settings">
+						Connect an agent
 					</Link>
 					<Link className="btn-secondary" to="/log">
 						Log usage

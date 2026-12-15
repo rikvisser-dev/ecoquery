@@ -3,8 +3,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { describeEntry, describeFootprint } from "#/lib/agent-log";
 import { handleMcpMessage, parseMcpBody } from "#/lib/mcp";
 import {
+	describeExport,
+	formatExport,
+	MAX_TOOL_ENTRIES,
+} from "#/lib/usage-export";
+import {
 	authenticate,
 	errorResponse,
+	exportUsage,
 	getFootprint,
 	logAgentUsage,
 	userGridIntensity,
@@ -39,6 +45,14 @@ export const Route = createFileRoute("/mcp")({
 						},
 						footprint: async ({ days }) =>
 							describeFootprint(await getFootprint(agentUser, days)),
+						export: async ({ format, from, to }) => {
+							const data = await exportUsage(agentUser, {
+								from,
+								to,
+								limit: MAX_TOOL_ENTRIES,
+							});
+							return [describeExport(data), formatExport(data, format)];
+						},
 					});
 					return reply
 						? Response.json(reply)

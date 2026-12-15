@@ -1,6 +1,7 @@
 /**
- * Logging for agents, the CLI and MCP clients, which sign in with an API
- * token instead of a browser session. Used by /api/v1/* and /mcp.
+ * Everything agents, the CLI and MCP clients do with an API token instead of
+ * a browser session: logging, chat imports and exports. Used by /api/v1/*
+ * and /mcp.
  */
 import { env, waitUntil } from "cloudflare:workers";
 import {
@@ -8,28 +9,41 @@ import {
 	desc,
 	eq,
 	gte,
+	inArray,
 	isNull,
 	lt,
+	lte,
 	notExists,
 	or,
 	sql,
 } from "drizzle-orm";
 
 import { drizzle } from "drizzle-orm/d1";
+import { ZodError } from "zod";
 
 import { db } from "#/db";
 import * as schema from "#/db/schema";
-import { apiToken, usageEntry, user, userSettings } from "#/db/schema";
+import {
+	apiToken,
+	chatImport,
+	usageEntry,
+	user,
+	userSettings,
+} from "#/db/schema";
 import { toShard } from "#/db/shard-routing";
 import { usageDb } from "#/db/shards";
 import type { AgentEntry, Footprint } from "#/lib/agent-log";
 import { footprintStart, toAgentEntry } from "#/lib/agent-log";
 import { bearerToken, hashToken } from "#/lib/api-token";
+import type { ChatImport, Provider } from "#/lib/chat-import";
+import { PROVIDERS, toChatImport } from "#/lib/chat-import";
 import type { GridKey } from "#/lib/impact";
 import { DEFAULT_GRID, GRIDS } from "#/lib/impact";
+import type { UsageExport } from "#/lib/usage-export";
+import { newestEntries } from "#/lib/usage-export";
 import { reportServerError } from "./error-reporting";
 import { RATE_LIMITED_MESSAGE } from "./rate-limit";
-import { energyWh } from "./usage";
+import { DEFAULT_SETTINGS, energyWh } from "./usage";
 
 /** last_used_at is rewritten at most this often, to save D1 writes */
 const LAST_USED_RESOLUTION_MS = 3_600_000;
@@ -242,8 +256,203 @@ export const getFootprint = async (
 	};
 };
 
-/** A JSON error response, with the header OAuth-aware clients look for on 401. */
+/**
+ * D1 allows at most 100 bound parameters per statement. A usage_entry row
+ * binds up to 12 values, so 8 rows per insert stays under the limit.
+ */
+const ROWS_PER_INSERT = 8;
+
+const chunk = <T>(items: T[], size: number): T[][] => {
+	const out: T[][] = [];
+	for (let i = 0; i < items.length; i += size) {
+		out.push(items.slice(i, i + size));
+	}
+	return out;
+};
+
+/** A chat import as its owner sees it listed. */
+const importColumns = {
+	provider: chatImport.provider,
+	fileName: chatImport.fileName,
+	conversations: chatImport.conversations,
+	responses: chatImport.responses,
+	firstDate: chatImport.firstDate,
+	lastDate: chatImport.lastDate,
+	createdAt: chatImport.createdAt,
+};
+
+/** The user's chat imports, newest first. */
+export const listChatImports = ({ userId, shard }: AgentUser) =>
+	usageDb(shard)
+		.select(importColumns)
+		.from(chatImport)
+		.where(eq(chatImport.userId, userId))
+		.orderBy(desc(chatImport.createdAt));
+
+/**
+ * Stores the counts from a chat export as monthly totals. Importing the same
+ * provider again replaces the earlier import, since exports are cumulative.
+ * Everything runs in one D1 batch, which is atomic.
+ */
+export const saveChatImport = async (
+	{ userId, shard }: AgentUser,
+	raw: unknown
+): Promise<ChatImport & { replaced: boolean }> => {
+	const upload = toChatImport(raw, new Date());
+	await limitWrite(userId);
+	const shardDb = usageDb(shard);
+	const importId = crypto.randomUUID();
+	const tool = PROVIDERS[upload.provider];
+	const rows = upload.rows.map((r) => ({
+		userId,
+		source: "import" as const,
+		importId,
+		date: r.date,
+		tool,
+		kind: r.kind,
+		model: r.model,
+		count: r.count,
+		energyWh: r.energyWh,
+	}));
+	const sameProvider = and(
+		eq(chatImport.userId, userId),
+		eq(chatImport.provider, upload.provider)
+	);
+	const [, replaced] = await shardDb.batch([
+		shardDb
+			.delete(usageEntry)
+			.where(
+				and(
+					eq(usageEntry.userId, userId),
+					inArray(
+						usageEntry.importId,
+						shardDb
+							.select({ id: chatImport.id })
+							.from(chatImport)
+							.where(sameProvider)
+					)
+				)
+			),
+		shardDb
+			.delete(chatImport)
+			.where(sameProvider)
+			.returning({ id: chatImport.id }),
+		shardDb.insert(chatImport).values({
+			id: importId,
+			userId,
+			provider: upload.provider,
+			fileName: upload.fileName,
+			conversations: upload.conversations,
+			responses: upload.responses,
+			firstDate: upload.firstDate,
+			lastDate: upload.lastDate,
+		}),
+		...chunk(rows, ROWS_PER_INSERT).map((c) =>
+			shardDb.insert(usageEntry).values(c)
+		),
+	]);
+	return { ...upload, replaced: replaced.length > 0 };
+};
+
+/** Deletes the user's import from one provider, with its usage. */
+export const removeChatImport = async (
+	{ userId, shard }: AgentUser,
+	provider: Provider
+) => {
+	await limitWrite(userId);
+	const shardDb = usageDb(shard);
+	const sameProvider = and(
+		eq(chatImport.userId, userId),
+		eq(chatImport.provider, provider)
+	);
+	const [, removed] = await shardDb.batch([
+		shardDb
+			.delete(usageEntry)
+			.where(
+				and(
+					eq(usageEntry.userId, userId),
+					inArray(
+						usageEntry.importId,
+						shardDb
+							.select({ id: chatImport.id })
+							.from(chatImport)
+							.where(sameProvider)
+					)
+				)
+			),
+		shardDb.delete(chatImport).where(sameProvider).returning(importColumns),
+	]);
+	const [first] = removed;
+	if (!first) {
+		throw new ApiError(404, `You have no ${PROVIDERS[provider]} import.`);
+	}
+	return first;
+};
+
+/**
+ * Everything stored about the user's usage, oldest entry first, with energy
+ * from the current estimates. Dates are inclusive. With a limit, only the
+ * newest entries (see newestEntries).
+ */
+export const exportUsage = async (
+	{ userId, shard }: AgentUser,
+	{ from, to, limit }: { from?: string; limit?: number; to?: string }
+): Promise<UsageExport> => {
+	const shardDb = usageDb(shard);
+	const entries = shardDb
+		.select({
+			date: usageEntry.date,
+			source: usageEntry.source,
+			tool: usageEntry.tool,
+			kind: usageEntry.kind,
+			model: usageEntry.model,
+			count: usageEntry.count,
+			energyWh: sql<number>`round(${energyWh}, 3)`,
+			note: usageEntry.note,
+		})
+		.from(usageEntry)
+		.where(
+			and(
+				eq(usageEntry.userId, userId),
+				from ? gte(usageEntry.date, from) : undefined,
+				to ? lte(usageEntry.date, to) : undefined
+			)
+		)
+		.orderBy(desc(usageEntry.date), desc(usageEntry.id))
+		.$dynamic();
+	const [newestFirst, imports, settings] = await shardDb.batch([
+		limit === undefined ? entries : entries.limit(limit + 1),
+		shardDb
+			.select(importColumns)
+			.from(chatImport)
+			.where(eq(chatImport.userId, userId))
+			.orderBy(chatImport.createdAt),
+		shardDb
+			.select({
+				grid: userSettings.grid,
+				monthlyBudgetWh: userSettings.monthlyBudgetWh,
+			})
+			.from(userSettings)
+			.where(eq(userSettings.userId, userId)),
+	]);
+	const kept =
+		limit === undefined
+			? { entries: [...newestFirst].reverse(), truncated: false }
+			: newestEntries(newestFirst, limit);
+	return { ...kept, imports, settings: settings[0] ?? DEFAULT_SETTINGS };
+};
+
+/**
+ * A JSON error response, with the header OAuth-aware clients look for on 401.
+ * Bad input (a ZodError) gets a 400 listing what to fix.
+ */
 export const errorResponse = (error: unknown): Response => {
+	if (error instanceof ZodError) {
+		return Response.json(
+			{ error: "Invalid request.", issues: error.issues },
+			{ status: 400 }
+		);
+	}
 	if (error instanceof ApiError) {
 		const headers: HeadersInit =
 			error.status === 401

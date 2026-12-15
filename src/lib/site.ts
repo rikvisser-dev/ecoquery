@@ -8,6 +8,9 @@
 export const SITE_URL = "https://ecoquery.eu";
 export const SITE_NAME = "EcoQuery";
 
+/** The ecoquery CLI on npm (cli/package.json). */
+export const CLI_PACKAGE = "@rivi-software/ecoquery";
+
 /** Social preview images are drawn at this size (the 1.91:1 that every network crops to). */
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 

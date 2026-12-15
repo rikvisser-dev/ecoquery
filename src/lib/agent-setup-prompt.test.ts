@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 
-import { agentSetupPrompt, CLI_PACKAGE } from "./agent-setup-prompt";
+import { agentSetupPrompt } from "./agent-setup-prompt";
 import { handleMcpMessage } from "./mcp";
-import { SITE_URL } from "./site";
+import { CLI_PACKAGE, SITE_URL } from "./site";
 
 const TOKEN = `eq_${"a".repeat(43)}`;
 const LOCAL = "http://localhost:3000";
@@ -51,7 +51,7 @@ describe("agentSetupPrompt", () => {
 	it("names every tool the MCP server offers", async () => {
 		const reply = await handleMcpMessage(
 			{ jsonrpc: "2.0", id: 1, method: "tools/list" },
-			{ log: vi.fn(), footprint: vi.fn() }
+			{ log: vi.fn(), footprint: vi.fn(), export: vi.fn() }
 		);
 		const result = reply && "result" in reply ? reply.result : null;
 		const names = (result as { tools: { name: string }[] }).tools.map(

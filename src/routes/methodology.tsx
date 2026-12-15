@@ -239,13 +239,15 @@ function Methodology() {
 
 			<Section n="05" title="Chat exports">
 				<p className="m-0 max-w-[44rem]">
-					When you import a ChatGPT or Claude export, each assistant response is
-					counted as one standard chat prompt (
-					{formatEnergy(totalWhPerUnit("text-standard"))} with training), and
-					each generated image in a ChatGPT export as one image. Exports do not
-					say which model answered or how long it worked, so long or
-					reasoning-heavy conversations are undercounted. The file is read in
-					your browser; only daily counts are sent, and monthly totals are kept.
+					When you import a ChatGPT or Claude export with the ecoquery CLI, each
+					assistant response counts as the kind of use its model belongs to,
+					where the export names the model, and as one standard chat prompt (
+					{formatEnergy(totalWhPerUnit("text-standard"))} with training) where
+					it doesn't. Each generated image in a ChatGPT export counts as one
+					image. Exports do not say how long a model worked, so long or
+					reasoning-heavy conversations can be undercounted. The CLI reads the
+					file on your computer; only daily counts are sent, and monthly totals
+					are kept.
 				</p>
 			</Section>
 

@@ -3,6 +3,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
 import { AgentTokens } from "#/components/agent-tokens";
+import { CopyBlock } from "#/components/copy-block";
 import { NumberField } from "#/components/number-field";
 import { authClient, useAfterSignOut } from "#/lib/auth-client";
 import type { GridKey } from "#/lib/impact";
@@ -12,7 +13,7 @@ import {
 	deleteMyUsageMutation,
 	saveSettingsMutation,
 } from "#/lib/queries";
-import { exportMyData } from "#/server/usage";
+import { CLI_PACKAGE } from "#/lib/site";
 import { useSettings } from "../_authed";
 
 export const Route = createFileRoute("/_authed/settings")({
@@ -43,16 +44,22 @@ function StatusLine({ status }: { status: Status }) {
 }
 
 function Section({
+	id,
 	title,
 	description,
 	children,
 }: {
+	/** Lets other pages link straight to the section */
+	id?: string;
 	title: string;
 	description: string;
 	children: React.ReactNode;
 }) {
 	return (
-		<section className="grid gap-x-10 gap-y-5 border-t-2 py-9 lg:grid-cols-[18rem_1fr]">
+		<section
+			className="grid gap-x-10 gap-y-5 border-t-2 py-9 lg:grid-cols-[18rem_1fr]"
+			id={id}
+		>
 			<div>
 				<h2 className="display m-0 text-3xl">{title}</h2>
 				<p className="text-ink-soft mt-2 text-xs">{description}</p>
@@ -62,21 +69,16 @@ function Section({
 	);
 }
 
-function download(name: string, type: string, content: string) {
-	const url = URL.createObjectURL(new Blob([content], { type }));
-	const a = document.createElement("a");
-	a.href = url;
-	a.download = name;
-	a.click();
-	URL.revokeObjectURL(url);
-}
+const IMPORT_COMMANDS = [
+	`npm install -g ${CLI_PACKAGE}`,
+	"ecoquery login",
+	"ecoquery import ~/Downloads/your-export.zip",
+].join("\n");
 
-const CSV_SPECIAL = /[",\n]/u;
-
-const csvCell = (v: unknown) => {
-	const s = v === null || v === undefined ? "" : String(v);
-	return CSV_SPECIAL.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
-};
+const EXPORT_COMMANDS = [
+	"ecoquery export --output ecoquery-data.json",
+	"ecoquery export --output ecoquery-usage.csv",
+].join("\n");
 
 function Settings() {
 	const { user } = Route.useRouteContext();
@@ -103,7 +105,8 @@ function Settings() {
 			</Section>
 
 			<Section
-				description="Let AI agents log their own usage. Make a token, paste the prompt you get into your agent, and it sets itself up: Claude Code logs every reply through a hook, and other agents log through the EcoQuery MCP server or the HTTP API. A token only logs usage and reads totals. It can't see or change your account."
+				description="Let AI agents log their own usage. Make a token, paste the prompt you get into your agent, and it sets itself up: Claude Code logs every reply through a hook, and other agents log through the EcoQuery MCP server or the HTTP API. A token can log, import and export your usage, but it can't see or change your account."
+				id="agents"
 				title="Agents"
 			>
 				<AgentTokens tokens={tokens} />
@@ -121,7 +124,8 @@ function Settings() {
 			</Section>
 
 			<Section
-				description="Download everything stored about your usage, or clear it and start again."
+				description="Import your ChatGPT or Claude history and export everything stored about your usage with the ecoquery CLI, or clear it all and start again."
+				id="your-data"
 				title="Your data"
 			>
 				<DataActions />
@@ -334,53 +338,6 @@ function DataActions() {
 		deleteMyUsageMutation
 	);
 
-	const exportAs = useCallback(async (format: "json" | "csv") => {
-		try {
-			const data = await exportMyData();
-			if (format === "json") {
-				download(
-					"ecoquery-data.json",
-					"application/json",
-					JSON.stringify(data, null, 2)
-				);
-			} else {
-				const header = [
-					"date",
-					"source",
-					"tool",
-					"kind",
-					"model",
-					"count",
-					"energy_wh",
-					"note",
-				];
-				const rows = data.entries.map((e) =>
-					[
-						e.date,
-						e.source,
-						e.tool,
-						e.kind,
-						e.model,
-						e.count,
-						e.energyWh,
-						e.note,
-					]
-						.map(csvCell)
-						.join(",")
-				);
-				download(
-					"ecoquery-usage.csv",
-					"text/csv",
-					[header.join(","), ...rows].join("\n")
-				);
-			}
-		} catch {
-			setStatus({ ok: false, text: "Could not export. Try again." });
-		}
-	}, []);
-	const exportJson = useCallback(() => exportAs("json"), [exportAs]);
-	const exportCsv = useCallback(() => exportAs("csv"), [exportAs]);
-
 	const clearAll = useCallback(() => {
 		deleteUsage(undefined, {
 			onSuccess: () => setStatus({ ok: true, text: "All usage data deleted." }),
@@ -396,15 +353,27 @@ function DataActions() {
 	}, []);
 
 	return (
-		<div className="grid gap-5">
-			<div className="flex flex-wrap gap-3">
-				<button className="btn-secondary" onClick={exportJson} type="button">
-					Download JSON
-				</button>
-				<button className="btn-secondary" onClick={exportCsv} type="button">
-					Download CSV
-				</button>
-			</div>
+		<div className="grid gap-6">
+			<CopyBlock
+				hint={
+					<>
+						Get the export from ChatGPT (Settings → Data controls → Export data)
+						or Claude (Settings → Privacy → Export data), and log in with a
+						token from Agents above. The CLI reads the export on your computer
+						and sends only how many responses each day and model had, never the
+						messages. Importing from the same app again replaces its earlier
+						import. <code>ecoquery imports</code> lists your imports and{" "}
+						<code>ecoquery imports remove chatgpt</code> deletes one.
+					</>
+				}
+				label="Import a ChatGPT or Claude export"
+				text={IMPORT_COMMANDS}
+			/>
+			<CopyBlock
+				hint="JSON holds every entry, your imports and your settings; CSV holds the entries. An agent connected to the EcoQuery MCP server can export your usage too."
+				label="Export everything stored about your usage"
+				text={EXPORT_COMMANDS}
+			/>
 			<div className="flex flex-wrap items-center gap-3">
 				{confirming ? (
 					<>

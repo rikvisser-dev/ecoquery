@@ -165,7 +165,7 @@ export const AVERAGE_QUERY = {
 	basis: "text-inference-openai-3",
 } as const;
 
-/** Kind used for every response found in an imported chat export. */
+/** Kind for a response in an imported chat export that doesn't name its model. */
 export const IMPORT_KIND: InteractionKind = "text-standard";
 
 /**

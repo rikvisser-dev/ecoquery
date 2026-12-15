@@ -5,6 +5,9 @@ import { handleMcpMessage, parseMcpBody } from "./mcp";
 const tools = (): McpTools => ({
 	log: vi.fn(async () => "Logged."),
 	footprint: vi.fn(async ({ days }) => `Last ${days} days.`),
+	export: vi.fn(
+		async (): Promise<[string, string]> => ["1 entry.", "date,source\n"]
+	),
 });
 
 const request = (method: string, params?: Record<string, unknown>, id = 1) => ({
@@ -53,13 +56,23 @@ describe("handleMcpMessage", () => {
 		).toBeNull();
 	});
 
-	it("lists the three tools with input schemas", async () => {
+	it("tells agents to import exports without opening them", async () => {
+		const reply = await handleMcpMessage(request("initialize"), tools());
+		const { instructions } = (reply as { result: { instructions: string } })
+			.result;
+		expect(instructions).toContain("import_chat_export");
+		expect(instructions).toContain("@rivi-software/ecoquery import <file>");
+		expect(instructions).toContain("Never open the export yourself");
+	});
+
+	it("lists its tools with input schemas", async () => {
 		const reply = await handleMcpMessage(request("tools/list"), tools());
 		const listed = (reply as { result: { tools: { name: string }[] } }).result
 			.tools;
 		expect(listed.map((t) => t.name)).toEqual([
 			"log_usage",
 			"get_footprint",
+			"export_usage",
 			"list_kinds",
 		]);
 		const kindEnum = (
@@ -94,6 +107,50 @@ describe("handleMcpMessage", () => {
 			t
 		);
 		expect(bad).toMatchObject({ result: { isError: true } });
+	});
+
+	it("exports CSV by default, as a summary and the data", async () => {
+		const t = tools();
+		const reply = await handleMcpMessage(
+			request("tools/call", { name: "export_usage" }),
+			t
+		);
+		expect(t.export).toHaveBeenCalledWith({ format: "csv" });
+		expect(reply).toMatchObject({
+			result: {
+				content: [
+					{ type: "text", text: "1 entry." },
+					{ type: "text", text: "date,source\n" },
+				],
+				isError: false,
+			},
+		});
+	});
+
+	it("passes export dates and format on, and refuses ones out of order", async () => {
+		const t = tools();
+		const range = { from: "2026-01-01", to: "2026-03-31", format: "json" };
+		await handleMcpMessage(
+			request("tools/call", { name: "export_usage", arguments: range }),
+			t
+		);
+		expect(t.export).toHaveBeenCalledWith(range);
+		const replies = await Promise.all(
+			[
+				{ from: "2026-04-01", to: "2026-03-31" },
+				{ from: "April" },
+				{ format: "xml" },
+			].map((bad) =>
+				handleMcpMessage(
+					request("tools/call", { name: "export_usage", arguments: bad }),
+					t
+				)
+			)
+		);
+		for (const reply of replies) {
+			expect(reply).toMatchObject({ result: { isError: true } });
+		}
+		expect(t.export).toHaveBeenCalledTimes(1);
 	});
 
 	it("returns tool failures as readable error results", async () => {

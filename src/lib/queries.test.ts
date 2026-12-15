@@ -10,7 +10,6 @@ import {
 	deleteEntry,
 	getDashboard,
 	getHistory,
-	getImports,
 	getSettings,
 } from "#/server/usage";
 import { captureError } from "./analytics";
@@ -22,12 +21,9 @@ import {
 	createQueryClient,
 	dashboardQuery,
 	deleteEntryMutation,
-	deleteImportMutation,
 	deleteMyUsageMutation,
 	historyQuery,
-	importsQuery,
 	revokeApiTokenMutation,
-	saveImportMutation,
 	saveSettingsMutation,
 	settingsQuery,
 } from "./queries";
@@ -39,13 +35,10 @@ vi.mock("#/server/usage", () => {
 	return {
 		addManualEntry: empty(),
 		deleteEntry: empty(),
-		deleteImport: empty(),
 		deleteMyUsage: empty(),
 		getDashboard: empty(),
 		getHistory: empty(),
-		getImports: empty(),
 		getSettings: empty(),
-		saveImport: empty(),
 		saveSettings: empty(),
 	};
 });
@@ -70,7 +63,6 @@ const USER = "user-1";
 const QUERIES = {
 	dashboard: dashboardQuery(USER),
 	history: historyQuery(USER, { page: 1 }),
-	imports: importsQuery(USER),
 	settings: settingsQuery(USER),
 	apiTokens: apiTokensQuery(USER),
 };
@@ -81,12 +73,11 @@ type Tab = keyof typeof QUERIES;
 const SERVER_FNS = {
 	dashboard: getDashboard,
 	history: getHistory,
-	imports: getImports,
 	settings: getSettings,
 	apiTokens: listApiTokens,
 };
 
-const USAGE_TABS: Tab[] = ["dashboard", "history", "imports"];
+const USAGE_TABS: Tab[] = ["dashboard", "history"];
 
 const EMPTY_DASHBOARD = {
 	totals: { energyWh: 0, count: 0 },
@@ -95,7 +86,6 @@ const EMPTY_DASHBOARD = {
 	byTool: [],
 	byModel: [],
 	recent: [],
-	imports: [],
 };
 
 /** Runs every tab's route loader, as visiting each tab does. */
@@ -103,7 +93,6 @@ const visitEveryTab = (client: QueryClient) =>
 	Promise.all([
 		client.ensureQueryData(QUERIES.dashboard),
 		client.ensureQueryData(QUERIES.history),
-		client.ensureQueryData(QUERIES.imports),
 		client.ensureQueryData(QUERIES.settings),
 		client.ensureQueryData(QUERIES.apiTokens),
 	]);
@@ -143,22 +132,6 @@ const WRITES: {
 	{
 		write: "deleting an entry",
 		save: (client) => mutate(client, deleteEntryMutation, 1),
-		changes: USAGE_TABS,
-	},
-	{
-		write: "importing chats",
-		save: (client) =>
-			mutate(client, saveImportMutation, {
-				provider: "claude",
-				fileName: "conversations.json",
-				conversations: 1,
-				days: [{ date: "2026-12-15", kind: "text-standard", count: 3 }],
-			}),
-		changes: USAGE_TABS,
-	},
-	{
-		write: "deleting an import",
-		save: (client) => mutate(client, deleteImportMutation, "import-1"),
 		changes: USAGE_TABS,
 	},
 	{
@@ -209,11 +182,8 @@ describe("writes", () => {
 
 		await mutate(client, deleteEntryMutation, 1);
 		expect(getDashboard).toHaveBeenCalledTimes(1);
-		// The overview is fresh now, so only the other usage tabs load again
-		expect(await tabsFetchedOnNextVisit(client)).toEqual([
-			"history",
-			"imports",
-		]);
+		// The overview is fresh now, so only the other usage tab loads again
+		expect(await tabsFetchedOnNextVisit(client)).toEqual(["history"]);
 		leave();
 	});
 

@@ -1,0 +1,44 @@
+import { useCallback, useState } from "react";
+
+/** Text to copy, such as a command or a prompt, with a Copy button. */
+export function CopyBlock({
+	label,
+	text,
+	hint,
+	wrap = false,
+}: {
+	label: string;
+	text: string;
+	hint?: React.ReactNode;
+	/** Wrap long lines and cap the height, for prose such as a prompt. */
+	wrap?: boolean;
+}) {
+	const [copied, setCopied] = useState(false);
+	const copy = useCallback(async () => {
+		await navigator.clipboard.writeText(text);
+		setCopied(true);
+	}, [text]);
+	const layout = wrap
+		? "max-h-72 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]"
+		: "overflow-x-auto whitespace-pre";
+	return (
+		<div className="grid gap-1.5">
+			<div className="flex items-center justify-between gap-3">
+				<span className="text-[10.5px] tracking-[0.14em] uppercase">
+					{label}
+				</span>
+				<button className="link text-[11px]" onClick={copy} type="button">
+					{copied ? "Copied ✓" : "Copy"}
+				</button>
+			</div>
+			{hint !== undefined && (
+				<p className="text-ink-soft m-0 text-[11px]">{hint}</p>
+			)}
+			<pre
+				className={`bg-shade m-0 border-2 p-3 text-[11px] leading-relaxed ${layout}`}
+			>
+				{text}
+			</pre>
+		</div>
+	);
+}
