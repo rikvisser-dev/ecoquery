@@ -17,7 +17,8 @@
     "db:migrate:remote": "cf d1 migrations apply fb1f5c4e-13fc-4d50-91fe-6c7fed38679f --dir drizzle",
     "deploy": "cf deploy",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "pr-assets": "tsx scripts/pr-assets.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",

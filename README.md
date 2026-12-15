@@ -46,6 +46,17 @@ npm run check     # Biome lint + format
 npm run build
 ```
 
+## Pull request screenshots
+
+Screenshots and other evidence for a pull request never go into this repository. Upload them with [`gh`](https://cli.github.com) signed in as an account with write access to [`rivi-software/pr-assets-oss`](https://github.com/rivi-software/pr-assets-oss), then paste the Markdown it prints into the pull request or issue:
+
+```bash
+npm run -s pr-assets -- before.png after.png
+npm run -s pr-assets -- after.png --alt "Dashboard, dark mode"   # one file, its own alt text
+```
+
+An image embeds; anything else (a video, a PDF) becomes a link. The asset repository is public, so upload nothing private: no secrets, no personal data, no signed-in screens with real accounts. A weekly job there removes a branch's assets 30 days after its last pull request closed. `scripts/pr-assets.ts` is a copy of the one in `rivi-software/pr-assets-oss`: change it there.
+
 ## Structure
 
 | Area | Files |
