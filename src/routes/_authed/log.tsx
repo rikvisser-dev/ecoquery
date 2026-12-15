@@ -1,8 +1,12 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
+import { DatePicker } from "#/components/date-picker";
 import { KindPicker } from "#/components/kind-picker";
+import { NumberField } from "#/components/number-field";
 import { Receipt } from "#/components/receipt";
+import { Select } from "#/components/select";
+import { todayIso } from "#/lib/calendar";
 import type { InteractionKind } from "#/lib/impact";
 import { comparison, estimateEnergyWh, INTERACTION_TYPES } from "#/lib/impact";
 import { modelInfo, modelsForTool } from "#/lib/models";
@@ -22,52 +26,62 @@ const TOOLS = [
 	"Perplexity",
 	"Midjourney",
 	"Other",
-];
+].map((tool) => ({ label: tool, value: tool }));
 
-function today() {
-	const d = new Date();
-	d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-	return d.toISOString().slice(0, 10);
-}
+const MAX_COUNT = 100_000;
 
 function LogUsage() {
 	const router = useRouter();
 	const gPerKwh = useGridIntensity();
+	const [date, setDate] = useState(todayIso);
 	const [tool, setTool] = useState("ChatGPT");
 	const [model, setModel] = useState("");
 	const [kind, setKind] = useState<InteractionKind>("text-standard");
 	const toolModels = modelsForTool(tool);
 	const chosenModel = modelInfo(model);
+	const modelOptions = [
+		{ label: "Not sure, or several", value: "" },
+		...toolModels.map((m) => ({
+			hint: INTERACTION_TYPES[m.kind].label.toLowerCase(),
+			label: m.label,
+			value: m.id,
+		})),
+	];
 
-	const onTool = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-		setTool(e.currentTarget.value);
+	const onDate = useCallback((next: string) => {
+		setDate(next);
+		setStatus("idle");
+	}, []);
+
+	const onTool = useCallback((next: string) => {
+		setTool(next);
 		setModel("");
 		setStatus("idle");
 	}, []);
 
 	// A model decides the kind; the kind picker stays free to override it
-	const onModel = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-		const picked = modelInfo(e.currentTarget.value);
-		setModel(e.currentTarget.value);
+	const onModel = useCallback((next: string) => {
+		const picked = modelInfo(next);
+		setModel(next);
 		if (picked) {
 			setKind(picked.kind);
 		}
 		setStatus("idle");
 	}, []);
-	const [count, setCount] = useState(10);
+	const [countText, setCountText] = useState("10");
+	const count = Number(countText) || 0;
+	const onCount = useCallback((next: string) => {
+		setCountText(next);
+		setStatus("idle");
+	}, []);
 	const [status, setStatus] = useState<"idle" | "saving" | "saved" | string>(
 		"idle"
 	);
 	const type = INTERACTION_TYPES[kind];
-	const energyWh = estimateEnergyWh(kind, count || 0);
+	const energyWh = estimateEnergyWh(kind, count);
 
-	const onKind = useCallback((k: InteractionKind) => {
-		setKind(k);
-		setStatus("idle");
-	}, []);
-
-	const onCount = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-		setCount(Number(e.target.value));
+	const onKind = useCallback((next: InteractionKind) => {
+		setKind(next);
 		setStatus("idle");
 	}, []);
 
@@ -79,7 +93,7 @@ function LogUsage() {
 			try {
 				await addManualEntry({
 					data: {
-						date: String(form.get("date")),
+						date,
 						tool,
 						model: model || null,
 						kind,
@@ -93,7 +107,7 @@ function LogUsage() {
 				setStatus(err instanceof Error ? err.message : "Could not save");
 			}
 		},
-		[tool, model, kind, count, router]
+		[date, tool, model, kind, count, router]
 	);
 
 	return (
@@ -105,36 +119,34 @@ function LogUsage() {
 				</p>
 				<form className="mt-8 grid gap-6" onSubmit={onSubmit}>
 					<div className="grid gap-4 sm:grid-cols-2">
-						<label className="field">
-							Date
-							<input defaultValue={today()} name="date" required type="date" />
-						</label>
-						<label className="field">
-							Tool
-							<select name="tool" onChange={onTool} value={tool}>
-								{TOOLS.map((t) => (
-									<option key={t}>{t}</option>
-								))}
-							</select>
-						</label>
+						<DatePicker
+							label="Date"
+							max={todayIso()}
+							name="date"
+							onChange={onDate}
+							value={date}
+						/>
+						<Select
+							label="Tool"
+							name="tool"
+							onChange={onTool}
+							options={TOOLS}
+							value={tool}
+						/>
 					</div>
 					{toolModels.length > 0 && (
-						<label className="field">
-							Model (optional)
-							<select name="model" onChange={onModel} value={model}>
-								<option value="">Not sure, or several</option>
-								{toolModels.map((m) => (
-									<option key={m.id} value={m.id}>
-										{m.label} · {INTERACTION_TYPES[m.kind].label.toLowerCase()}
-									</option>
-								))}
-							</select>
-							<span className="text-ink-soft text-[11px] font-normal tracking-normal normal-case">
-								{chosenModel
+						<Select
+							description={
+								chosenModel
 									? `Counted as ${INTERACTION_TYPES[chosenModel.kind].label.toLowerCase()}. Insights use it to suggest lighter options.`
-									: "Picking one sets the kind below and gives you model-specific insights."}
-							</span>
-						</label>
+									: "Picking one sets the kind below and gives you model-specific insights."
+							}
+							label="Model (optional)"
+							name="model"
+							onChange={onModel}
+							options={modelOptions}
+							value={model}
+						/>
 					)}
 					<KindPicker
 						legend="What kind of use?"
@@ -143,17 +155,15 @@ function LogUsage() {
 						value={kind}
 					/>
 					<div className="grid gap-4 sm:grid-cols-2">
-						<label className="field">
-							How many {type.unit}s?
-							<input
-								max={100_000}
-								min={1}
-								onChange={onCount}
-								required
-								type="number"
-								value={count}
-							/>
-						</label>
+						<NumberField
+							integer
+							label={`How many ${type.unit}s?`}
+							max={MAX_COUNT}
+							min={1}
+							onChange={onCount}
+							required
+							value={countText}
+						/>
 						<label className="field">
 							Note (optional)
 							<input
@@ -188,7 +198,7 @@ function LogUsage() {
 					energyWh={energyWh}
 					footnote={comparison(energyWh, gPerKwh)}
 					gPerKwh={gPerKwh}
-					item={`${(count || 0).toLocaleString()} × ${type.label.toLowerCase()}`}
+					item={`${count.toLocaleString()} × ${type.label.toLowerCase()}`}
 					shared
 				/>
 			</div>

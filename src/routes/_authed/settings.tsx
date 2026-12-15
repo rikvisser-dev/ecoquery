@@ -2,6 +2,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
 import { AgentTokens } from "#/components/agent-tokens";
+import { NumberField } from "#/components/number-field";
 import { authClient } from "#/lib/auth-client";
 import type { GridKey } from "#/lib/impact";
 import { DEFAULT_GRID, formatEnergy, GRIDS } from "#/lib/impact";
@@ -16,6 +17,9 @@ export const Route = createFileRoute("/_authed/settings")({
 });
 
 type Status = { ok: boolean; text: string } | null;
+
+/** How far the budget's − and + buttons move it */
+const BUDGET_STEP_WH = 10;
 
 function StatusLine({ status }: { status: Status }) {
 	if (!status) {
@@ -147,9 +151,6 @@ function EstimateForm({
 	const onGrid = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
 		setGrid(e.currentTarget.value as GridKey);
 	}, []);
-	const onBudget = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-		setBudgetText(e.target.value);
-	}, []);
 
 	const onSubmit = useCallback(
 		async (e: React.FormEvent) => {
@@ -208,23 +209,19 @@ function EstimateForm({
 				</p>
 			</fieldset>
 
-			<label className="field">
-				Monthly energy budget, in Wh (optional)
-				<input
-					inputMode="decimal"
-					min={1}
-					onChange={onBudget}
-					placeholder="e.g. 200"
-					step="any"
-					type="number"
-					value={budgetText}
-				/>
-				<span className="text-ink-soft text-[11px] tracking-normal normal-case">
-					{Number(budgetText) > 0
+			<NumberField
+				description={
+					Number(budgetText) > 0
 						? `${formatEnergy(Number(budgetText))} a month is about ${Math.round(Number(budgetText) / 0.3 / 30).toLocaleString()} standard chat prompts a day.`
-						: "Leave empty for no budget."}
-				</span>
-			</label>
+						: "Leave empty for no budget."
+				}
+				label="Monthly energy budget, in Wh (optional)"
+				min={1}
+				onChange={setBudgetText}
+				placeholder="e.g. 200"
+				step={BUDGET_STEP_WH}
+				value={budgetText}
+			/>
 
 			<div className="flex items-center gap-5">
 				<button className="btn-primary" type="submit">

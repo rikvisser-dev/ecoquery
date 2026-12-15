@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 
 import { InsightList } from "#/components/insight-list";
 import { Receipt } from "#/components/receipt";
+import { Slider } from "#/components/slider";
 import { record } from "#/data";
 import { SOURCE_TYPES } from "#/data/schema";
 import type { InteractionKind } from "#/lib/impact";
@@ -137,13 +138,12 @@ function WhatIfPanel({
 								{Math.round(whatIf[s.key] * PERCENT)}%
 							</span>
 						</span>
-						<input
+						<Slider
 							max={PERCENT}
 							min={0}
 							name={s.key}
 							onChange={onSlide}
 							step={5}
-							type="range"
 							value={Math.round(whatIf[s.key] * PERCENT)}
 						/>
 					</label>

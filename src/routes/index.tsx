@@ -6,6 +6,7 @@ import { PixelIcon } from "#/components/pixel-icon";
 import { Receipt } from "#/components/receipt";
 import { Reveal } from "#/components/reveal";
 import { ShareBar } from "#/components/share-bar";
+import { Slider } from "#/components/slider";
 import { DATASET, record } from "#/data";
 import type { InteractionKind } from "#/lib/impact";
 import {
@@ -430,12 +431,17 @@ function Elsewhere() {
 	);
 }
 
+/** Top of the homepage calculator's interactions-per-day slider */
+const MAX_PER_DAY = 200;
+
 function Calculator() {
 	const [perDay, setPerDay] = useState(20);
+	const onPerDay = useCallback(
+		(e: React.ChangeEvent<HTMLInputElement>) =>
+			setPerDay(Number(e.currentTarget.value)),
+		[]
+	);
 	const [kind, setKind] = useState<InteractionKind>("text-standard");
-	const onPerDay = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-		setPerDay(Number(e.target.value));
-	}, []);
 	const type = INTERACTION_TYPES[kind];
 	const energyWh = totalWhPerUnit(kind) * perDay * 365;
 
@@ -454,11 +460,10 @@ function Calculator() {
 									{perDay}
 								</span>
 							</span>
-							<input
-								max={200}
+							<Slider
+								max={MAX_PER_DAY}
 								min={1}
 								onChange={onPerDay}
-								type="range"
 								value={perDay}
 							/>
 						</label>
