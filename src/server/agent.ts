@@ -43,7 +43,8 @@ import type { UsageExport } from "#/lib/usage-export";
 import { newestEntries } from "#/lib/usage-export";
 import { reportServerError } from "./error-reporting";
 import { RATE_LIMITED_MESSAGE } from "./rate-limit";
-import { DEFAULT_SETTINGS, energyWh } from "./usage";
+import { DEFAULT_SETTINGS } from "./usage";
+import { energyWh } from "./usage-energy";
 
 /** last_used_at is rewritten at most this often, to save D1 writes */
 const LAST_USED_RESOLUTION_MS = 3_600_000;

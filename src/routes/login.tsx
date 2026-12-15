@@ -1,10 +1,12 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { z } from "zod";
 
 import { AuthForm } from "#/components/auth-form";
+import { textParam } from "#/lib/search-params";
 
 export const Route = createFileRoute("/login")({
-	validateSearch: z.object({ redirect: z.string().optional() }),
+	validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
+		redirect: textParam(search.redirect),
+	}),
 	beforeLoad: ({ context }) => {
 		if (context.session) {
 			throw redirect({ to: "/dashboard" });

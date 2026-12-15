@@ -3,11 +3,59 @@
 @import "@fontsource-variable/bricolage-grotesque/standard.css";
 @import "@fontsource-variable/martian-mono/wdth.css";
 
+/*
+ * Stand-ins for the web fonts while they download, scaled so text takes the
+ * same room. With plain system fonts, body text wrapped onto an extra line
+ * when Bricolage arrived and pushed the page down (a layout shift of 0.2 on
+ * the homepage on phones).
+ *
+ * size-adjust is how wide text measures in the web font over the system font,
+ * as Chrome sets it: Bricolage body text against Arial (103.5 to 104.5%
+ * depending on the text; 104.5% left the least shift across the public pages
+ * at phone and desktop widths), Martian Mono at the 87.5% width most labels
+ * use against Menlo and Courier New (all three mono fonts have the same
+ * advance), Fraunces at weight 600 against Georgia. The overrides are the web
+ * font's own ascent, descent and line gap divided by size-adjust. Roboto and
+ * Droid Sans Mono, Android's fonts, are as wide as Arial and Courier New. The
+ * unicode-range is the web fonts' latin subset, so symbols they don't have
+ * still fall through to the usual system fonts.
+ *
+ * A line can still break differently: the homepage's opening paragraph moves
+ * by one line at some phone widths.
+ */
+@font-face {
+  font-family: "Bricolage Grotesque Fallback";
+  src: local("Arial"), local("ArialMT"), local("Roboto"), local("Roboto-Regular");
+  size-adjust: 104.5%;
+  ascent-override: 89%;
+  descent-override: 25.84%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Martian Mono Fallback";
+  src: local("Menlo-Regular"), local("Menlo"), local("Courier New"), local("CourierNewPSMT"), local("Droid Sans Mono"), local("DroidSansMono");
+  size-adjust: 108%;
+  ascent-override: 92.59%;
+  descent-override: 18.52%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Fraunces Fallback";
+  src: local("Georgia");
+  size-adjust: 96.7%;
+  ascent-override: 101.14%;
+  descent-override: 26.37%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @theme {
-  --font-sans: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Martian Mono Variable", ui-monospace, Menlo, monospace;
+  --font-sans: "Bricolage Grotesque Variable", "Bricolage Grotesque Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Martian Mono Variable", "Martian Mono Fallback", ui-monospace, Menlo, monospace;
   /* Fraunces: a soft old-style serif, set against the grotesque and the mono */
-  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+  --font-display: "Fraunces Variable", "Fraunces Fallback", ui-serif, Georgia, serif;
 
   /*
    * Colour. Five roles: paper and card for surfaces, ink for text and all

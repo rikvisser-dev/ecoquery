@@ -64,3 +64,29 @@ export function fbm(x: number, y: number, z: number): number {
 		noise(x * 4.3, y * 4.3, z * 4.3) * 0.15
 	);
 }
+
+/**
+ * Whether fbm(x, y, z) > threshold, for the same answer at less cost. Noise is
+ * below 1, so after each octave the ones left can add less than their weights;
+ * once the sum is past the threshold, or can no longer reach it, they are
+ * skipped. The sums are formed in fbm's order, so they round the same way.
+ */
+export function fbmAbove(
+	x: number,
+	y: number,
+	z: number,
+	threshold: number
+): boolean {
+	const first = noise(x, y, z) * 0.55;
+	if (first + 0.45 <= threshold) {
+		return false;
+	}
+	const second = first + noise(x * 2.1, y * 2.1, z * 2.1) * 0.3;
+	if (second > threshold) {
+		return true;
+	}
+	if (second + 0.15 <= threshold) {
+		return false;
+	}
+	return second + noise(x * 4.3, y * 4.3, z * 4.3) * 0.15 > threshold;
+}
