@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
-import { AuthLayout, FormAlert, PasswordField } from "#/components/auth-layout";
+import { AuthLayout, FormAlert } from "#/components/auth-layout";
+import { PasswordField } from "#/components/password-field";
 import { authClient } from "#/lib/auth-client";
 import { textParam } from "#/lib/search-params";
 
