@@ -45,7 +45,7 @@ Signed-in users make API tokens under **Settings → Agents**. A token can log u
 | --- | --- | --- |
 | MCP server | `POST /mcp` (`src/routes/mcp.ts`, protocol in `src/lib/mcp.ts`) | Any MCP client. Streamable HTTP, stateless, JSON replies only. Tools: `log_usage`, `get_footprint`, `list_kinds`. The server's instructions ask the agent to log once per finished task. |
 | HTTP API | `POST /api/v1/usage`, `GET /api/v1/footprint?days=30`, `GET /api/v1/kinds` (public) | Scripts and agents without MCP. Bearer token in `Authorization`. |
-| CLI | `cli/ecoquery.mjs`, served at `/cli.mjs` | One file, no dependencies, Node 18+. `login`, `log`, `footprint`, `kinds`, `mcp` (stdio bridge to `/mcp`), and `install claude-code`, which adds `Stop` and `SubagentStop` hooks so Claude Code logs each reply with its model and no prompting. |
+| CLI | `cli/ecoquery.mjs`, published to npm as [`ecoquery`](https://www.npmjs.com/package/ecoquery) and also served at `/cli.mjs` | One file, no dependencies, Node 18+. `login`, `log`, `footprint`, `kinds`, `mcp` (stdio bridge to `/mcp`), and `install claude-code`, which adds `Stop` and `SubagentStop` hooks so Claude Code logs each reply with its model and no prompting. |
 
 Rules (`src/lib/agent-log.ts`):
 
@@ -53,7 +53,7 @@ Rules (`src/lib/agent-log.ts`):
 - Reports without a note are added to one row per day, tool, kind and model (`source = 'agent'`), so a busy agent writes one row a day. The update and the insert-if-missing run in one D1 batch.
 - Writes count against `WRITE_LIMITER` (30 a minute per user), like dashboard writes.
 
-Try it locally with `ECOQUERY_URL=http://localhost:3000 node cli/ecoquery.mjs login`.
+Try it locally with `ECOQUERY_URL=http://localhost:3000 node cli/ecoquery.mjs login`. To publish a new CLI version, bump `version` in `cli/package.json` and `VERSION` in `cli/ecoquery.mjs` (a test checks they match), then run `npm publish` in `cli/`.
 
 ## The dataset
 

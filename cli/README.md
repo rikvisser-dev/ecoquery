@@ -1,0 +1,75 @@
+# ecoquery
+
+Log AI usage to [EcoQuery](https://ecoquery.eu) from a terminal, a script or an agent, and see its estimated energy, carbon and water footprint.
+
+One file, no dependencies, Node 18.17 or later.
+
+## Set up
+
+1. Sign in at [ecoquery.eu](https://ecoquery.eu) and make an API token under **Settings → Agents**.
+2. Install and save it:
+
+   ```sh
+   npm install -g ecoquery
+   ecoquery login          # paste the token when asked
+   ```
+
+   `npx ecoquery …` works too, but a global install keeps the Claude Code hook fast, because it doesn't check the registry after every reply.
+
+   The token is stored in `~/.config/ecoquery/config.json`, readable only by you. `ECOQUERY_TOKEN` overrides it.
+
+## Log Claude Code automatically
+
+```sh
+ecoquery install claude-code
+```
+
+This adds `Stop` and `SubagentStop` hooks to `~/.claude/settings.json`. After each reply, Claude Code logs one long or reasoning prompt and the model it used. Only the model name is sent, never the conversation. The hook never prints anything or fails the session. `ecoquery uninstall claude-code` removes it.
+
+## Let any agent log its own work (MCP)
+
+Clients that support remote MCP servers can connect straight to `https://ecoquery.eu/mcp` with the header `Authorization: Bearer <token>`:
+
+```sh
+claude mcp add --transport http ecoquery https://ecoquery.eu/mcp --header "Authorization: Bearer eq_…"
+```
+
+For clients that only start local servers, use the stdio bridge:
+
+```json
+{
+	"mcpServers": {
+		"ecoquery": { "command": "npx", "args": ["-y", "ecoquery", "mcp"] }
+	}
+}
+```
+
+The tools are `log_usage`, `get_footprint` and `list_kinds`.
+
+## Commands
+
+```text
+ecoquery login [--url URL]       Save an API token
+ecoquery logout                  Forget it
+ecoquery whoami                  Show the site and token in use
+ecoquery log [options]           Log usage. Every option is optional:
+    --count N  --model ID  --kind KIND  --tool NAME  --note TEXT  --date YYYY-MM-DD
+ecoquery footprint [--days N]    Totals for the last N days (default 30)
+ecoquery kinds                   Kinds of usage and their energy per use
+ecoquery install claude-code     Log every Claude Code reply
+ecoquery uninstall claude-code   Stop doing that
+ecoquery mcp                     MCP server over stdio
+```
+
+`--json` gives machine-readable output for `log`, `footprint` and `kinds`.
+
+```sh
+$ ecoquery log --model gpt-5 --tool Codex
+Logged 1 × long or reasoning prompt (gpt-5) for Codex on 2026-12-15. About 14.4 Wh (published range 4.43 Wh–32.4 Wh), 8 g CO₂ and 82 ml of water.
+```
+
+Estimates come from published figures, with ranges. See [how they are worked out](https://ecoquery.eu/methodology).
+
+## License
+
+[PolyForm Shield 1.0.0](LICENSE.md)

@@ -1,17 +1,38 @@
 {
 	"name": "ecoquery",
 	"version": "1.0.0",
-	"description": "Log AI usage to EcoQuery from a terminal, a script or an agent, and see its energy, carbon and water footprint.",
+	"description": "Log AI usage to EcoQuery from a terminal, a script or an agent, and see its energy, carbon and water footprint. Includes a Claude Code hook and an MCP bridge.",
+	"keywords": [
+		"ai",
+		"carbon",
+		"energy",
+		"sustainability",
+		"mcp",
+		"claude-code",
+		"cli"
+	],
 	"homepage": "https://ecoquery.eu",
-	"license": "SEE LICENSE IN ../LICENSE.md",
+	"bugs": "https://github.com/rivi-software/ecoquery/issues",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/rivi-software/ecoquery.git",
+		"directory": "cli"
+	},
+	"license": "PolyForm-Shield-1.0.0",
 	"type": "module",
 	"bin": {
 		"ecoquery": "ecoquery.mjs"
 	},
 	"files": [
-		"ecoquery.mjs"
+		"ecoquery.mjs",
+		"README.md",
+		"LICENSE.md"
 	],
 	"engines": {
 		"node": ">=18.17"
+	},
+	"publishConfig": {
+		"access": "public",
+		"provenance": false
 	}
 }

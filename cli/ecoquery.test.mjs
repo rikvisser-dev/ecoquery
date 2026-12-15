@@ -36,3 +36,17 @@ describe("modelFromTranscript", () => {
 		expect(modelFromTranscript(line({ type: "user" }))).toBeNull();
 	});
 });
+
+describe("version", () => {
+	it("matches package.json", async () => {
+		const { readFile } = await import("node:fs/promises");
+		const pkg = JSON.parse(
+			await readFile(new URL("./package.json", import.meta.url), "utf8")
+		);
+		const source = await readFile(
+			new URL("./ecoquery.mjs", import.meta.url),
+			"utf8"
+		);
+		expect(source).toContain(`const VERSION = "${pkg.version}";`);
+	});
+});

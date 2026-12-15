@@ -60,8 +60,7 @@ function SetupSteps({ token }: { token: string }) {
 			<CopyBlock
 				label="Claude Code: log every reply automatically"
 				text={[
-					`mkdir -p ~/.local/share/ecoquery ~/.local/bin && curl -fsSL ${origin}/cli.mjs -o ~/.local/share/ecoquery/ecoquery.mjs`,
-					"chmod +x ~/.local/share/ecoquery/ecoquery.mjs && ln -sf ~/.local/share/ecoquery/ecoquery.mjs ~/.local/bin/ecoquery",
+					"npm install -g ecoquery",
 					"ecoquery login        # paste the token when asked",
 					"ecoquery install claude-code",
 				].join("\n")}
