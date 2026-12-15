@@ -95,7 +95,7 @@ function Settings() {
 			</Section>
 
 			<Section
-				description="Let AI agents log their own usage. Claude Code can log every reply through a hook; any agent that speaks MCP can log through the EcoQuery server; anything else can use the HTTP API. A token only logs usage and reads totals. It can't see or change your account."
+				description="Let AI agents log their own usage. Make a token, paste the prompt you get into your agent, and it sets itself up: Claude Code logs every reply through a hook, and other agents log through the EcoQuery MCP server or the HTTP API. A token only logs usage and reads totals. It can't see or change your account."
 				title="Agents"
 			>
 				<AgentTokens onChanged={refresh} tokens={tokens} />

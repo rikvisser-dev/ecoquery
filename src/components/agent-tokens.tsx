@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { agentSetupPrompt } from "#/lib/agent-setup-prompt";
 import type { listApiTokens } from "#/server/api-tokens";
 import { createApiToken, revokeApiToken } from "#/server/api-tokens";
 
@@ -15,12 +16,26 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
 const formatDate = (date: Date | string | null): string =>
 	date ? DATE_FORMAT.format(new Date(date)) : "never";
 
-function CopyBlock({ label, text }: { label: string; text: string }) {
+function CopyBlock({
+	label,
+	text,
+	hint,
+	wrap = false,
+}: {
+	label: string;
+	text: string;
+	hint?: string;
+	/** Wrap long lines and cap the height, for prose such as a prompt. */
+	wrap?: boolean;
+}) {
 	const [copied, setCopied] = useState(false);
 	const copy = useCallback(async () => {
 		await navigator.clipboard.writeText(text);
 		setCopied(true);
 	}, [text]);
+	const layout = wrap
+		? "max-h-72 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]"
+		: "overflow-x-auto whitespace-pre";
 	return (
 		<div className="grid gap-1.5">
 			<div className="flex items-center justify-between gap-3">
@@ -31,14 +46,19 @@ function CopyBlock({ label, text }: { label: string; text: string }) {
 					{copied ? "Copied ✓" : "Copy"}
 				</button>
 			</div>
-			<pre className="bg-shade m-0 overflow-x-auto border-2 p-3 text-[11px] leading-relaxed whitespace-pre">
+			{hint !== undefined && (
+				<p className="text-ink-soft m-0 text-[11px]">{hint}</p>
+			)}
+			<pre
+				className={`bg-shade m-0 border-2 p-3 text-[11px] leading-relaxed ${layout}`}
+			>
 				{text}
 			</pre>
 		</div>
 	);
 }
 
-/** Setup commands with the new token filled in. */
+/** A prompt for the agent to set itself up, and the manual setup, with the new token filled in. */
 function SetupSteps({ token }: { token: string }) {
 	const { origin } = window.location;
 	const mcpConfig = JSON.stringify(
@@ -57,6 +77,15 @@ function SetupSteps({ token }: { token: string }) {
 	return (
 		<div className="grid gap-5">
 			<CopyBlock label="Your token, shown only now" text={token} />
+			<CopyBlock
+				hint="Paste it into Claude Code, Codex, Cursor or another agent that can run commands or change its own settings. The agent sets itself up and tells you what it changed. The prompt holds your token, so only give it to your own agent."
+				label="Easiest: paste this prompt into your agent"
+				text={agentSetupPrompt({ origin, token })}
+				wrap
+			/>
+			<h3 className="m-0 mt-3 border-t-2 pt-5 text-[10.5px] font-bold tracking-[0.14em] uppercase">
+				Or set it up by hand
+			</h3>
 			<CopyBlock
 				label="Claude Code: log every reply automatically"
 				text={[
