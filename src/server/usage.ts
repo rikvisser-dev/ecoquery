@@ -2,8 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { db } from "#/db";
 import { chatImport, usageEntry, userSettings } from "#/db/schema";
+import { usageDb } from "#/db/shards";
 import {
 	DEFAULT_GRID,
 	estimateEnergyWh,
@@ -57,6 +57,7 @@ function chunk<T>(items: T[], size: number): T[][] {
 export const getDashboard = createServerFn({ method: "GET" })
 	.middleware([requireUser])
 	.handler(async ({ context }) => {
+		const db = usageDb(context.shard);
 		const { userId } = context;
 		const mine = eq(usageEntry.userId, userId);
 		const month = sql<string>`substr(${usageEntry.date}, 1, 7)`;
@@ -139,7 +140,7 @@ export const getDashboard = createServerFn({ method: "GET" })
 export const getImports = createServerFn({ method: "GET" })
 	.middleware([requireUser])
 	.handler(({ context }) =>
-		db
+		usageDb(context.shard)
 			.select()
 			.from(chatImport)
 			.where(eq(chatImport.userId, context.userId))
@@ -159,6 +160,7 @@ export const addManualEntry = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ context, data }) => {
+		const db = usageDb(context.shard);
 		await db.insert(usageEntry).values({
 			userId: context.userId,
 			source: "manual",
@@ -176,6 +178,7 @@ export const deleteEntry = createServerFn({ method: "POST" })
 	.middleware([limitWrites])
 	.validator(z.object({ id: z.number().int() }))
 	.handler(async ({ context, data }) => {
+		const db = usageDb(context.shard);
 		await db
 			.delete(usageEntry)
 			.where(
@@ -209,6 +212,7 @@ export const saveImport = createServerFn({ method: "POST" })
 	.middleware([limitWrites])
 	.validator(importSchema)
 	.handler(async ({ context, data }) => {
+		const db = usageDb(context.shard);
 		const { userId } = context;
 		const importId = crypto.randomUUID();
 		const tool = data.provider === "chatgpt" ? "ChatGPT" : "Claude";
@@ -294,6 +298,7 @@ export const deleteImport = createServerFn({ method: "POST" })
 	.middleware([limitWrites])
 	.validator(z.object({ id: z.string().uuid() }))
 	.handler(async ({ context, data }) => {
+		const db = usageDb(context.shard);
 		await db.batch([
 			db
 				.delete(usageEntry)
@@ -319,6 +324,7 @@ const DEFAULT_SETTINGS = { grid: DEFAULT_GRID, monthlyBudgetWh: null } as {
 export const getSettings = createServerFn({ method: "GET" })
 	.middleware([requireUser])
 	.handler(async ({ context }) => {
+		const db = usageDb(context.shard);
 		const [row] = await db
 			.select({
 				grid: userSettings.grid,
@@ -338,6 +344,7 @@ export const saveSettings = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ context, data }) => {
+		const db = usageDb(context.shard);
 		await db
 			.insert(userSettings)
 			.values({ userId: context.userId, ...data })
@@ -356,6 +363,7 @@ export const getHistory = createServerFn({ method: "GET" })
 		})
 	)
 	.handler(async ({ context, data }) => {
+		const db = usageDb(context.shard);
 		const mine = and(
 			eq(usageEntry.userId, context.userId),
 			eq(usageEntry.source, "manual")
@@ -397,6 +405,7 @@ export const getHistory = createServerFn({ method: "GET" })
 export const exportMyData = createServerFn({ method: "GET" })
 	.middleware([requireUser])
 	.handler(async ({ context }) => {
+		const db = usageDb(context.shard);
 		const { userId } = context;
 		const [entries, imports, settings] = await db.batch([
 			db
@@ -439,6 +448,7 @@ export const exportMyData = createServerFn({ method: "GET" })
 export const deleteMyUsage = createServerFn({ method: "POST" })
 	.middleware([limitWrites])
 	.handler(async ({ context }) => {
+		const db = usageDb(context.shard);
 		await db.batch([
 			db.delete(usageEntry).where(eq(usageEntry.userId, context.userId)),
 			db.delete(chatImport).where(eq(chatImport.userId, context.userId)),

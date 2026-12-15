@@ -31,6 +31,20 @@ export default defineConfig(({ mode }) => ({
 				name: "ecoquery",
 				id: "fb1f5c4e-13fc-4d50-91fe-6c7fed38679f",
 			}),
+			// Usage-data shards (src/db/shard-routing.ts). Shard 0 is DB above.
+			// Migrations for these are in drizzle-shard/.
+			USAGE_SHARD_1: bindings.d1({
+				name: "ecoquery-usage-1",
+				id: "8b9fd20e-c375-4943-aa9d-aadc281da0b2",
+			}),
+			USAGE_SHARD_2: bindings.d1({
+				name: "ecoquery-usage-2",
+				id: "dc8cdf0a-d2ed-4a32-a5cd-e1408356dbfe",
+			}),
+			USAGE_SHARD_3: bindings.d1({
+				name: "ecoquery-usage-3",
+				id: "dfae8242-85a8-420c-98cc-488cadaada05",
+			}),
 			// Better Auth checks request origins against this.
 			BETTER_AUTH_URL: bindings.text(
 				mode === "development" ? "http://localhost:3000" : PRODUCTION_URL
