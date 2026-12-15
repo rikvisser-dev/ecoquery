@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react";
 
 import { BarList, ColumnChart, StatStrip } from "#/components/charts";
 import { CountUp } from "#/components/count-up";
+import { InsightList } from "#/components/insight-list";
 import type { GridKey, InteractionKind } from "#/lib/impact";
 import {
 	DEFAULT_GRID,
@@ -16,16 +17,22 @@ import {
 	INTERACTION_TYPES,
 	impactFromEnergy,
 } from "#/lib/impact";
+import { buildInsights } from "#/lib/insights";
+import { modelLabel } from "#/lib/models";
 import { fillMonths, monthLabel, previousMonth } from "#/lib/months";
 import { deleteEntry, getDashboard } from "#/server/usage";
 import { useGridIntensity, useSettings } from "../_authed";
 
 export const Route = createFileRoute("/_authed/dashboard")({
-	// The month is fixed here so server and browser agree on "this month".
-	loader: async () => ({
-		...(await getDashboard()),
-		month: new Date().toISOString().slice(0, 7),
-	}),
+	// The date is fixed here so server and browser agree on "this month".
+	loader: async () => {
+		const now = new Date();
+		return {
+			...(await getDashboard()),
+			month: now.toISOString().slice(0, 7),
+			day: now.getUTCDate(),
+		};
+	},
 	head: () => ({ meta: [{ title: "My footprint · EcoQuery" }] }),
 	component: Dashboard,
 });
@@ -33,6 +40,9 @@ export const Route = createFileRoute("/_authed/dashboard")({
 function kindLabel(kind: string) {
 	return INTERACTION_TYPES[kind as InteractionKind]?.label ?? kind;
 }
+
+/** Insights shown on the overview; the rest are on /insights. */
+const TOP_INSIGHTS = 2;
 
 const rounded = (n: number) =>
 	n < 10 ? n.toFixed(1) : Math.round(n).toLocaleString();
@@ -122,6 +132,14 @@ function Dashboard() {
 	const kinds = [...data.byKind].sort((a, b) => b.energyWh - a.energyWh);
 	const [top] = kinds;
 	const topShare = Math.round((top.energyWh / data.totals.energyWh) * 100);
+	const insights = buildInsights({
+		budgetWh: budget,
+		byKind: data.byKind,
+		byModel: data.byModel,
+		byMonth: data.byMonth,
+		day: data.day,
+		month: data.month,
+	}).slice(0, TOP_INSIGHTS);
 
 	return (
 		<div className="space-y-8">
@@ -222,6 +240,17 @@ function Dashboard() {
 				</section>
 			</div>
 
+			{insights.length > 0 && (
+				<section className="panel p-6">
+					<PanelHeading title="Your top tips">
+						<Link className="link" to="/insights">
+							All insights →
+						</Link>
+					</PanelHeading>
+					<InsightList gPerKwh={gPerKwh} insights={insights} />
+				</section>
+			)}
+
 			<section className="panel p-6">
 				<PanelHeading title="Carbon per month">kg CO₂e, estimated</PanelHeading>
 				<ColumnChart
@@ -275,7 +304,9 @@ function Dashboard() {
 										<td className="py-2.5 pr-4 whitespace-nowrap tabular-nums">
 											{e.date}
 										</td>
-										<td className="py-2.5 pr-4 font-bold">{e.tool}</td>
+										<td className="py-2.5 pr-4 font-bold">
+											{e.model ? modelLabel(e.model) : e.tool}
+										</td>
 										<td className="text-ink-soft py-2.5 pr-4">
 											{e.count} × {kindLabel(e.kind).toLowerCase()}
 											{Boolean(e.note) && <span> · {e.note}</span>}

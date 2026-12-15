@@ -5,12 +5,21 @@
 import { strFromU8, unzipSync } from "fflate";
 import type { InteractionKind } from "./impact";
 import { IMPORT_KIND } from "./impact";
+import { kindForModel, normaliseModelId } from "./models";
 
 export type Provider = "chatgpt" | "claude";
 
+export interface ParsedDay {
+	count: number;
+	date: string;
+	kind: InteractionKind;
+	/** Normalised model id, when the export says which model replied */
+	model: string | null;
+}
+
 export interface ParsedExport {
 	conversations: number;
-	days: { date: string; kind: InteractionKind; count: number }[];
+	days: ParsedDay[];
 	provider: Provider;
 }
 
@@ -72,17 +81,32 @@ export function parseConversations(conversations: unknown[]): ParsedExport {
 }
 
 class DayCounter {
-	private readonly counts = new Map<string, number>();
-	add(date: string, kind: InteractionKind, n = 1) {
-		const key = `${date}|${kind}`;
-		this.counts.set(key, (this.counts.get(key) ?? 0) + n);
+	private readonly counts = new Map<string, ParsedDay>();
+	add(date: string, kind: InteractionKind, model: string | null, n = 1) {
+		const key = `${date}|${kind}|${model ?? ""}`;
+		const day = this.counts.get(key) ?? { date, kind, model, count: 0 };
+		day.count += n;
+		this.counts.set(key, day);
 	}
-	toDays() {
-		return [...this.counts].map(([key, count]) => {
-			const [date, kind] = key.split("|") as [string, InteractionKind];
-			return { date, kind, count };
-		});
+	toDays(): ParsedDay[] {
+		return [...this.counts.values()];
 	}
+}
+
+/** The model id and the kind its text replies count as. */
+function textReply(rawModel: unknown): {
+	kind: InteractionKind;
+	model: string | null;
+} {
+	if (typeof rawModel !== "string" || rawModel.trim() === "") {
+		return { kind: IMPORT_KIND, model: null };
+	}
+	const model = normaliseModelId(rawModel);
+	// "auto" means ChatGPT picked; the export does not say which model it was
+	if (model === "" || model === "auto") {
+		return { kind: IMPORT_KIND, model: null };
+	}
+	return { kind: kindForModel(model), model };
 }
 
 function isoDate(value: unknown): string | null {
@@ -98,12 +122,47 @@ function isoDate(value: unknown): string | null {
 	return d.toISOString().slice(0, 10);
 }
 
+type ChatGptMessage = NonNullable<ChatGptNode["message"]>;
+
 interface ChatGptNode {
 	message?: {
 		author?: { role?: string };
 		create_time?: number | null;
 		content?: { content_type?: string; parts?: unknown[] };
+		metadata?: { model_slug?: unknown; default_model_slug?: unknown };
 	} | null;
+}
+
+const isImagePart = (part: unknown): boolean =>
+	typeof part === "object" &&
+	part !== null &&
+	(part as { content_type?: string }).content_type === "image_asset_pointer";
+
+const hasText = (parts: unknown[]): boolean =>
+	parts.some((p) => typeof p === "string" && p.trim().length > 0);
+
+/** Counts one ChatGPT message: a generated image or a text reply. */
+function countChatGptMessage(
+	counter: DayCounter,
+	msg: ChatGptMessage,
+	date: string
+) {
+	const role = msg.author?.role;
+	const parts = msg.content?.parts ?? [];
+	const images = parts.filter(isImagePart).length;
+
+	if (role === "tool" && images > 0) {
+		counter.add(date, "image", null, images);
+		return;
+	}
+	const isTextReply =
+		role === "assistant" && msg.content?.content_type === "text";
+	if (isTextReply && hasText(parts)) {
+		const { kind, model } = textReply(
+			msg.metadata?.model_slug ?? msg.metadata?.default_model_slug
+		);
+		counter.add(date, kind, model);
+	}
 }
 
 function parseChatGpt(conversations: unknown[]): ParsedExport {
@@ -116,33 +175,9 @@ function parseChatGpt(conversations: unknown[]): ParsedExport {
 		const fallback = isoDate(conv.create_time);
 		for (const node of Object.values(conv.mapping ?? {})) {
 			const msg = node?.message;
-			if (!msg) {
-				continue;
-			}
-			const role = msg.author?.role;
-			const date = isoDate(msg.create_time) ?? fallback;
-			if (!date) {
-				continue;
-			}
-
-			const parts = msg.content?.parts ?? [];
-			const images = parts.filter(
-				(p) =>
-					p &&
-					typeof p === "object" &&
-					(p as { content_type?: string }).content_type ===
-						"image_asset_pointer"
-			).length;
-
-			if (role === "tool" && images > 0) {
-				counter.add(date, "image", images);
-			} else if (role === "assistant" && msg.content?.content_type === "text") {
-				const hasText = parts.some(
-					(p) => typeof p === "string" && p.trim().length > 0
-				);
-				if (hasText) {
-					counter.add(date, IMPORT_KIND);
-				}
+			const date = msg ? (isoDate(msg.create_time) ?? fallback) : null;
+			if (msg && date) {
+				countChatGptMessage(counter, msg, date);
 			}
 		}
 	}
@@ -158,7 +193,12 @@ function parseClaude(conversations: unknown[]): ParsedExport {
 	for (const raw of conversations) {
 		const conv = raw as {
 			created_at?: string;
-			chat_messages?: { sender?: string; created_at?: string }[];
+			model?: unknown;
+			chat_messages?: {
+				sender?: string;
+				created_at?: string;
+				model?: unknown;
+			}[];
 		};
 		const fallback = isoDate(conv.created_at);
 		for (const msg of conv.chat_messages ?? []) {
@@ -167,7 +207,9 @@ function parseClaude(conversations: unknown[]): ParsedExport {
 			}
 			const date = isoDate(msg.created_at) ?? fallback;
 			if (date) {
-				counter.add(date, IMPORT_KIND);
+				// Claude exports usually leave the model out; use it when present
+				const { kind, model } = textReply(msg.model ?? conv.model);
+				counter.add(date, kind, model);
 			}
 		}
 	}

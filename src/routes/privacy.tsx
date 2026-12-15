@@ -17,11 +17,11 @@ const STORED = [
 	],
 	[
 		"Usage you log",
-		"The date, tool, kind of use, count and any note you type.",
+		"The date, tool, model if you pick one, kind of use, count and any note you type.",
 	],
 	[
 		"Chat imports",
-		"The file name, the number of conversations and responses, the date range, and monthly totals.",
+		"The file name, the number of conversations and responses, the date range, and monthly totals per model, where the export names the model.",
 	],
 	["Settings", "Your carbon assumption and monthly budget."],
 	[

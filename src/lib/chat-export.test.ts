@@ -61,9 +61,9 @@ describe("ChatGPT exports", () => {
 		expect(out.conversations).toBe(1);
 		expect(out.days).toEqual(
 			expect.arrayContaining([
-				{ date: "2024-10-27", kind: "text-standard", count: 1 },
-				{ date: "2024-10-28", kind: "text-standard", count: 1 },
-				{ date: "2024-10-28", kind: "image", count: 1 },
+				{ date: "2024-10-27", kind: "text-standard", model: null, count: 1 },
+				{ date: "2024-10-28", kind: "text-standard", model: null, count: 1 },
+				{ date: "2024-10-28", kind: "image", model: null, count: 1 },
 			])
 		);
 		expect(out.days).toHaveLength(3);
@@ -85,7 +85,71 @@ describe("Claude exports", () => {
 		]);
 		expect(out.provider).toBe("claude");
 		expect(out.days).toEqual([
-			{ date: "2025-03-01", kind: "text-standard", count: 3 },
+			{ date: "2025-03-01", kind: "text-standard", model: null, count: 3 },
+		]);
+	});
+});
+
+describe("models in exports", () => {
+	const reply = (id: string, slug?: string) => ({
+		message: {
+			author: { role: "assistant" },
+			create_time: at("2025-06-01T10:00:00Z"),
+			content: { content_type: "text", parts: [`reply ${id}`] },
+			metadata: slug ? { model_slug: slug } : {},
+		},
+	});
+
+	it("sorts ChatGPT replies by the model that wrote them", () => {
+		const out = parseConversations([
+			{
+				create_time: at("2025-06-01T10:00:00Z"),
+				mapping: {
+					a: reply("a", "o3"),
+					b: reply("b", "o3"),
+					c: reply("c", "gpt-4o"),
+					d: reply("d", "gpt-4o-mini"),
+					e: reply("e", "auto"),
+					f: reply("f"),
+				},
+			},
+		]);
+		expect(out.days).toEqual(
+			expect.arrayContaining([
+				{ date: "2025-06-01", kind: "text-reasoning", model: "o3", count: 2 },
+				{
+					date: "2025-06-01",
+					kind: "text-standard",
+					model: "gpt-4o",
+					count: 1,
+				},
+				{
+					date: "2025-06-01",
+					kind: "text-short",
+					model: "gpt-4o-mini",
+					count: 1,
+				},
+				{ date: "2025-06-01", kind: "text-standard", model: null, count: 2 },
+			])
+		);
+		expect(out.days).toHaveLength(4);
+	});
+
+	it("uses a Claude conversation's model when the export has one", () => {
+		const out = parseConversations([
+			{
+				created_at: "2025-06-01T10:00:00Z",
+				model: "claude-haiku",
+				chat_messages: [{ sender: "assistant" }],
+			},
+		]);
+		expect(out.days).toEqual([
+			{
+				date: "2025-06-01",
+				kind: "text-short",
+				model: "claude-haiku",
+				count: 1,
+			},
 		]);
 	});
 });
