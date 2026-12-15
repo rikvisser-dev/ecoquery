@@ -64,3 +64,7 @@ npm run build
 | Dithered illustrations | `src/lib/dither.ts` (Bayer dithering, noise), `src/components/dither-scene.tsx` (globe, data centre, wind turbines)                                                                                                                                            |
 | Schema                 | `src/db/schema.ts`, migrations in `drizzle/`                                                                                                                                                                                                                   |
 | Cloudflare config      | `cloudflare.config.ts` (domains, D1 binding `DB`, variables), `src/start.ts` (redirect to the canonical host)                                                                                                                                                  |
+
+## License
+
+[PolyForm Shield 1.0.0](LICENSE.md). You may use, change and share this code for any purpose except offering a product that competes with it.
