@@ -100,3 +100,31 @@ export const rateLimit = sqliteTable("rate_limit", {
 export const { chatImport, usageEntry, userSettings } = defineUsageTables(
 	() => user.id
 );
+
+/**
+ * Tokens that let an agent, the CLI or an MCP client log usage without a
+ * browser session. Kept in the primary database with the other auth tables;
+ * the usage they log goes to the owner's shard. Only a SHA-256 hash is
+ * stored; the token itself is shown once, when it is made.
+ */
+export const apiToken = sqliteTable(
+	"api_token",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		/** What the user called it, e.g. "Claude Code on my laptop" */
+		name: text("name").notNull(),
+		/** Hex SHA-256 of the whole token */
+		tokenHash: text("token_hash").notNull().unique(),
+		/** The first characters of the token, so the user can tell tokens apart */
+		prefix: text("prefix").notNull(),
+		createdAt: integer("created_at", { mode: "timestamp_ms" })
+			.notNull()
+			.default(sql`(unixepoch() * 1000)`),
+		/** Updated at most once an hour, to save writes */
+		lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
+	},
+	(t) => [index("api_token_user_idx").on(t.userId)]
+);

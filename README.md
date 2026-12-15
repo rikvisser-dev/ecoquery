@@ -37,6 +37,24 @@ The site runs on Cloudflare Workers with a D1 database (EU jurisdiction), manage
 - D1 caps bound parameters at 100 per statement, so bulk inserts are chunked (`ROWS_PER_INSERT` in `src/server/usage.ts`).
 - Imports are stored as monthly totals per kind and model to keep row counts small.
 
+## Logging by agents
+
+Signed-in users make API tokens under **Settings → Agents**. A token can log usage and read totals, nothing else. Only a SHA-256 hash is stored (`api_token` table, `src/lib/api-token.ts`).
+
+| Way in | Where | What it's for |
+| --- | --- | --- |
+| MCP server | `POST /mcp` (`src/routes/mcp.ts`, protocol in `src/lib/mcp.ts`) | Any MCP client. Streamable HTTP, stateless, JSON replies only. Tools: `log_usage`, `get_footprint`, `list_kinds`. The server's instructions ask the agent to log once per finished task. |
+| HTTP API | `POST /api/v1/usage`, `GET /api/v1/footprint?days=30`, `GET /api/v1/kinds` (public) | Scripts and agents without MCP. Bearer token in `Authorization`. |
+| CLI | `cli/ecoquery.mjs`, served at `/cli.mjs` | One file, no dependencies, Node 18+. `login`, `log`, `footprint`, `kinds`, `mcp` (stdio bridge to `/mcp`), and `install claude-code`, which adds `Stop` and `SubagentStop` hooks so Claude Code logs each reply with its model and no prompting. |
+
+Rules (`src/lib/agent-log.ts`):
+
+- Every field is optional. With no kind, a text model's turn counts as a long or reasoning prompt, because agent turns read long contexts and chain tool calls. Image and video models keep their own kinds.
+- Reports without a note are added to one row per day, tool, kind and model (`source = 'agent'`), so a busy agent writes one row a day. The update and the insert-if-missing run in one D1 batch.
+- Writes count against `WRITE_LIMITER` (30 a minute per user), like dashboard writes.
+
+Try it locally with `ECOQUERY_URL=http://localhost:3000 node cli/ecoquery.mjs login`.
+
 ## The dataset
 
 `src/data/ai-impact.json` holds 159 published figures on AI's energy, carbon and water use, each with its source, the sentence it came from, what the source counted, and who published it (company self-reports are marked). It is served at `/data`, `/data.json` and `/data.csv`.
@@ -48,7 +66,7 @@ Models (`src/lib/models.ts`) do not get their own coefficients: each is sorted i
 ## Checks
 
 ```bash
-npm test          # unit tests for the estimation maths, month helpers and export parsing
+npm test          # unit tests for the estimation maths, month helpers, export parsing, MCP and the CLI
 npm run typecheck
 npm run check     # Biome lint + format
 npm run build
@@ -61,7 +79,7 @@ npm run build
 | Public pages           | `src/routes/index.tsx` (overview + calculator), `methodology.tsx`, `reduce.tsx` (ways to cut usage), `privacy.tsx`                                                                                                                                             |
 | Auth                   | `src/lib/auth.ts`, `src/routes/api/auth/$.ts`, `src/routes/{login,signup,forgot-password,reset-password}.tsx`                                                                                                                                                  |
 | Protected area         | `src/routes/_authed.tsx` (redirects to `/login`), `src/routes/_authed/{dashboard,insights,log,import,history,settings}.tsx`                                                                                                                                    |
-| Server functions       | `src/server/auth.ts` (`getSession`, `requireUser` middleware), `src/server/usage.ts`                                                                                                                                                                           |
+| Server functions       | `src/server/auth.ts` (`getSession`, `requireUser` middleware), `src/server/usage.ts`, `src/server/api-tokens.ts`                                                                                                                                                                           |
 | Estimation model       | `src/lib/impact.ts`: every coefficient and source lives here                                                                                                                                                                                                   |
 | Chat export parsing    | `src/lib/chat-export.ts`: runs in the browser, only daily counts per model reach the server                                                                                                                                                                    |
 | Design system          | `src/styles.css`: carbon-copy palette (indigo ink on cream, canary and pink), Fraunces for the hero (it gets heavier as the receipt grows), Bricolage Grotesque for text, Martian Mono for data. `src/components/receipt.tsx`, `src/components/pixel-icon.tsx` |

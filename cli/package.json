@@ -1,0 +1,17 @@
+{
+	"name": "ecoquery",
+	"version": "1.0.0",
+	"description": "Log AI usage to EcoQuery from a terminal, a script or an agent, and see its energy, carbon and water footprint.",
+	"homepage": "https://ecoquery.eu",
+	"license": "SEE LICENSE IN ../LICENSE.md",
+	"type": "module",
+	"bin": {
+		"ecoquery": "ecoquery.mjs"
+	},
+	"files": [
+		"ecoquery.mjs"
+	],
+	"engines": {
+		"node": ">=18.17"
+	}
+}

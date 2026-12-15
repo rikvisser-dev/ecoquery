@@ -1,0 +1,252 @@
+/**
+ * A small Model Context Protocol server over Streamable HTTP, stateless and
+ * JSON-only: each POST carries one JSON-RPC message and gets one JSON reply,
+ * with no session and no server-sent events. That is all three tools need.
+ *
+ * The protocol work lives here, without Cloudflare imports, so it can be
+ * tested in Node. The data work is passed in as `McpTools`.
+ */
+import { ZodError } from "zod";
+
+import { agentLogSchema, describeKinds, footprintSchema } from "./agent-log";
+
+export const SERVER_INFO = { name: "ecoquery", version: "1.0.0" } as const;
+
+/** Newest first. A client asking for one of these gets it back. */
+const SUPPORTED_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+
+const INSTRUCTIONS = `EcoQuery keeps a log of AI usage and estimates its energy, carbon and water footprint.
+Call log_usage once at the end of every task or reply you finish for the user, with count 1 and your exact model id. Leave kind out unless you know better: a text model's agent turn counts as a long or reasoning prompt. Add a short note only if the user wants one; never put the user's content in it.
+Call get_footprint when the user asks what their AI use has cost.`;
+
+const ERROR = {
+	parse: -32_700,
+	invalidRequest: -32_600,
+	methodNotFound: -32_601,
+	invalidParams: -32_602,
+} as const;
+
+export interface McpTools {
+	footprint: (input: { days: number }) => Promise<string>;
+	log: (input: unknown) => Promise<string>;
+}
+
+const TOOLS = [
+	{
+		name: "log_usage",
+		title: "Log AI usage",
+		description:
+			"Record AI usage in the user's EcoQuery log and get its estimated energy, carbon and water back. Call once per finished task or reply.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				count: {
+					type: "integer",
+					minimum: 1,
+					maximum: 1000,
+					description: "How many prompts, images or videos. Usually 1.",
+				},
+				model: {
+					type: "string",
+					description:
+						"The model that did the work, as its id, e.g. claude-opus-4-5 or gpt-5.",
+				},
+				kind: {
+					type: "string",
+					enum: agentLogSchema.shape.kind.unwrap().options,
+					description:
+						"Leave out to let EcoQuery choose. See list_kinds for what each one means.",
+				},
+				tool: {
+					type: "string",
+					description:
+						"The app or agent, e.g. Claude Code, Cursor or Codex. Defaults to AI agent.",
+				},
+				date: {
+					type: "string",
+					description: "YYYY-MM-DD. Defaults to today (UTC).",
+				},
+				note: {
+					type: "string",
+					maxLength: 200,
+					description:
+						"Optional, short and free of the user's content, e.g. 'refactor'.",
+				},
+			},
+			additionalProperties: false,
+		},
+		annotations: { readOnlyHint: false, idempotentHint: false },
+	},
+	{
+		name: "get_footprint",
+		title: "Get AI footprint",
+		description:
+			"Summarise the user's logged AI usage and its estimated energy, carbon and water over recent days.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				days: {
+					type: "integer",
+					minimum: 1,
+					maximum: 366,
+					description: "How many days back, today included. Defaults to 30.",
+				},
+			},
+			additionalProperties: false,
+		},
+		annotations: { readOnlyHint: true },
+	},
+	{
+		name: "list_kinds",
+		title: "List usage kinds",
+		description:
+			"The kinds of AI usage EcoQuery estimates, with energy per use.",
+		inputSchema: {
+			type: "object",
+			properties: {},
+			additionalProperties: false,
+		},
+		annotations: { readOnlyHint: true },
+	},
+] as const;
+
+type JsonRpcId = string | number | null;
+
+interface JsonRpcRequest {
+	id?: JsonRpcId;
+	jsonrpc: "2.0";
+	method: string;
+	params?: Record<string, unknown>;
+}
+
+export type JsonRpcResponse =
+	| { id: JsonRpcId; jsonrpc: "2.0"; result: unknown }
+	| {
+			error: { code: number; message: string };
+			id: JsonRpcId;
+			jsonrpc: "2.0";
+	  };
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+	typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isRequest = (value: unknown): value is JsonRpcRequest =>
+	isObject(value) &&
+	value.jsonrpc === "2.0" &&
+	typeof value.method === "string" &&
+	(value.params === undefined || isObject(value.params));
+
+const ok = (id: JsonRpcId, result: unknown): JsonRpcResponse => ({
+	jsonrpc: "2.0",
+	id,
+	result,
+});
+
+const fail = (
+	id: JsonRpcId,
+	code: number,
+	message: string
+): JsonRpcResponse => ({
+	jsonrpc: "2.0",
+	id,
+	error: { code, message },
+});
+
+const text = (body: string, isError = false) => ({
+	content: [{ type: "text", text: body }],
+	isError,
+});
+
+/** A readable message for bad tool arguments, for the agent to correct. */
+const errorText = (error: unknown): string => {
+	if (error instanceof ZodError) {
+		return error.issues
+			.map((i) => `${i.path.join(".") || "input"}: ${i.message}`)
+			.join("; ");
+	}
+	return error instanceof Error ? error.message : "Something went wrong.";
+};
+
+const callTool = async (
+	tools: McpTools,
+	name: unknown,
+	args: unknown
+): Promise<ReturnType<typeof text> | null> => {
+	try {
+		if (name === "log_usage") {
+			return text(await tools.log(args ?? {}));
+		}
+		if (name === "get_footprint") {
+			return text(await tools.footprint(footprintSchema.parse(args ?? {})));
+		}
+		if (name === "list_kinds") {
+			return text(describeKinds());
+		}
+		return null;
+	} catch (error) {
+		// Tool errors go back as results, so the agent can read and fix them.
+		return text(errorText(error), true);
+	}
+};
+
+const initialize = (params: Record<string, unknown> | undefined) => {
+	const asked = params?.protocolVersion;
+	const protocolVersion =
+		typeof asked === "string" && SUPPORTED_VERSIONS.includes(asked)
+			? asked
+			: SUPPORTED_VERSIONS[0];
+	return {
+		protocolVersion,
+		capabilities: { tools: { listChanged: false } },
+		serverInfo: SERVER_INFO,
+		instructions: INSTRUCTIONS,
+	};
+};
+
+/**
+ * Handles one parsed JSON-RPC message. Returns null for notifications and
+ * responses, which get no reply.
+ */
+export const handleMcpMessage = async (
+	message: unknown,
+	tools: McpTools
+): Promise<JsonRpcResponse | null> => {
+	if (!isRequest(message)) {
+		const isClientResponse =
+			isObject(message) && ("result" in message || "error" in message);
+		return isClientResponse
+			? null
+			: fail(null, ERROR.invalidRequest, "Invalid JSON-RPC request.");
+	}
+	const { id, method, params } = message;
+	if (id === undefined) {
+		return null;
+	}
+	if (method === "initialize") {
+		return ok(id, initialize(params));
+	}
+	if (method === "ping") {
+		return ok(id, {});
+	}
+	if (method === "tools/list") {
+		return ok(id, { tools: TOOLS });
+	}
+	if (method === "tools/call") {
+		const result = await callTool(tools, params?.name, params?.arguments);
+		return result
+			? ok(id, result)
+			: fail(id, ERROR.invalidParams, `Unknown tool: ${String(params?.name)}`);
+	}
+	return fail(id, ERROR.methodNotFound, `Method not found: ${method}`);
+};
+
+/** Parses a request body; returns the JSON-RPC error to send if it isn't JSON. */
+export const parseMcpBody = (
+	body: string
+): { message: unknown } | { error: JsonRpcResponse } => {
+	try {
+		return { message: JSON.parse(body) };
+	} catch {
+		return { error: fail(null, ERROR.parse, "Body is not valid JSON.") };
+	}
+};

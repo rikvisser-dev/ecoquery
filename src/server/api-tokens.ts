@@ -1,0 +1,64 @@
+import { createServerFn } from "@tanstack/react-start";
+import { and, count, desc, eq } from "drizzle-orm";
+import { z } from "zod";
+
+import { db } from "#/db";
+import { apiToken } from "#/db/schema";
+import { generateToken, hashToken, tokenPrefix } from "#/lib/api-token";
+import { requireUser } from "./auth";
+import { limitWrites } from "./rate-limit";
+
+/** Enough for every machine and agent someone might use */
+const MAX_TOKENS_PER_USER = 20;
+
+export const listApiTokens = createServerFn({ method: "GET" })
+	.middleware([requireUser])
+	.handler(({ context }) =>
+		db
+			.select({
+				id: apiToken.id,
+				name: apiToken.name,
+				prefix: apiToken.prefix,
+				createdAt: apiToken.createdAt,
+				lastUsedAt: apiToken.lastUsedAt,
+			})
+			.from(apiToken)
+			.where(eq(apiToken.userId, context.userId))
+			.orderBy(desc(apiToken.createdAt))
+	);
+
+/** Makes a token and returns it. This is the only time it is readable. */
+export const createApiToken = createServerFn({ method: "POST" })
+	.middleware([limitWrites])
+	.validator(z.object({ name: z.string().trim().min(1).max(60) }))
+	.handler(async ({ context, data }) => {
+		const [{ tokens }] = await db
+			.select({ tokens: count() })
+			.from(apiToken)
+			.where(eq(apiToken.userId, context.userId));
+		if (tokens >= MAX_TOKENS_PER_USER) {
+			throw new Error(
+				`You have ${MAX_TOKENS_PER_USER} tokens already. Revoke one first.`
+			);
+		}
+		const token = generateToken();
+		await db.insert(apiToken).values({
+			id: crypto.randomUUID(),
+			userId: context.userId,
+			name: data.name,
+			tokenHash: await hashToken(token),
+			prefix: tokenPrefix(token),
+		});
+		return { token };
+	});
+
+export const revokeApiToken = createServerFn({ method: "POST" })
+	.middleware([limitWrites])
+	.validator(z.object({ id: z.string().uuid() }))
+	.handler(async ({ context, data }) => {
+		await db
+			.delete(apiToken)
+			.where(
+				and(eq(apiToken.id, data.id), eq(apiToken.userId, context.userId))
+			);
+	});

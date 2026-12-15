@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { chatImport, usageEntry, userSettings } from "#/db/schema";
@@ -37,7 +37,7 @@ const ROWS_PER_INSERT = 8;
  * than read from the stored `energy_wh`, so revised figures apply to past
  * usage too. The coefficients are numbers from our own code, not user input.
  */
-const energyWh = sql<number>`(${usageEntry.count} * case ${usageEntry.kind} ${sql.raw(
+export const energyWh = sql<number>`(${usageEntry.count} * case ${usageEntry.kind} ${sql.raw(
 	Object.keys(INTERACTION_TYPES)
 		.map((k) => `when '${k}' then ${totalWhPerUnit(k)}`)
 		.join(" ")
@@ -116,7 +116,7 @@ export const getDashboard = createServerFn({ method: "GET" })
 				db
 					.select(entryColumns)
 					.from(usageEntry)
-					.where(and(mine, eq(usageEntry.source, "manual")))
+					.where(and(mine, ne(usageEntry.source, "import")))
 					.orderBy(desc(usageEntry.date), desc(usageEntry.id))
 					.limit(20),
 				db
@@ -353,7 +353,7 @@ export const saveSettings = createServerFn({ method: "POST" })
 
 const PAGE_SIZE = 25;
 
-/** Manual entries, newest first, one page at a time. */
+/** Entries logged by hand or by an agent, newest first, one page at a time. */
 export const getHistory = createServerFn({ method: "GET" })
 	.middleware([requireUser])
 	.validator(
@@ -366,7 +366,7 @@ export const getHistory = createServerFn({ method: "GET" })
 		const db = usageDb(context.shard);
 		const mine = and(
 			eq(usageEntry.userId, context.userId),
-			eq(usageEntry.source, "manual")
+			ne(usageEntry.source, "import")
 		);
 		const where = data.tool ? and(mine, eq(usageEntry.tool, data.tool)) : mine;
 

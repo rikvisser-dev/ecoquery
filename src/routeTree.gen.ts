@@ -11,11 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as CliDotmjsRouteImport } from './routes/cli[.]mjs'
 import { Route as DataRouteImport } from './routes/data'
 import { Route as DataDotcsvRouteImport } from './routes/data[.]csv'
 import { Route as DataDotjsonRouteImport } from './routes/data[.]json'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as MethodologyRouteImport } from './routes/methodology'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReduceRouteImport } from './routes/reduce'
@@ -28,6 +30,9 @@ import { Route as AuthedInsightsRouteImport } from './routes/_authed/insights'
 import { Route as AuthedLogRouteImport } from './routes/_authed/log'
 import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiV1FootprintRouteImport } from './routes/api/v1/footprint'
+import { Route as ApiV1KindsRouteImport } from './routes/api/v1/kinds'
+import { Route as ApiV1UsageRouteImport } from './routes/api/v1/usage'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -36,6 +41,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CliDotmjsRoute = CliDotmjsRouteImport.update({
+  id: '/cli.mjs',
+  path: '/cli.mjs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DataRoute = DataRouteImport.update({
@@ -61,6 +71,11 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MethodologyRoute = MethodologyRouteImport.update({
@@ -123,14 +138,31 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1FootprintRoute = ApiV1FootprintRouteImport.update({
+  id: '/api/v1/footprint',
+  path: '/api/v1/footprint',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1KindsRoute = ApiV1KindsRouteImport.update({
+  id: '/api/v1/kinds',
+  path: '/api/v1/kinds',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1UsageRoute = ApiV1UsageRouteImport.update({
+  id: '/api/v1/usage',
+  path: '/api/v1/usage',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/cli.mjs': typeof CliDotmjsRoute
   '/data': typeof DataRoute
   '/data.csv': typeof DataDotcsvRoute
   '/data.json': typeof DataDotjsonRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
   '/methodology': typeof MethodologyRoute
   '/privacy': typeof PrivacyRoute
   '/reduce': typeof ReduceRoute
@@ -143,14 +175,19 @@ export interface FileRoutesByFullPath {
   '/log': typeof AuthedLogRoute
   '/settings': typeof AuthedSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/footprint': typeof ApiV1FootprintRoute
+  '/api/v1/kinds': typeof ApiV1KindsRoute
+  '/api/v1/usage': typeof ApiV1UsageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/cli.mjs': typeof CliDotmjsRoute
   '/data': typeof DataRoute
   '/data.csv': typeof DataDotcsvRoute
   '/data.json': typeof DataDotjsonRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
   '/methodology': typeof MethodologyRoute
   '/privacy': typeof PrivacyRoute
   '/reduce': typeof ReduceRoute
@@ -163,16 +200,21 @@ export interface FileRoutesByTo {
   '/log': typeof AuthedLogRoute
   '/settings': typeof AuthedSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/footprint': typeof ApiV1FootprintRoute
+  '/api/v1/kinds': typeof ApiV1KindsRoute
+  '/api/v1/usage': typeof ApiV1UsageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authed': typeof AuthedRouteWithChildren
+  '/cli.mjs': typeof CliDotmjsRoute
   '/data': typeof DataRoute
   '/data.csv': typeof DataDotcsvRoute
   '/data.json': typeof DataDotjsonRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
   '/methodology': typeof MethodologyRoute
   '/privacy': typeof PrivacyRoute
   '/reduce': typeof ReduceRoute
@@ -185,16 +227,21 @@ export interface FileRoutesById {
   '/_authed/log': typeof AuthedLogRoute
   '/_authed/settings': typeof AuthedSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/footprint': typeof ApiV1FootprintRoute
+  '/api/v1/kinds': typeof ApiV1KindsRoute
+  '/api/v1/usage': typeof ApiV1UsageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/cli.mjs'
     | '/data'
     | '/data.csv'
     | '/data.json'
     | '/forgot-password'
     | '/login'
+    | '/mcp'
     | '/methodology'
     | '/privacy'
     | '/reduce'
@@ -207,14 +254,19 @@ export interface FileRouteTypes {
     | '/log'
     | '/settings'
     | '/api/auth/$'
+    | '/api/v1/footprint'
+    | '/api/v1/kinds'
+    | '/api/v1/usage'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/cli.mjs'
     | '/data'
     | '/data.csv'
     | '/data.json'
     | '/forgot-password'
     | '/login'
+    | '/mcp'
     | '/methodology'
     | '/privacy'
     | '/reduce'
@@ -227,15 +279,20 @@ export interface FileRouteTypes {
     | '/log'
     | '/settings'
     | '/api/auth/$'
+    | '/api/v1/footprint'
+    | '/api/v1/kinds'
+    | '/api/v1/usage'
   id:
     | '__root__'
     | '/'
     | '/_authed'
+    | '/cli.mjs'
     | '/data'
     | '/data.csv'
     | '/data.json'
     | '/forgot-password'
     | '/login'
+    | '/mcp'
     | '/methodology'
     | '/privacy'
     | '/reduce'
@@ -248,22 +305,30 @@ export interface FileRouteTypes {
     | '/_authed/log'
     | '/_authed/settings'
     | '/api/auth/$'
+    | '/api/v1/footprint'
+    | '/api/v1/kinds'
+    | '/api/v1/usage'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthedRoute: typeof AuthedRouteWithChildren
+  CliDotmjsRoute: typeof CliDotmjsRoute
   DataRoute: typeof DataRoute
   DataDotcsvRoute: typeof DataDotcsvRoute
   DataDotjsonRoute: typeof DataDotjsonRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
+  McpRoute: typeof McpRoute
   MethodologyRoute: typeof MethodologyRoute
   PrivacyRoute: typeof PrivacyRoute
   ReduceRoute: typeof ReduceRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiV1FootprintRoute: typeof ApiV1FootprintRoute
+  ApiV1KindsRoute: typeof ApiV1KindsRoute
+  ApiV1UsageRoute: typeof ApiV1UsageRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -280,6 +345,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cli.mjs': {
+      id: '/cli.mjs'
+      path: '/cli.mjs'
+      fullPath: '/cli.mjs'
+      preLoaderRoute: typeof CliDotmjsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/data': {
@@ -315,6 +387,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/methodology': {
@@ -401,6 +480,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/footprint': {
+      id: '/api/v1/footprint'
+      path: '/api/v1/footprint'
+      fullPath: '/api/v1/footprint'
+      preLoaderRoute: typeof ApiV1FootprintRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/kinds': {
+      id: '/api/v1/kinds'
+      path: '/api/v1/kinds'
+      fullPath: '/api/v1/kinds'
+      preLoaderRoute: typeof ApiV1KindsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/usage': {
+      id: '/api/v1/usage'
+      path: '/api/v1/usage'
+      fullPath: '/api/v1/usage'
+      preLoaderRoute: typeof ApiV1UsageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -428,17 +528,22 @@ const AuthedRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthedRoute: AuthedRouteWithChildren,
+  CliDotmjsRoute: CliDotmjsRoute,
   DataRoute: DataRoute,
   DataDotcsvRoute: DataDotcsvRoute,
   DataDotjsonRoute: DataDotjsonRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
+  McpRoute: McpRoute,
   MethodologyRoute: MethodologyRoute,
   PrivacyRoute: PrivacyRoute,
   ReduceRoute: ReduceRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiV1FootprintRoute: ApiV1FootprintRoute,
+  ApiV1KindsRoute: ApiV1KindsRoute,
+  ApiV1UsageRoute: ApiV1UsageRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

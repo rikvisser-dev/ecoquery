@@ -36,7 +36,7 @@ function History() {
 			<header className="flex flex-wrap items-end justify-between gap-4">
 				<div>
 					<div className="kicker">
-						{data.total.toLocaleString()} manual{" "}
+						{data.total.toLocaleString()} logged{" "}
 						{data.total === 1 ? "entry" : "entries"} ·{" "}
 						{formatKgCo2(impactFromEnergy(data.energyWh, gPerKwh).co2g)}
 					</div>
@@ -65,7 +65,7 @@ function History() {
 			{data.entries.length === 0 ? (
 				<div className="border-2 border-dashed p-10 text-center">
 					<p className="m-0">
-						No manual entries yet. Imported chats show up on the overview as
+						Nothing logged yet. Imported chats show up on the overview as
 						monthly totals.
 					</p>
 					<Link className="btn-primary mt-6" to="/log">
@@ -96,6 +96,11 @@ function History() {
 										{Boolean(e.model) && (
 											<span className="text-ink-soft text-[11px]">
 												{modelLabel(e.model as string)}
+											</span>
+										)}
+										{e.source === "agent" && (
+											<span className="text-ink-soft block text-[11px]">
+												Logged by an agent
 											</span>
 										)}
 									</td>
