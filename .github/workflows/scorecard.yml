@@ -1,0 +1,35 @@
+name: Scorecard
+
+# OpenSSF Scorecard rates the repo's security practices (pinned actions, token
+# permissions, branch protection, a security policy, ...). Findings land in the
+# Security tab, and the published score feeds the README badge. Publishing only
+# works from main, and this workflow must keep to the actions Scorecard allows.
+on:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions: {}
+
+jobs:
+  analysis:
+    name: Scorecard analysis
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      security-events: write # upload the results to code scanning
+      id-token: write # publish the results to the OpenSSF API
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: results.sarif

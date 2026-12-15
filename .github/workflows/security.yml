@@ -1,0 +1,48 @@
+name: Security
+
+on:
+  pull_request:
+  # Required checks must also run in the merge queue, or it waits for them forever.
+  merge_group:
+  push:
+    branches: [ main ]
+
+permissions: {}
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Fails a pull request that adds a dependency, or moves to a version, with a
+  # known moderate-or-worse vulnerability. Dependabot only alerts once it's on
+  # main. Dev dependencies count too: they run in CI, next to the npm publish.
+  # It compares a pull request with its base, so in the merge queue and on main
+  # it's skipped, which still counts as passing.
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+          fail-on-scopes: runtime, development
+
+  # Checks .github/ for workflow security mistakes: template injection, unpinned
+  # actions, leaked credentials, risky triggers and permissions.
+  zizmor:
+    name: Workflow audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          annotations: true
