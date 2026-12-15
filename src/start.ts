@@ -1,5 +1,6 @@
 import { createMiddleware, createStart } from "@tanstack/react-start";
 
+import { runWithReadReplicas } from "#/db/replication";
 import { forwardToPostHog, POSTHOG_PROXY_PREFIX } from "#/server/posthog-proxy";
 import { limitRequests } from "#/server/rate-limit";
 
@@ -34,6 +35,11 @@ const posthogProxy = createMiddleware().server(async ({ request, next }) => {
 	return next();
 });
 
+/** Gives each request its own D1 sessions, so reads can use nearby replicas. */
+const d1Sessions = createMiddleware().server(({ request, next }) =>
+	runWithReadReplicas(request, async () => await next())
+);
+
 export const startInstance = createStart(() => ({
-	requestMiddleware: [canonicalHost, limitRequests, posthogProxy],
+	requestMiddleware: [canonicalHost, limitRequests, posthogProxy, d1Sessions],
 }));
