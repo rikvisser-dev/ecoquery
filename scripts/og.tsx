@@ -623,7 +623,7 @@ function Image({ card }: { card: Card }): ReactNode {
 const outDir = new URL("../public/og/", import.meta.url);
 await mkdir(outDir, { recursive: true });
 
-for (const key of Object.keys(CARDS) as PageKey[]) {
+const renderCard = async (key: PageKey) => {
 	const svg = await satori(<Image card={CARDS[key]} />, {
 		...OG_SIZE,
 		fonts: FONTS,
@@ -636,4 +636,6 @@ for (const key of Object.keys(CARDS) as PageKey[]) {
 	const file = new URL(`${PAGES[key].og}.png`, outDir);
 	await writeFile(file, png);
 	console.log(`og: ${file.pathname.split("/public")[1]} (${png.length} bytes)`);
-}
+};
+
+await Promise.all((Object.keys(CARDS) as PageKey[]).map(renderCard));

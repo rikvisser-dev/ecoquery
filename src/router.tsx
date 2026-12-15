@@ -1,6 +1,7 @@
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { ErrorPage } from "./components/error-page";
 import { NotFound } from "./components/not-found";
+import { runInViewTransition } from "./lib/view-transition";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
@@ -14,6 +15,18 @@ export function getRouter() {
 		defaultNotFoundComponent: NotFound,
 		defaultErrorComponent: ErrorPage,
 	});
+
+	// The router's own version never handles the transition's `ready` promise,
+	// so each transition the browser skipped (say, the tab went to the
+	// background while a page loaded) reached error tracking as an unhandled
+	// InvalidStateError. This keeps its rules for when to animate: per
+	// navigation, then the default, and never for router.invalidate().
+	router.startViewTransition = (update: () => Promise<void>) => {
+		const wanted =
+			router.shouldViewTransition ?? router.options.defaultViewTransition;
+		router.shouldViewTransition = undefined;
+		return wanted ? runInViewTransition(update) : update();
+	};
 
 	return router;
 }
