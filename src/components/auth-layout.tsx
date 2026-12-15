@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { useCallback, useId, useState } from "react";
 
 import { HillsScene } from "#/components/dither-scene";
 import type { PixelIconName } from "#/components/pixel-icon";
@@ -81,61 +80,6 @@ export const AuthLayout = ({
 		<AuthAside />
 	</div>
 );
-
-/** A password input with a button that shows what was typed. */
-export const PasswordField = ({
-	label = "Password",
-	autoComplete,
-	hint,
-	action,
-}: {
-	label?: string;
-	autoComplete: "current-password" | "new-password";
-	hint?: string;
-	/**
-	 * A link shown on the label's line, such as "Forgot password?". It comes
-	 * after the input in the page, so the Tab key goes from email straight to
-	 * the password.
-	 */
-	action?: React.ReactNode;
-}) => {
-	const id = useId();
-	const hintId = `${id}-hint`;
-	const [shown, setShown] = useState(false);
-	const toggle = useCallback(() => setShown((s) => !s), []);
-
-	return (
-		<div className="field password-field">
-			<label htmlFor={id}>{label}</label>
-			<span className="password">
-				<input
-					aria-describedby={hint ? hintId : undefined}
-					autoComplete={autoComplete}
-					id={id}
-					minLength={8}
-					name="password"
-					required
-					type={shown ? "text" : "password"}
-				/>
-				<button
-					aria-controls={id}
-					aria-label={shown ? "Hide password" : "Show password"}
-					className="password-toggle"
-					onClick={toggle}
-					type="button"
-				>
-					{shown ? "Hide" : "Show"}
-				</button>
-			</span>
-			{action ? <span className="password-action">{action}</span> : null}
-			{hint ? (
-				<span className="field-hint" id={hintId}>
-					{hint}
-				</span>
-			) : null}
-		</div>
-	);
-};
 
 /** Why a form didn't go through. */
 export const FormAlert = ({ children }: { children: React.ReactNode }) => (
