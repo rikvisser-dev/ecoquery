@@ -16,11 +16,12 @@
 		"dev": "vite dev --port 3000",
 		"fix": "ultracite fix",
 		"format": "biome format",
+		"postinstall": "cf workers types",
 		"lint": "biome lint",
 		"og": "tsx scripts/og.tsx",
 		"preview": "vite preview",
 		"test": "vitest run",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "cf workers types && tsc --noEmit"
 	},
 	"dependencies": {
 		"@fontsource-variable/bricolage-grotesque": "^5.3.2",
