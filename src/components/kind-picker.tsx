@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { PixelIcon } from "#/components/pixel-icon";
 import type { InteractionKind } from "#/lib/impact";
 import { formatEnergy, INTERACTION_TYPES, totalWhPerUnit } from "#/lib/impact";
@@ -14,6 +15,13 @@ export function KindPicker({
 	value: InteractionKind;
 	onChange: (kind: InteractionKind) => void;
 }) {
+	const pick = useCallback(
+		(e: React.ChangeEvent<HTMLInputElement>) => {
+			onChange(e.currentTarget.value as InteractionKind);
+		},
+		[onChange]
+	);
+
 	return (
 		<fieldset className="m-0 min-w-0 border-0 p-0">
 			<legend className="mb-2 p-0 text-[10.5px] tracking-[0.14em] uppercase">
@@ -29,7 +37,7 @@ export function KindPicker({
 							checked={value === key}
 							className="sr-only"
 							name={name}
-							onChange={() => onChange(key as InteractionKind)}
+							onChange={pick}
 							type="radio"
 							value={key}
 						/>

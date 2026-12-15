@@ -108,9 +108,9 @@ function Privacy() {
 						identify you, and groups too small to hide a single person are left
 						out.
 					</p>
-					<p className="m-0 text-ink-soft">
+					<p className="text-ink-soft m-0">
 						You can opt out at any time by emailing{" "}
-						<a href="mailto:privacy@rivi.software" className="link">
+						<a className="link" href="mailto:privacy@rivi.software">
 							privacy@rivi.software
 						</a>
 						. Deleting your account also removes your data from future figures.
@@ -123,18 +123,18 @@ function Privacy() {
 			<section className="grid gap-x-10 gap-y-4 border-t-2 py-10 lg:grid-cols-[18rem_1fr]">
 				<h2 className="display m-0 text-3xl">Services used</h2>
 				<div className="max-w-[38rem]">
-					<p className="m-0 mb-4 text-ink-soft">
+					<p className="text-ink-soft m-0 mb-4">
 						Two companies process data on this site's behalf. Neither may use it
 						for its own purposes. Your data is never sold, and nothing that
 						identifies you is shared with anyone else.
 					</p>
 					<dl className="m-0">
 						{PROCESSORS.map(([name, detail, policy]) => (
-							<div key={name} className="border-b py-3 first:pt-0">
+							<div className="border-b py-3 first:pt-0" key={name}>
 								<dt className="font-bold">{name}</dt>
-								<dd className="m-0 text-ink-soft">
+								<dd className="text-ink-soft m-0">
 									{detail}{" "}
-									<a href={policy} className="link" rel="noopener">
+									<a className="link" href={policy} rel="noopener">
 										Their privacy policy
 									</a>
 									.
@@ -177,13 +177,13 @@ function Privacy() {
 				<div className="max-w-[38rem] space-y-3">
 					<p className="m-0">
 						EcoQuery is owned and operated by{" "}
-						<a href="https://rivi.software" className="link" rel="noopener">
+						<a className="link" href="https://rivi.software" rel="noopener">
 							RIVI Software
 						</a>
 						, which is responsible for the data described on this page. For
 						questions about your data, or to use your rights to see, correct or
 						delete it, email{" "}
-						<a href="mailto:privacy@rivi.software" className="link">
+						<a className="link" href="mailto:privacy@rivi.software">
 							privacy@rivi.software
 						</a>
 						.

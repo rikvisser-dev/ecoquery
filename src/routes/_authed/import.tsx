@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { ShieldCheck, Trash2, Upload } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { Receipt } from "#/components/receipt";
 import type { ParsedExport } from "#/lib/chat-export";
@@ -17,6 +17,25 @@ export const Route = createFileRoute("/_authed/import")({
 
 const PROVIDER_LABEL = { chatgpt: "ChatGPT", claude: "Claude" } as const;
 
+function DeleteImportButton({ id, label }: { id: string; label: string }) {
+	const router = useRouter();
+	const remove = useCallback(async () => {
+		await deleteImport({ data: { id } });
+		await router.invalidate();
+	}, [id, router]);
+
+	return (
+		<button
+			aria-label={`Delete ${label} import`}
+			className="text-ink-soft hover:text-destructive ml-auto cursor-pointer rounded p-1"
+			onClick={remove}
+			type="button"
+		>
+			<Trash2 className="size-4" />
+		</button>
+	);
+}
+
 function ImportPage() {
 	const imports = Route.useLoaderData();
 	const router = useRouter();
@@ -27,7 +46,7 @@ function ImportPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 
-	async function onFile(file: File | undefined) {
+	const onFile = useCallback(async (file: File | undefined) => {
 		if (!file) {
 			return;
 		}
@@ -45,9 +64,19 @@ function ImportPage() {
 		} finally {
 			setBusy(false);
 		}
-	}
+	}, []);
 
-	async function onConfirm() {
+	const onPick = useCallback(
+		(e: React.ChangeEvent<HTMLInputElement>) => {
+			void onFile(e.target.files?.[0]);
+			e.target.value = "";
+		},
+		[onFile]
+	);
+
+	const onCancel = useCallback(() => setParsed(null), []);
+
+	const onConfirm = useCallback(async () => {
 		if (!parsed) {
 			return;
 		}
@@ -68,7 +97,7 @@ function ImportPage() {
 		} finally {
 			setBusy(false);
 		}
-	}
+	}, [parsed, router]);
 
 	const summary = parsed && {
 		responses: parsed.days
@@ -111,10 +140,7 @@ function ImportPage() {
 						accept=".zip,.json,application/zip,application/json"
 						className="sr-only"
 						disabled={busy}
-						onChange={(e) => {
-							void onFile(e.target.files?.[0]);
-							e.target.value = "";
-						}}
+						onChange={onPick}
 						type="file"
 					/>
 				</label>
@@ -152,17 +178,10 @@ function ImportPage() {
 										{i.responses.toLocaleString()} interactions · {i.firstDate}{" "}
 										to {i.lastDate}
 									</span>
-									<button
-										aria-label={`Delete ${PROVIDER_LABEL[i.provider]} import`}
-										className="text-ink-soft hover:text-destructive ml-auto cursor-pointer rounded p-1"
-										onClick={async () => {
-											await deleteImport({ data: { id: i.id } });
-											await router.invalidate();
-										}}
-										type="button"
-									>
-										<Trash2 className="size-4" />
-									</button>
+									<DeleteImportButton
+										id={i.id}
+										label={PROVIDER_LABEL[i.provider]}
+									/>
 								</li>
 							))}
 						</ul>
@@ -197,7 +216,7 @@ function ImportPage() {
 							</button>
 							<button
 								className="btn-secondary"
-								onClick={() => setParsed(null)}
+								onClick={onCancel}
 								type="button"
 							>
 								Cancel

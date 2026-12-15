@@ -3,7 +3,7 @@
  * recessive grid, hover/focus tooltips, and a visually hidden table for
  * screen readers.
  */
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 interface Datum {
 	/** Formatted value for tooltips and labels */
@@ -35,6 +35,11 @@ export function ColumnChart({
 	height?: number;
 }) {
 	const [hover, setHover] = useState<number | null>(null);
+	// Each column carries its index in data-index, so one handler serves them all.
+	const showTip = useCallback((e: React.SyntheticEvent<HTMLButtonElement>) => {
+		setHover(Number(e.currentTarget.dataset.index));
+	}, []);
+	const hideTip = useCallback(() => setHover(null), []);
 
 	if (data.length === 0) {
 		return <p className="text-ink-soft text-xs">No data yet.</p>;
@@ -68,11 +73,12 @@ export function ColumnChart({
 							<button
 								aria-label={`${d.label}: ${d.display}`}
 								className="relative flex h-full flex-1 cursor-default items-end justify-center border-0 bg-transparent p-0 outline-none"
+								data-index={i}
 								key={d.label}
-								onBlur={() => setHover(null)}
-								onFocus={() => setHover(i)}
-								onMouseEnter={() => setHover(i)}
-								onMouseLeave={() => setHover(null)}
+								onBlur={hideTip}
+								onFocus={showTip}
+								onMouseEnter={showTip}
+								onMouseLeave={hideTip}
 								type="button"
 							>
 								<div

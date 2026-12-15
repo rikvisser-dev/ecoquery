@@ -14,7 +14,7 @@ const subscribe = () => () => {
  */
 export function useTween(target: number, ms = 900): number {
 	// True on the server and during hydration, false for client-side mounts.
-	const hydrating = useSyncExternalStore(
+	const hydrating = useSyncExternalStore<boolean>(
 		subscribe,
 		() => false,
 		() => true

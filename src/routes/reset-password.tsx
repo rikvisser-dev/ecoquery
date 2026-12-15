@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { z } from "zod";
 
 import { authClient } from "#/lib/auth-client";
@@ -21,28 +21,31 @@ function ResetPassword() {
 	const [pending, setPending] = useState(false);
 	const [done, setDone] = useState(false);
 
-	async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-		e.preventDefault();
-		if (!token) {
-			return;
-		}
-		const newPassword = String(new FormData(e.currentTarget).get("password"));
-		setPending(true);
-		setError(null);
-		const { error: resetError } = await authClient.resetPassword({
-			newPassword,
-			token,
-		});
-		setPending(false);
-		if (resetError) {
-			setError(
-				resetError.message ?? "That link no longer works. Request a new one."
-			);
-			return;
-		}
-		setDone(true);
-		await router.invalidate();
-	}
+	const onSubmit = useCallback(
+		async (e: React.FormEvent<HTMLFormElement>) => {
+			e.preventDefault();
+			if (!token) {
+				return;
+			}
+			const newPassword = String(new FormData(e.currentTarget).get("password"));
+			setPending(true);
+			setError(null);
+			const { error: resetError } = await authClient.resetPassword({
+				newPassword,
+				token,
+			});
+			setPending(false);
+			if (resetError) {
+				setError(
+					resetError.message ?? "That link no longer works. Request a new one."
+				);
+				return;
+			}
+			setDone(true);
+			await router.invalidate();
+		},
+		[token, router]
+	);
 
 	const broken = !token || linkError;
 

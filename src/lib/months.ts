@@ -21,6 +21,14 @@ export function previousMonth(ym: string): string {
 	return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
 }
 
+const monthKey = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}`;
+
+const emptyMonth = (month: string): MonthRow => ({
+	month,
+	energyWh: 0,
+	count: 0,
+});
+
 /**
  * Inserts zero-value months so gaps in usage show as gaps on a timeline.
  * Rows must be sorted by month. `until` extends the range to a later month.
@@ -34,17 +42,16 @@ export function fillMonths(rows: MonthRow[], until?: string): MonthRow[] {
 	const last = until && until > lastRow ? until : lastRow;
 	const out: MonthRow[] = [];
 	let [y, m] = rows[0].month.split("-").map(Number);
-	while (true) {
-		const key = `${y}-${String(m).padStart(2, "0")}`;
-		out.push(byMonth.get(key) ?? { month: key, energyWh: 0, count: 0 });
-		if (key >= last) {
-			break;
-		}
+	let key = monthKey(y, m);
+	out.push(byMonth.get(key) ?? emptyMonth(key));
+	while (key < last) {
 		m += 1;
 		if (m > 12) {
 			m = 1;
 			y += 1;
 		}
+		key = monthKey(y, m);
+		out.push(byMonth.get(key) ?? emptyMonth(key));
 	}
 	return out;
 }
