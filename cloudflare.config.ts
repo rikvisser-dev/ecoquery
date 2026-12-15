@@ -16,6 +16,9 @@ export default defineConfig(({ mode }) => ({
 		// Most requests read or write D1, which lives in one region. Smart Placement
 		// runs the Worker near the database when that beats running near the visitor.
 		placement: { mode: "smart" },
+		// Enabled in the dashboard. Set here too, or `cf deploy` would turn it off and refuse to
+		// deploy because the local config no longer matches the dashboard.
+		previewUrls: true,
 		// Every hostname that reaches the app. All but the first redirect to it.
 		domains: [
 			"ecoquery.eu",
