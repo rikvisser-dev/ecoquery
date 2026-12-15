@@ -5,8 +5,8 @@ import {
 	AuthLayout,
 	ForgotPasswordLink,
 	FormAlert,
-	PasswordField,
 } from "#/components/auth-layout";
+import { PasswordField } from "#/components/password-field";
 import { authClient } from "#/lib/auth-client";
 
 const SUBMIT_LABEL = {
