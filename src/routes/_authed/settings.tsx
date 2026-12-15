@@ -13,6 +13,7 @@ import { BudgetField, GridPicker } from "#/components/estimate-fields";
 import { GitHubButton, useLeaveForGitHub } from "#/components/github-button";
 import { PasswordField } from "#/components/password-field";
 import { useAfterSignOut } from "#/lib/after-sign-out";
+import { track } from "#/lib/analytics";
 import { authClient } from "#/lib/auth-client";
 import { budgetFrom, isValidBudget } from "#/lib/budget";
 import { focusOnMount } from "#/lib/focus-on-mount";
@@ -841,6 +842,7 @@ const DeleteAccount = ({
 				});
 				return;
 			}
+			track("account_deleted");
 			onDeleted();
 		},
 		[hasPassword, onDeleted]

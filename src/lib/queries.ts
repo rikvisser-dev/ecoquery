@@ -6,7 +6,8 @@ import {
 	queryOptions,
 } from "@tanstack/react-query";
 
-import { captureError } from "#/lib/analytics";
+import type { AnalyticsEvent } from "#/lib/analytics";
+import { captureError, track } from "#/lib/analytics";
 import {
 	createApiToken,
 	listApiTokens,
@@ -36,6 +37,8 @@ declare module "@tanstack/react-query" {
 		mutationMeta: {
 			/** Keys of the queries whose data the write changes. */
 			invalidates?: readonly QueryKey[];
+			/** Sent to analytics once the write has succeeded. */
+			event?: AnalyticsEvent;
 		};
 	}
 }
@@ -60,13 +63,18 @@ export const createQueryClient = (): QueryClient =>
 			// Queries a write changed refetch if a page shows them, and the
 			// mutation stays pending until they have. Pages not on screen drop
 			// their copy instead, so none can show data from before the write.
-			onSuccess: (_data, _variables, _onMutateResult, mutation, { client }) =>
-				Promise.all(
-					(mutation.meta?.invalidates ?? []).map((queryKey) => {
+			onSuccess: (_data, _variables, _onMutateResult, mutation, { client }) => {
+				const { event, invalidates = [] } = mutation.meta ?? {};
+				if (event) {
+					track(event);
+				}
+				return Promise.all(
+					invalidates.map((queryKey) => {
 						client.removeQueries({ queryKey, type: "inactive" });
 						return client.invalidateQueries({ queryKey });
 					})
-				),
+				);
+			},
 			// Failed writes used to surface as unhandled rejections, which PostHog
 			// records. Mutations catch them, so they're passed on here. PostHog
 			// drops the browser's copies of errors the server already handled
@@ -143,44 +151,44 @@ type DataOf<TServerFn> = TServerFn extends (options: {
 export const addManualEntryMutation = mutationOptions({
 	mutationFn: (entry: DataOf<typeof addManualEntry>) =>
 		addManualEntry({ data: entry }),
-	meta: { invalidates: [USAGE] },
+	meta: { invalidates: [USAGE], event: "usage_logged" },
 });
 
 export const deleteEntryMutation = mutationOptions({
 	mutationFn: (id: number) => deleteEntry({ data: { id } }),
-	meta: { invalidates: [USAGE] },
+	meta: { invalidates: [USAGE], event: "usage_entry_deleted" },
 });
 
 export const deleteMyUsageMutation = mutationOptions({
 	mutationFn: () => deleteMyUsage(),
-	meta: { invalidates: [USAGE] },
+	meta: { invalidates: [USAGE], event: "usage_cleared" },
 });
 
 /** Only carbon depends on the grid, and pages work that out from settings. */
 export const saveSettingsMutation = mutationOptions({
 	mutationFn: (settings: DataOf<typeof saveSettings>) =>
 		saveSettings({ data: settings }),
-	meta: { invalidates: [SETTINGS] },
+	meta: { invalidates: [SETTINGS], event: "settings_saved" },
 });
 
 /** Only the wording of the insights depends on the role. */
 export const saveRoleMutation = mutationOptions({
 	mutationFn: (role: DataOf<typeof saveRole>["role"]) =>
 		saveRole({ data: { role } }),
-	meta: { invalidates: [SETTINGS] },
+	meta: { invalidates: [SETTINGS], event: "role_saved" },
 });
 
 export const createApiTokenMutation = mutationOptions({
 	mutationFn: (name: string) => createApiToken({ data: { name } }),
-	meta: { invalidates: [API_TOKENS] },
+	meta: { invalidates: [API_TOKENS], event: "api_token_created" },
 });
 
 export const revokeApiTokenMutation = mutationOptions({
 	mutationFn: (id: string) => revokeApiToken({ data: { id } }),
-	meta: { invalidates: [API_TOKENS] },
+	meta: { invalidates: [API_TOKENS], event: "api_token_revoked" },
 });
 
 export const disconnectGitHubMutation = mutationOptions({
 	mutationFn: () => disconnectGitHub(),
-	meta: { invalidates: [SIGN_IN_METHODS] },
+	meta: { invalidates: [SIGN_IN_METHODS], event: "github_disconnected" },
 });

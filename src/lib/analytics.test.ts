@@ -1,0 +1,116 @@
+import type { BeforeSendFn, CaptureResult, PostHog } from "posthog-js";
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
+
+import { initAnalytics, setSignedIn, track } from "./analytics";
+
+const posthog = vi.hoisted(() => ({
+	init: vi.fn<PostHog["init"]>(),
+	capture: vi.fn<PostHog["capture"]>(),
+	captureException: vi.fn<PostHog["captureException"]>(),
+}));
+
+// A stand-in for the few methods analytics calls, not a whole client
+vi.mock<{ default: unknown }>(import("posthog-js"), () => ({
+	default: posthog,
+}));
+vi.mock(import("posthog-js/dist/exception-autocapture"), () => ({}));
+
+/** An event as PostHog hands it to before_send. */
+const event = (
+	name: string,
+	properties: Record<string, unknown> = {}
+): CaptureResult => ({ uuid: "0", event: name, properties });
+
+describe("analytics audience", () => {
+	/** The before_send hook analytics gives PostHog. */
+	let beforeSend: BeforeSendFn;
+
+	beforeAll(async () => {
+		// Analytics runs only in a production browser
+		vi.stubGlobal("window", globalThis);
+		vi.stubEnv("DEV", false);
+		await initAnalytics();
+		const hook = posthog.init.mock.lastCall?.[1]?.before_send;
+		if (typeof hook !== "function") {
+			throw new TypeError("PostHog was started without a before_send hook");
+		}
+		beforeSend = hook;
+	});
+
+	beforeEach(() => {
+		setSignedIn(false);
+		posthog.capture.mockClear();
+	});
+
+	afterAll(() => {
+		vi.unstubAllGlobals();
+		vi.unstubAllEnvs();
+	});
+
+	it("marks events from a tab that isn't signed in as from a visitor", () => {
+		const sent = beforeSend(event("$pageview"));
+		expect(sent?.properties.audience).toBe("visitor");
+	});
+
+	it("marks events from a signed-in tab as signed in", () => {
+		setSignedIn(true);
+		const sent = beforeSend(event("$autocapture"));
+		expect(sent?.properties.audience).toBe("signed_in");
+	});
+
+	it("follows the session as it changes", () => {
+		setSignedIn(true);
+		setSignedIn(false);
+		const sent = beforeSend(event("$pageview"));
+		expect(sent?.properties.audience).toBe("visitor");
+	});
+
+	it("fixes a tracked event's audience when it is tracked, not when it is sent", async () => {
+		setSignedIn(true);
+		track("signed_out");
+		// Signing out flips the tab to a visitor straight after
+		setSignedIn(false);
+		await initAnalytics();
+
+		expect(posthog.capture).toHaveBeenCalledWith("signed_out", {
+			audience: "signed_in",
+		});
+		const sent = beforeSend(event("signed_out", { audience: "signed_in" }));
+		expect(sent?.properties.audience).toBe("signed_in");
+	});
+
+	it("sends a tracked event's own properties along", async () => {
+		setSignedIn(true);
+		track("signed_up", { method: "email" });
+		await initAnalytics();
+		expect(posthog.capture).toHaveBeenCalledWith("signed_up", {
+			method: "email",
+			audience: "signed_in",
+		});
+	});
+
+	it("still strips query strings and drops copies of server errors", () => {
+		const page = beforeSend(
+			event("$pageview", {
+				$current_url: "https://ecoquery.eu/reset-password?token=secret",
+			})
+		);
+		expect(page?.properties).toStrictEqual({
+			$current_url: "https://ecoquery.eu/reset-password",
+			audience: "visitor",
+		});
+
+		const serverCopy = event("$exception", {
+			$exception_list: [{ type: "ServerError", value: "Unauthorized" }],
+		});
+		expect(beforeSend(serverCopy)).toBeNull();
+	});
+});

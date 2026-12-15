@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useCallback } from "react";
 
 import { useAfterSignOut } from "#/lib/after-sign-out";
+import { track } from "#/lib/analytics";
 
 /** Signed-in pages. Matched on the address so it flips in step with the other links. */
 const FOOTPRINT_PATHS = new Set([
@@ -66,6 +67,7 @@ export const SiteHeader = ({ user }: Props) => {
 	const signOut = useCallback(async () => {
 		const { authClient } = await loadAuthClient();
 		await authClient.signOut();
+		track("signed_out");
 		await afterSignOut();
 	}, [afterSignOut]);
 

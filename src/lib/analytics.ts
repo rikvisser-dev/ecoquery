@@ -1,5 +1,6 @@
 import type { CaptureResult, PostHog } from "posthog-js";
 
+import type { Audience } from "#/lib/audience";
 import { isServerErrorCopy } from "#/lib/server-error";
 import { stripQueryStrings } from "#/lib/url-privacy";
 
@@ -8,17 +9,48 @@ export const POSTHOG_KEY = "phc_qaGKgKokPYtK4TmAnYFHsA9dG8ZnTpwaNBQawEiJMnKn";
 
 /**
  * Events go to our own domain and are forwarded to PostHog's EU region by
- * src/routes/ingest.$.ts, so the browser never talks to a third party.
+ * src/server/posthog-proxy.ts, so the browser never talks to a third party.
  */
 const PROXY_PATH = "/ingest";
 
+/**
+ * Events the site sends besides PostHog's own (pageviews, clicks, errors).
+ * Each says only that something happened, never what was typed or logged.
+ */
+export type AnalyticsEvent =
+	| "signed_up"
+	| "signed_in"
+	| "signed_out"
+	| "account_deleted"
+	| "usage_logged"
+	| "usage_entry_deleted"
+	| "usage_cleared"
+	| "settings_saved"
+	| "role_saved"
+	| "api_token_created"
+	| "api_token_revoked"
+	| "github_disconnected";
+
 let client: Promise<PostHog> | undefined;
+
+/** Whether this tab is signed in, kept up to date by setSignedIn. */
+let audience: Audience = "visitor";
+
+/**
+ * Records whether this tab is signed in, so every event says whether it came
+ * from someone signed in or a visitor. The root route calls it whenever the
+ * session changes; signing in and out call it straight away, so the page they
+ * go to next is counted right.
+ */
+export const setSignedIn = (signedIn: boolean): void => {
+	audience = signedIn ? "signed_in" : "visitor";
+};
 
 /**
  * Last look at each event before it leaves the browser. Drops copies of errors
  * the Worker reports itself, with the stack the browser never sees, and strips
  * query strings from URLs. Campaign tags such as utm_source are kept as their
- * own properties.
+ * own properties. Adds the audience, unless track() already did.
  */
 const beforeSend = (event: CaptureResult | null): CaptureResult | null => {
 	if (!event || isServerErrorCopy(event)) {
@@ -29,6 +61,7 @@ const beforeSend = (event: CaptureResult | null): CaptureResult | null => {
 			stripQueryStrings(properties);
 		}
 	}
+	event.properties.audience ??= audience;
 	return event;
 };
 
@@ -36,22 +69,20 @@ const beforeSend = (event: CaptureResult | null): CaptureResult | null => {
  * Starts PostHog in the browser (once). The library is loaded on demand so it
  * stays out of the server bundle and off the critical path.
  *
- * Skipped under `vite dev`, like the Worker's error reports. Errors there show
- * in the browser console, and hot reloads run files saved halfway through an
- * edit, whose errors would land in the same PostHog project as production's.
- *
  * Privacy choices:
  * - cookieless: no cookies or browser storage, so no consent banner is needed
  *   (the project must have cookieless mode switched on in PostHog settings);
  * - no session replay, no surveys, no scripts fetched from PostHog;
- * - visitors are never identified, so events are not tied to an account;
+ * - visitors are never identified, so events are not tied to an account. They
+ *   only say whether the tab was signed in (their `audience` property);
  * - URLs are sent without query strings, which can hold tokens.
  *
  * Skipped under `vite dev`, like the Worker's reports
- * (src/server/error-reporting.ts). Errors there show in the console, and some
- * only happen in dev: while the dev server restarts, Vite answers server
- * function calls with a bare 500 that has no content type, and TanStack throws
- * "expected content-type header to be set".
+ * (src/server/error-reporting.ts). Errors there show in the console, hot
+ * reloads run files saved halfway through an edit, and some errors only happen
+ * in dev: while the dev server restarts, Vite answers server function calls
+ * with a bare 500 that has no content type, and TanStack throws "expected
+ * content-type header to be set". None of it belongs with production's.
  */
 export const initAnalytics = (): Promise<PostHog> | undefined => {
 	if (typeof window === "undefined" || import.meta.env.DEV) {
@@ -79,6 +110,18 @@ export const initAnalytics = (): Promise<PostHog> | undefined => {
 		return posthog;
 	});
 	return client;
+};
+
+/**
+ * Sends one of the site's own events. The audience is fixed now, as PostHog
+ * may still be loading and signing out changes it straight after.
+ */
+export const track = (
+	event: AnalyticsEvent,
+	properties?: Record<string, string>
+): void => {
+	const stamped = { ...properties, audience };
+	void initAnalytics()?.then((posthog) => posthog.capture(event, stamped));
 };
 
 /** Reports an error caught by a React error boundary (these never reach window.onerror). */

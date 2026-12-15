@@ -107,10 +107,19 @@ New accounts land in `/welcome` (`src/routes/_authed/welcome.tsx`, steps in `src
 - The token is kept in memory while the wizard is open, so the history step can show it for `ecoquery login`. Leaving the wizard forgets it, as in Settings.
 - The grid and budget fields and the agent setup (token, prompt, setups by hand) are the ones Settings shows: `src/components/estimate-fields.tsx` and `AgentSetup` in `src/components/agent-tokens.tsx`.
 
+## Analytics
+
+PostHog gets pageviews, clicks and errors from the browser (`src/lib/analytics.ts`) and errors from the Worker (`src/server/error-reporting.ts`), through our own `/ingest` (`src/server/posthog-proxy.ts`). It runs cookieless and never identifies anyone, so no event is tied to an account.
+
+- Every event has an `audience` property: `signed_in` or `visitor`, and on the Worker's error reports also `agent` for requests with an API token (`src/lib/audience.ts`). The root route keeps the browser's in step with the session; signing in and out set it straight away, so the page they lead to counts right. Break insights down by `audience` to compare the two.
+- The site's own events say only that something happened: `signed_up` and `signed_in` (with `method`), `signed_out` and `account_deleted` from the auth pages and Settings, and one per write in `src/lib/queries.ts`, named in its `meta.event` and sent once it succeeds (`usage_logged`, `usage_entry_deleted`, `usage_cleared`, `settings_saved`, `role_saved`, `api_token_created`, `api_token_revoked`, `github_disconnected`). Signing in with GitHub leaves through a redirect, so it sends no `signed_in` yet; its audience switches on the page it comes back to.
+- URLs lose their query strings, so the setup wizard's `?step=` isn't in them.
+- Nothing is sent under `vite dev`.
+
 ## Checks
 
 ```bash
-npm test          # unit tests for the estimation maths, month helpers, imports and exports, MCP, the CLI (export parsing, zip reading) and which writes refresh which queries
+npm test          # unit tests for the estimation maths, month helpers, imports and exports, MCP, the CLI (export parsing, zip reading), which writes refresh which queries, and what analytics sends
 npm run typecheck
 npm run check     # Oxlint + Oxfmt (ultracite check)
 npm run build
