@@ -131,7 +131,7 @@ export const logAgentUsage = async (
 ): Promise<AgentEntry> => {
 	const entry = toAgentEntry(raw, new Date());
 	await limitWrite(userId);
-	const db = usageDb(shard);
+	const shardDb = usageDb(shard);
 
 	const values = {
 		userId,
@@ -145,7 +145,7 @@ export const logAgentUsage = async (
 		note: entry.note,
 	};
 	if (entry.note) {
-		await db.insert(usageEntry).values(values);
+		await shardDb.insert(usageEntry).values(values);
 		return entry;
 	}
 
@@ -158,8 +158,8 @@ export const logAgentUsage = async (
 		entry.model ? eq(usageEntry.model, entry.model) : isNull(usageEntry.model),
 		isNull(usageEntry.note)
 	);
-	await db.batch([
-		db
+	await shardDb.batch([
+		shardDb
 			.update(usageEntry)
 			.set({
 				count: sql`${usageEntry.count} + ${entry.count}`,
@@ -168,7 +168,7 @@ export const logAgentUsage = async (
 			.where(sameTally),
 		// Insert the tally if the update found none. Drizzle checks that the
 		// selected keys match the table's columns, in the table's order.
-		db.insert(usageEntry).select((qb) =>
+		shardDb.insert(usageEntry).select((qb) =>
 			qb
 				.select({
 					id: sql<number>`null`.as("id"),

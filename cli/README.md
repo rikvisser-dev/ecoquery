@@ -39,7 +39,10 @@ For clients that only start local servers, use the stdio bridge:
 ```json
 {
 	"mcpServers": {
-		"ecoquery": { "command": "npx", "args": ["-y", "@rivi-software/ecoquery", "mcp"] }
+		"ecoquery": {
+			"command": "npx",
+			"args": ["-y", "@rivi-software/ecoquery", "mcp"]
+		}
 	}
 }
 ```
