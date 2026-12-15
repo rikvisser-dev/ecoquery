@@ -12,7 +12,7 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect } from "react";
 
 import { SiteHeader } from "#/components/site-header";
-import { initAnalytics } from "#/lib/analytics";
+import { initAnalytics, setSignedIn } from "#/lib/analytics";
 import { seo } from "#/lib/site";
 import { getSession } from "#/server/auth";
 
@@ -32,9 +32,12 @@ interface RouterContext {
 
 const RootLayout = () => {
 	const { session } = Route.useRouteContext();
+	const signedIn = Boolean(session);
+	// Before PostHog starts, so its first pageview is already counted right
 	useEffect(() => {
+		setSignedIn(signedIn);
 		initAnalytics();
-	}, []);
+	}, [signedIn]);
 	return (
 		<div className="flex min-h-screen flex-col">
 			<SiteHeader user={session?.user ?? null} />

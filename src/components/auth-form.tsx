@@ -8,6 +8,7 @@ import {
 } from "#/components/auth-layout";
 import { GitHubButton, useLeaveForGitHub } from "#/components/github-button";
 import { PasswordField } from "#/components/password-field";
+import { setSignedIn, track } from "#/lib/analytics";
 import { authClient } from "#/lib/auth-client";
 import { githubErrorMessage } from "#/lib/github-errors";
 
@@ -107,6 +108,8 @@ export const AuthForm = ({
 				setError(authError.message ?? "Something went wrong");
 				return;
 			}
+			setSignedIn(true);
+			track(mode === "signup" ? "signed_up" : "signed_in", { method: "email" });
 			// A navigation runs every route's beforeLoad again, the root's too, so
 			// the new session loads on the way. router.invalidate() would also rerun
 			// this page's own "signed in already" redirect to /dashboard, which

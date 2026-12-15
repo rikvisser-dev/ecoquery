@@ -2,20 +2,33 @@ import { getRequest } from "@tanstack/react-start/server";
 import { waitUntil } from "cloudflare:workers";
 
 import { POSTHOG_KEY } from "#/lib/analytics";
+import type { Audience } from "#/lib/audience";
+import { requestAudience } from "#/lib/audience";
 import { isReportable } from "#/lib/expected-error";
 import { POSTHOG_API_HOST } from "#/server/posthog-proxy";
 
 /** Errors already sent, so one that passes several hooks is reported once. */
 const reported = new WeakSet<Error>();
 
-/** The page or endpoint, without the query string, which can hold tokens. */
-const currentUrl = (): string | undefined => {
+interface RequestProperties {
+	/** The page or endpoint, without the query string, which can hold tokens. */
+	$current_url?: string;
+	/** Who sent the request, as on the browser's events (src/lib/audience.ts). */
+	audience?: Audience;
+}
+
+/** What the report says about the request the error happened in, if any. */
+const requestProperties = (): RequestProperties => {
 	try {
-		const { origin, pathname } = new URL(getRequest().url);
-		return `${origin}${pathname}`;
+		const request = getRequest();
+		const { origin, pathname } = new URL(request.url);
+		return {
+			$current_url: `${origin}${pathname}`,
+			audience: requestAudience(request.headers),
+		};
 	} catch {
 		// Not inside a request
-		return undefined;
+		return {};
 	}
 };
 
@@ -34,7 +47,7 @@ export const reportServerError = (error: unknown): void => {
 		return;
 	}
 	// Read now, while the request is still in scope
-	const properties = { $current_url: currentUrl() };
+	const properties = requestProperties();
 	const send = async () => {
 		// Loaded on first use: about 500 kB the Worker needn't parse at startup
 		const { PostHog } = await import("posthog-node");

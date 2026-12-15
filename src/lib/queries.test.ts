@@ -19,7 +19,8 @@ import {
 } from "#/server/usage";
 import type * as Usage from "#/server/usage";
 
-import { captureError } from "./analytics";
+import type { AnalyticsEvent } from "./analytics";
+import { captureError, track } from "./analytics";
 import { DEFAULT_GRID } from "./impact";
 import {
 	addManualEntryMutation,
@@ -74,6 +75,7 @@ vi.mock<Stubbed<typeof SignInMethods>>(
 );
 vi.mock(import("./analytics"), () => ({
 	captureError: vi.fn<typeof captureError>(),
+	track: vi.fn<typeof track>(),
 }));
 
 const resetMocksAndTimers = () => {
@@ -144,6 +146,7 @@ const WRITES: {
 	write: string;
 	save: (client: QueryClient) => Promise<unknown>;
 	changes: Tab[];
+	event: AnalyticsEvent;
 }[] = [
 	{
 		write: "logging usage",
@@ -155,16 +158,19 @@ const WRITES: {
 				count: 3,
 			}),
 		changes: USAGE_TABS,
+		event: "usage_logged",
 	},
 	{
 		write: "deleting an entry",
 		save: (client) => mutate(client, deleteEntryMutation, 1),
 		changes: USAGE_TABS,
+		event: "usage_entry_deleted",
 	},
 	{
 		write: "clearing all usage",
 		save: (client) => mutate(client, deleteMyUsageMutation, undefined),
 		changes: USAGE_TABS,
+		event: "usage_cleared",
 	},
 	{
 		write: "saving settings",
@@ -174,6 +180,7 @@ const WRITES: {
 				monthlyBudgetWh: null,
 			}),
 		changes: ["settings"],
+		event: "settings_saved",
 	},
 	{
 		write: "choosing a role",
@@ -184,11 +191,13 @@ const WRITES: {
 		write: "making a token",
 		save: (client) => mutate(client, createApiTokenMutation, "Laptop"),
 		changes: ["apiTokens"],
+		event: "api_token_created",
 	},
 	{
 		write: "revoking a token",
 		save: (client) => mutate(client, revokeApiTokenMutation, "token-1"),
 		changes: ["apiTokens"],
+		event: "api_token_revoked",
 	},
 	{
 		write: "disconnecting GitHub",
@@ -209,6 +218,14 @@ describe("writes", () => {
 			await expect(tabsFetchedOnNextVisit(client)).resolves.toStrictEqual(
 				changes
 			);
+		}
+	);
+
+	it.each(WRITES)(
+		"after $write, analytics counts it as $event",
+		async ({ save, event }) => {
+			await save(createQueryClient());
+			expect(track).toHaveBeenCalledExactlyOnceWith(event);
 		}
 	);
 
@@ -261,6 +278,7 @@ describe("writes", () => {
 			mutate(createQueryClient(), deleteEntryMutation, 1)
 		).rejects.toThrow("Failed to fetch");
 		expect(captureError).toHaveBeenCalledWith(lostConnection);
+		expect(track).not.toHaveBeenCalled();
 	});
 });
 
