@@ -13,7 +13,7 @@ import { useEffect } from "react";
 
 import { SiteHeader } from "#/components/site-header";
 import { initAnalytics, setSignedIn } from "#/lib/analytics";
-import { OPERATOR, seo } from "#/lib/site";
+import { OPERATOR, SITE_META, SITE_NAME } from "#/lib/site";
 import { getSession } from "#/server/auth";
 
 import appCss from "../styles.css?url";
@@ -24,6 +24,8 @@ import appCss from "../styles.css?url";
  */
 const HEAD_SCRIPT =
 	'try{if(!sessionStorage.getItem("eq-seen")){sessionStorage.setItem("eq-seen","1");document.documentElement.classList.add("first-visit")}}catch(e){}';
+
+const NOT_FOUND_TITLE = `Page not found · ${SITE_NAME}`;
 
 /** Given to every route by src/router.tsx. */
 interface RouterContext {
@@ -101,13 +103,15 @@ const RootDocument = ({ children }: { children: React.ReactNode }) => (
 
 export const Route = createRootRouteWithContext<RouterContext>()({
 	beforeLoad: async () => ({ session: await getSession() }),
-	head: () => ({
+	head: ({ matches }) => ({
 		meta: [
 			{ charSet: "utf-8" },
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
 			{ name: "theme-color", content: "#f1efe4" },
-			// Defaults for every page; public pages override them with their own.
-			...seo("home").meta,
+			// Every page sets its own title. When only this route matched, no
+			// page has the URL and NotFound is showing.
+			{ title: matches.length === 1 ? NOT_FOUND_TITLE : SITE_NAME },
+			...SITE_META,
 		],
 		links: [
 			{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },

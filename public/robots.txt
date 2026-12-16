@@ -1,9 +1,14 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+# Signed-in pages; visitors are sent to /login. "$" ends the match, so /log
+# doesn't also block /login.
 Disallow: /dashboard
-Disallow: /log
+Disallow: /insights
+Disallow: /log$
 Disallow: /history
 Disallow: /settings
-Disallow: /forgot-password
-Disallow: /reset-password
+Disallow: /welcome
+# The sign-in forms stay crawlable so search engines can read their noindex.
+
+Sitemap: https://ecoquery.eu/sitemap.xml

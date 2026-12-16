@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 
 import { AuthLayout, FormAlert } from "#/components/auth-layout";
 import { authClient } from "#/lib/auth-client";
+import { unlisted } from "#/lib/site";
 
 const ForgotPassword = () => {
 	const [sentTo, setSentTo] = useState<string | null>(null);
@@ -73,6 +74,6 @@ const ForgotPassword = () => {
 };
 
 export const Route = createFileRoute("/forgot-password")({
-	head: () => ({ meta: [{ title: "Reset password · EcoQuery" }] }),
+	head: () => unlisted("Reset password · EcoQuery"),
 	component: ForgotPassword,
 });
