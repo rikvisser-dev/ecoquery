@@ -23,6 +23,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReduceRouteImport } from './routes/reduce'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthedDashboardRouteImport } from './routes/_authed/dashboard'
 import { Route as AuthedHistoryRouteImport } from './routes/_authed/history'
 import { Route as AuthedInsightsRouteImport } from './routes/_authed/insights'
@@ -105,6 +106,11 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthedDashboardRoute = AuthedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -180,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/reduce': typeof ReduceRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dashboard': typeof AuthedDashboardRoute
   '/history': typeof AuthedHistoryRoute
   '/insights': typeof AuthedInsightsRoute
@@ -207,6 +214,7 @@ export interface FileRoutesByTo {
   '/reduce': typeof ReduceRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dashboard': typeof AuthedDashboardRoute
   '/history': typeof AuthedHistoryRoute
   '/insights': typeof AuthedInsightsRoute
@@ -236,6 +244,7 @@ export interface FileRoutesById {
   '/reduce': typeof ReduceRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authed/dashboard': typeof AuthedDashboardRoute
   '/_authed/history': typeof AuthedHistoryRoute
   '/_authed/insights': typeof AuthedInsightsRoute
@@ -265,6 +274,7 @@ export interface FileRouteTypes {
     | '/reduce'
     | '/reset-password'
     | '/signup'
+    | '/sitemap.xml'
     | '/dashboard'
     | '/history'
     | '/insights'
@@ -292,6 +302,7 @@ export interface FileRouteTypes {
     | '/reduce'
     | '/reset-password'
     | '/signup'
+    | '/sitemap.xml'
     | '/dashboard'
     | '/history'
     | '/insights'
@@ -320,6 +331,7 @@ export interface FileRouteTypes {
     | '/reduce'
     | '/reset-password'
     | '/signup'
+    | '/sitemap.xml'
     | '/_authed/dashboard'
     | '/_authed/history'
     | '/_authed/insights'
@@ -349,6 +361,7 @@ export interface RootRouteChildren {
   ReduceRoute: typeof ReduceRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1ExportRoute: typeof ApiV1ExportRoute
   ApiV1FootprintRoute: typeof ApiV1FootprintRoute
@@ -455,6 +468,13 @@ declare module '@tanstack/react-router' {
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authed/dashboard': {
@@ -580,6 +600,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReduceRoute: ReduceRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1ExportRoute: ApiV1ExportRoute,
   ApiV1FootprintRoute: ApiV1FootprintRoute,

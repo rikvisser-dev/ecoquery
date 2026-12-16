@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { OPERATOR } from "#/lib/site";
+import { OPERATOR, seo } from "#/lib/site";
 
 const STORED = [
 	[
@@ -220,6 +220,6 @@ const Privacy = () => (
 );
 
 export const Route = createFileRoute("/privacy")({
-	head: () => ({ meta: [{ title: "Privacy · EcoQuery" }] }),
+	head: () => seo("privacy"),
 	component: Privacy,
 });

@@ -8,7 +8,7 @@ import { ShareBar } from "#/components/share-bar";
 import { DATASET, DATASET_COMPILED, SOURCE_COUNT } from "#/data";
 import type { Datum, SourceType, Topic } from "#/data/schema";
 import { formatAlso, formatValue, SOURCE_TYPES, TOPICS } from "#/data/schema";
-import { OPERATOR, seo } from "#/lib/site";
+import { datasetStructuredData, jsonLd, OPERATOR, seo } from "#/lib/site";
 
 const TOPIC_KEYS = Object.keys(TOPICS) as Topic[];
 
@@ -215,6 +215,17 @@ const DataPage = () => {
 };
 
 export const Route = createFileRoute("/data")({
-	head: () => seo("data"),
+	head: () => ({
+		...seo("data"),
+		scripts: [
+			jsonLd(
+				datasetStructuredData({
+					compiled: DATASET_COMPILED,
+					documents: SOURCE_COUNT,
+					records: DATASET.length,
+				})
+			),
+		],
+	}),
 	component: DataPage,
 });

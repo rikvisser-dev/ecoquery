@@ -25,8 +25,8 @@ import {
 	INTERACTION_TYPES,
 	impactFromEnergy,
 } from "#/lib/impact";
-import type { PageKey } from "#/lib/site";
-import { OG_SIZE, PAGES, SITE_URL } from "#/lib/site";
+import type { OgCard } from "#/lib/site";
+import { OG_SIZE, SITE_URL } from "#/lib/site";
 
 const C = {
 	paper: "#f1efe4",
@@ -201,7 +201,7 @@ const AVERAGE_TAPE: [string, string][] = [
 	["Data centres", "≈ 1.5% of world electricity"],
 ];
 
-const CARDS: Record<PageKey, Card> = {
+const CARDS: Record<OgCard, Card> = {
 	home: {
 		kicker: "The environmental cost of AI",
 		title: ["What does", "a prompt cost", "the planet?"],
@@ -621,7 +621,7 @@ const Image = ({ card }: { card: Card }): ReactNode => {
 const outDir = new URL("../public/og/", import.meta.url);
 await mkdir(outDir, { recursive: true });
 
-const renderCard = async (key: PageKey) => {
+const renderCard = async (key: OgCard) => {
 	const svg = await satori(<Image card={CARDS[key]} />, {
 		...OG_SIZE,
 		fonts: FONTS,
@@ -631,9 +631,9 @@ const renderCard = async (key: PageKey) => {
 	})
 		.render()
 		.asPng();
-	const file = new URL(`${PAGES[key].og}.png`, outDir);
+	const file = new URL(`${key}.png`, outDir);
 	await writeFile(file, png);
 	console.log(`og: ${file.pathname.split("/public")[1]} (${png.length} bytes)`);
 };
 
-await Promise.all((Object.keys(CARDS) as PageKey[]).map(renderCard));
+await Promise.all((Object.keys(CARDS) as OgCard[]).map(renderCard));

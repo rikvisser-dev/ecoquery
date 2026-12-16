@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { AuthForm } from "#/components/auth-form";
 import { textParam } from "#/lib/search-params";
+import { unlisted } from "#/lib/site";
 
 const Login = () => {
 	const { error, redirect: to } = Route.useSearch();
@@ -23,6 +24,6 @@ export const Route = createFileRoute("/login")({
 			throw redirect({ to: "/dashboard" });
 		}
 	},
-	head: () => ({ meta: [{ title: "Sign in · EcoQuery" }] }),
+	head: () => unlisted("Sign in · EcoQuery"),
 	component: Login,
 });

@@ -5,6 +5,7 @@ import { AuthLayout, FormAlert } from "#/components/auth-layout";
 import { PasswordField } from "#/components/password-field";
 import { authClient } from "#/lib/auth-client";
 import { textParam } from "#/lib/search-params";
+import { unlisted } from "#/lib/site";
 
 const ResetPassword = () => {
 	const { token, error: linkError } = Route.useSearch();
@@ -113,6 +114,6 @@ export const Route = createFileRoute("/reset-password")({
 		token: textParam(search.token),
 		error: textParam(search.error),
 	}),
-	head: () => ({ meta: [{ title: "Choose a new password · EcoQuery" }] }),
+	head: () => unlisted("Choose a new password · EcoQuery"),
 	component: ResetPassword,
 });
