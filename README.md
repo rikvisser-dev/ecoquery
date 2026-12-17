@@ -113,6 +113,12 @@ New accounts land in `/welcome` (`src/routes/_authed/welcome.tsx`, steps in `src
 
 PostHog gets pageviews, clicks and errors from the browser (`src/lib/analytics.ts`) and errors from the Worker (`src/server/error-reporting.ts`), through our own `/ingest` (`src/server/posthog-proxy.ts`). It runs cookieless and never identifies anyone, so no event is tied to an account.
 
+The MCP endpoint reports to [PostHog MCP Analytics](https://posthog.com/docs/mcp-analytics) (`src/server/mcp-analytics.ts`, through `@posthog/mcp`'s `PostHogMCP`): `$mcp_initialize`, `$mcp_tools_list`, `$mcp_tool_call` and `$mcp_unknown_tool`, all anonymous.
+
+- Tool calls carry the tool, duration and whether it failed, never the arguments or the result. Bad arguments and rate limits are labelled `validation` and `rate_limited` in `$mcp_error_type`, with the message the agent got. Any other failure is a bug and also goes to Error Tracking as an `$exception`, with its stack.
+- The tools are listed unchanged: no `context`, `llm_model` or `conversation_id` arguments, since those ask the agent about the user's work.
+- Sessions come from a token the server hands out as `Mcp-Session-Id` at initialize. It holds a random session id and the client's name and version, and clients send it back on every request (the CLI's stdio relay does too). Clients that don't get a session per request.
+
 - Every event has an `audience` property: `signed_in` or `visitor`, and on the Worker's error reports also `agent` for requests with an API token (`src/lib/audience.ts`). The root route keeps the browser's in step with the session; signing in and out set it straight away, so the page they lead to counts right. Break insights down by `audience` to compare the two.
 - The site's own events say only that something happened: `signed_up` and `signed_in` (with `method`), `signed_out` and `account_deleted` from the auth pages and Settings, and one per write in `src/lib/queries.ts`, named in its `meta.event` and sent once it succeeds (`usage_logged`, `usage_entry_deleted`, `usage_cleared`, `settings_saved`, `role_saved`, `api_token_created`, `api_token_revoked`, `github_disconnected`). Signing in with GitHub leaves through a redirect, so it sends no `signed_in` yet; its audience switches on the page it comes back to.
 - URLs lose their query strings, so the setup wizard's `?step=` isn't in them.
