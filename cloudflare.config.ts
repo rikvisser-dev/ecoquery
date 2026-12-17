@@ -56,15 +56,19 @@ export default defineConfig(({ mode }) => ({
 			EMAIL: bindings.sendEmail({
 				allowedSenderAddresses: ["no-reply@ecoquery.eu"],
 			}),
+			// Rate-limit namespace IDs are shared by every Worker in the Cloudflare account:
+			// two Workers using the same ID share one counter. EcoQuery uses 42xx. Before
+			// adding one, check that no other Worker uses the ID (the ratelimit bindings in
+			// GET /accounts/{id}/workers/scripts/{name}/settings).
 			// Per-IP cap on every request that reaches the Worker (src/server/rate-limit.ts).
 			// Counted per Cloudflare location, so it stops floods, not careful abuse.
 			REQUEST_LIMITER: bindings.rateLimit({
-				namespace: "4101",
+				namespace: "4201",
 				simple: { limit: 300, period: 60 },
 			}),
 			// Per-user cap on dashboard writes: logging, imports, deletes, settings.
 			WRITE_LIMITER: bindings.rateLimit({
-				namespace: "4102",
+				namespace: "4202",
 				simple: { limit: 30, period: 60 },
 			}),
 			// Set with `cf workers secrets`; locally they come from .dev.vars.
