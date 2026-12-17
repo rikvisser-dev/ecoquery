@@ -36,7 +36,7 @@ import { createInterface } from "node:readline";
 import { parseArgs, promisify } from "node:util";
 import { inflateRawSync } from "node:zlib";
 
-const VERSION = "1.1.1";
+const VERSION = "1.1.2";
 const DEFAULT_URL = "https://ecoquery.eu";
 const CONFIG_DIR = nodePath.join(
 	process.env.XDG_CONFIG_HOME || nodePath.join(homedir(), ".config"),
@@ -1166,6 +1166,12 @@ export const withLocalTools = (replyText) => {
 	return JSON.stringify(reply);
 };
 
+/**
+ * The Mcp-Session-Id the remote server gave at initialize, sent back with each
+ * later message as the MCP spec asks. The server only uses it for analytics.
+ */
+let mcpSessionId = null;
+
 /** Sends one message on to the remote MCP endpoint and returns its reply, if any. */
 const relay = async (line, message, { url, token }) => {
 	const response = await fetch(`${url}/mcp`, {
@@ -1175,10 +1181,14 @@ const relay = async (line, message, { url, token }) => {
 			"content-type": "application/json",
 			accept: "application/json, text/event-stream",
 			"user-agent": `ecoquery-cli/${VERSION}`,
+			...(mcpSessionId ? { "mcp-session-id": mcpSessionId } : {}),
 		},
 		body: line,
 		signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
 	});
+	if (message?.method === "initialize") {
+		mcpSessionId = response.headers.get("mcp-session-id");
+	}
 	if (response.status === 202) {
 		return null;
 	}

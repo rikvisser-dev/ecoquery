@@ -74,10 +74,19 @@ describe(toAgentEntry, () => {
 		expect(() => toAgentEntry(input, NOW)).toThrow(ZodError);
 	});
 
-	it("allows tomorrow (time zones) but not later", () => {
+	it("allows tomorrow (time zones) but not later, as a ZodError on date", () => {
 		expect(toAgentEntry({ date: "2026-12-16" }, NOW).date).toBe("2026-12-16");
-		expect(() => toAgentEntry({ date: "2026-12-17" }, NOW)).toThrow(
-			"in the future"
+		const later = () => toAgentEntry({ date: "2026-12-17" }, NOW);
+		expect(later).toThrow(ZodError);
+		expect(later).toThrow(
+			expect.objectContaining({
+				issues: [
+					expect.objectContaining({
+						path: ["date"],
+						message: "can't be in the future.",
+					}),
+				],
+			})
 		);
 	});
 });

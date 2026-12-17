@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { ZodError } from "zod";
 
-import type { McpTools } from "./mcp";
+import type { McpObserver, McpTools } from "./mcp";
 import { handleMcpMessage, parseMcpBody } from "./mcp";
 
 const tools = (): McpTools => ({
@@ -11,6 +12,13 @@ const tools = (): McpTools => ({
 	export: vi.fn<McpTools["export"]>(() =>
 		Promise.resolve(["1 entry.", "date,source\n"])
 	),
+});
+
+const observer = (): Required<McpObserver> => ({
+	initialized: vi.fn<Required<McpObserver>["initialized"]>(),
+	listedTools: vi.fn<Required<McpObserver>["listedTools"]>(),
+	calledTool: vi.fn<Required<McpObserver>["calledTool"]>(),
+	calledUnknownTool: vi.fn<Required<McpObserver>["calledUnknownTool"]>(),
 });
 
 const request = (method: string, params?: Record<string, unknown>, id = 1) => ({
@@ -189,6 +197,104 @@ describe(handleMcpMessage, () => {
 			id: null,
 			error: { code: -32_600 },
 		});
+	});
+});
+
+describe("handleMcpMessage's observer", () => {
+	it("hears the handshake with the client's name and the agreed version", async () => {
+		const o = observer();
+		await handleMcpMessage(
+			request("initialize", {
+				protocolVersion: "1999-01-01",
+				clientInfo: { name: "claude-code", version: "2.1.0" },
+			}),
+			tools(),
+			o
+		);
+		expect(o.initialized).toHaveBeenCalledExactlyOnceWith({
+			client: { name: "claude-code", version: "2.1.0" },
+			protocolVersion: "2025-06-18",
+		});
+	});
+
+	it("leaves out client details that aren't strings", async () => {
+		const o = observer();
+		await handleMcpMessage(
+			request("initialize", { clientInfo: { name: 7 } }),
+			tools(),
+			o
+		);
+		expect(o.initialized).toHaveBeenCalledWith({
+			client: { name: undefined, version: undefined },
+			protocolVersion: "2025-06-18",
+		});
+	});
+
+	it("hears which tools were listed", async () => {
+		const o = observer();
+		await handleMcpMessage(request("tools/list"), tools(), o);
+		expect(o.listedTools).toHaveBeenCalledExactlyOnceWith([
+			"log_usage",
+			"get_footprint",
+			"export_usage",
+			"list_kinds",
+		]);
+	});
+
+	it("hears a tool call by name and duration, without its arguments or result", async () => {
+		const o = observer();
+		await handleMcpMessage(
+			request("tools/call", {
+				name: "log_usage",
+				arguments: { model: "gpt-5", note: "private" },
+			}),
+			tools(),
+			o
+		);
+		expect(o.calledTool).toHaveBeenCalledExactlyOnceWith({
+			name: "log_usage",
+			durationMs: expect.any(Number),
+		});
+	});
+
+	it("hears a failed call with what was thrown and what the agent was told", async () => {
+		const o = observer();
+		await handleMcpMessage(
+			request("tools/call", { name: "get_footprint", arguments: { days: 0 } }),
+			tools(),
+			o
+		);
+		const [[call]] = vi.mocked(o.calledTool).mock.calls;
+		expect(call.name).toBe("get_footprint");
+		expect(call.failure?.error).toBeInstanceOf(ZodError);
+		expect(call.failure?.message).toMatch(/^days: /u);
+	});
+
+	it("hears calls to unknown tools, but not calls that name none", async () => {
+		const o = observer();
+		await handleMcpMessage(
+			request("tools/call", { name: "launch_rockets" }),
+			tools(),
+			o
+		);
+		await handleMcpMessage(request("tools/call", {}), tools(), o);
+		expect(o.calledUnknownTool).toHaveBeenCalledExactlyOnceWith(
+			"launch_rockets"
+		);
+		expect(o.calledTool).not.toHaveBeenCalled();
+	});
+
+	it("hears nothing for pings and notifications", async () => {
+		const o = observer();
+		await handleMcpMessage(request("ping"), tools(), o);
+		await handleMcpMessage(
+			{ jsonrpc: "2.0", method: "notifications/initialized" },
+			tools(),
+			o
+		);
+		for (const hook of Object.values(o)) {
+			expect(hook).not.toHaveBeenCalled();
+		}
 	});
 });
 

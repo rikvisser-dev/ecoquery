@@ -45,7 +45,7 @@ const STORED = [
 	],
 	[
 		"Anonymous analytics",
-		"Which pages are visited and how quickly they load, clicks, the browser, an approximate location from the IP address, whether the visitor was signed in, and errors the site runs into. On signed-in pages, also that something was done, such as logging usage or making a token, but never what was logged. Sent through this site to PostHog in the EU without cookies, and never linked to your account or the usage you log.",
+		"Which pages are visited and how quickly they load, clicks, the browser, an approximate location from the IP address, whether the visitor was signed in, and errors the site runs into. On signed-in pages, also that something was done, such as logging usage or making a token, but never what was logged. From agents using the EcoQuery MCP server: the agent app's name and version, which tools it calls, how long each call takes and whether it fails, but never what it sends or gets back. Sent through this site to PostHog in the EU without cookies, and never linked to your account or the usage you log.",
 	],
 	[
 		"Password resets",
