@@ -10,17 +10,29 @@ export const SITE_NAME = "EcoQuery";
 
 /**
  * The company that created and operates EcoQuery, and is responsible for the
- * data it keeps. Named in the footer, the privacy page, sign-up, emails and
- * the home page's structured data.
+ * data it keeps. Named in the footer, the privacy and terms pages, sign-up,
+ * emails and the home page's structured data.
  */
 export const OPERATOR = {
 	name: "RIVI Software",
+	/** Who the terms are with, as RIVI Software's own terms name it. */
+	legalName: "Rik Visser, trading as RIVI Software",
 	url: "https://rivi.software",
 	privacyEmail: "privacy@rivi.software",
+	/** Questions about EcoQuery and its terms; the contact point for authorities under the DSA. */
+	supportEmail: "support@rivi.software",
+	/** Reports of illegal content stored in EcoQuery. */
+	abuseEmail: "abuse@rivi.software",
 	/** The year EcoQuery was first published, for the copyright notice. */
 	since: 2026,
 	/** RIVI Software's Organization record on its own site, so search engines link the two. */
 	schemaId: "https://rivi.software/#organization",
+} as const;
+
+/** The licence the dataset at /data is published under. */
+export const DATASET_LICENSE = {
+	name: "CC BY 4.0",
+	url: "https://creativecommons.org/licenses/by/4.0/",
 } as const;
 
 /** The ecoquery CLI on npm (cli/package.json). */
@@ -87,6 +99,14 @@ export const PAGES = {
 		description:
 			"What EcoQuery stores and why. The public pages set no cookies, the text of your chats is never stored, and analytics are kept in the EU.",
 		shareText: "What EcoQuery stores about you, and what it doesn't.",
+		og: "home",
+	},
+	terms: {
+		path: "/terms",
+		title: "Terms of service · EcoQuery",
+		description:
+			"The terms for using EcoQuery: estimates, not measurements; your account and what you log; fair use; and the dataset's CC BY 4.0 licence.",
+		shareText: "The terms for using EcoQuery.",
 		og: "home",
 	},
 } satisfies Record<string, PageMeta>;
@@ -230,6 +250,7 @@ export const datasetStructuredData = ({
 		],
 		inLanguage: "en",
 		isAccessibleForFree: true,
+		license: DATASET_LICENSE.url,
 		dateModified: compiled,
 		creator: ORGANIZATION,
 		publisher: ORGANIZATION,
