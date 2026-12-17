@@ -17,6 +17,7 @@ const posthog = vi.hoisted(() => ({
 	init: vi.fn<PostHog["init"]>(),
 	capture: vi.fn<PostHog["capture"]>(),
 	captureException: vi.fn<PostHog["captureException"]>(),
+	set_config: vi.fn<PostHog["set_config"]>(),
 }));
 
 // A stand-in for the few methods analytics calls, not a whole client
@@ -122,6 +123,23 @@ describe("analytics audience", () => {
 			$exception_list: [{ type: "ServerError", value: "Unauthorized" }],
 		});
 		expect(beforeSend(serverCopy)).toBeNull();
+	});
+
+	it("sends clicks without their text while signed in", async () => {
+		// Started as a visitor, whose clicks keep their text
+		expect(config).toMatchObject({ mask_all_text: false });
+
+		setSignedIn(true);
+		await initAnalytics();
+		expect(posthog.set_config).toHaveBeenLastCalledWith({
+			mask_all_text: true,
+		});
+
+		setSignedIn(false);
+		await initAnalytics();
+		expect(posthog.set_config).toHaveBeenLastCalledWith({
+			mask_all_text: false,
+		});
 	});
 
 	it("starts PostHog with web vitals and dead clicks, which it can't fetch itself", () => {

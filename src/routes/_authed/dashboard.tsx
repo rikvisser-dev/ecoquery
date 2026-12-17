@@ -7,6 +7,7 @@ import { BarList, ColumnChart, StatStrip } from "#/components/charts";
 import { CountUp } from "#/components/count-up";
 import { InsightList } from "#/components/insight-list";
 import { Receipt } from "#/components/receipt";
+import { NO_CAPTURE } from "#/lib/analytics";
 import type { GridKey, InteractionKind } from "#/lib/impact";
 import {
 	DEFAULT_GRID,
@@ -224,7 +225,9 @@ const RecentList = ({ entries }: { entries: RecentEntry[] }) => (
 						<div className="data text-ink-soft">
 							<time dateTime={e.date}>{e.date}</time> ·{" "}
 							{e.count.toLocaleString()} × {kindLabel(e.kind).toLowerCase()}
-							{Boolean(e.note) && <span> · {e.note}</span>}
+							{Boolean(e.note) && (
+								<span className={NO_CAPTURE}> · {e.note}</span>
+							)}
 						</div>
 					</div>
 					<span className="data whitespace-nowrap tabular-nums">
@@ -241,7 +244,7 @@ const RecentList = ({ entries }: { entries: RecentEntry[] }) => (
 const EmptyDashboard = ({ name }: { name: string }) => (
 	<div className="grid items-start gap-14 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16">
 		<div>
-			<div className="kicker">Hi {name}</div>
+			<div className={`kicker ${NO_CAPTURE}`}>Hi {name}</div>
 			<h1 className="display mt-4 text-5xl sm:text-6xl">Nothing logged yet</h1>
 			<p className="text-ink-soft mt-5 max-w-lg">
 				Your footprint fills in as you count your AI use. There are three ways
