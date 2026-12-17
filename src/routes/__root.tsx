@@ -7,12 +7,14 @@ import {
 	Link,
 	Outlet,
 	Scripts,
+	useRouter,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect } from "react";
 
 import { SiteHeader } from "#/components/site-header";
-import { initAnalytics, setSignedIn } from "#/lib/analytics";
+import { initAnalytics, setSignedIn, track } from "#/lib/analytics";
+import { takeGitHubSignInEvent } from "#/lib/github-sign-in-event";
 import { OPERATOR, SITE_META, SITE_NAME } from "#/lib/site";
 import { getSession } from "#/server/auth";
 
@@ -34,12 +36,25 @@ interface RouterContext {
 
 const RootLayout = () => {
 	const { session } = Route.useRouteContext();
+	const router = useRouter();
 	const signedIn = Boolean(session);
 	// Before PostHog starts, so its first pageview is already counted right
 	useEffect(() => {
 		setSignedIn(signedIn);
 		initAnalytics();
 	}, [signedIn]);
+	// A GitHub sign-in comes back marked with its event (src/lib/github-sign-in-event.ts).
+	// It is sent once and taken off the address, so reloading doesn't repeat it.
+	useEffect(() => {
+		const returned = takeGitHubSignInEvent(window.location.href);
+		if (!returned) {
+			return;
+		}
+		if (signedIn) {
+			track(returned.event, { method: "github" });
+		}
+		void router.navigate({ href: returned.rest, replace: true });
+	}, [router, signedIn]);
 	return (
 		<div className="flex min-h-screen flex-col">
 			<SiteHeader user={session?.user ?? null} />

@@ -11,6 +11,7 @@ import { PasswordField } from "#/components/password-field";
 import { setSignedIn, track } from "#/lib/analytics";
 import { authClient } from "#/lib/auth-client";
 import { githubErrorMessage } from "#/lib/github-errors";
+import { withGitHubSignInEvent } from "#/lib/github-sign-in-event";
 import { OPERATOR } from "#/lib/site";
 
 const SUBMIT_LABEL = {
@@ -45,9 +46,13 @@ const GitHubSignIn = ({
 			authClient.signIn.social({
 				provider: "github",
 				// Someone who has an account already and signs up again with
-				// GitHub is only signing in, so isn't sent to the wizard.
-				callbackURL: mode === "signup" ? DEFAULT_REDIRECT : redirectTo,
-				newUserCallbackURL: "/welcome",
+				// GitHub is only signing in, so isn't sent to the wizard. Each
+				// address says which event the page sends (the root route).
+				callbackURL: withGitHubSignInEvent(
+					mode === "signup" ? DEFAULT_REDIRECT : redirectTo,
+					"signed_in"
+				),
+				newUserCallbackURL: withGitHubSignInEvent("/welcome", "signed_up"),
 				errorCallbackURL: pageFor(mode, redirectTo),
 			}),
 		[mode, redirectTo]
