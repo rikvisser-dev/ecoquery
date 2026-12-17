@@ -27,7 +27,9 @@ export type InteractionKind = keyof typeof INTERACTION_TYPES;
  * advises against adding it to inference; this site adds it, because the
  * training was done to serve these queries. It leaves out post-training and
  * the experiments before the final run, which for BLOOM used more than the
- * final run did. No comparable figure exists for image or video models.
+ * final run did. No per-image figure exists. For video there is one modelled
+ * estimate (training is about a third of the electricity of video services),
+ * built on assumed retraining rates, so nothing is added for images or video.
  */
 export const TRAINING = {
 	whPerPrompt: 2.43,
@@ -81,13 +83,14 @@ export const INTERACTION_TYPES = {
 		highWh: 30,
 		trainingWh: TRAINING.whPerPrompt,
 		rationale:
-			"Modelled medians for reasoning queries are 3.9 and 4.7 Wh; a widely used commercial reasoning model (o3) on a long prompt is estimated at 12.2 Wh, and DeepSeek-R1 on its own service at 19 to 29 Wh. The commercial figure is used. A whole coding-agent task is put at 150 Wh, many prompts' worth.",
+			"Modelled medians for reasoning queries are 3.9 and 4.7 Wh; a widely used commercial reasoning model (o3) on a long prompt is estimated at 12.2 Wh, and DeepSeek-R1 on its own service at 19 to 29 Wh. The commercial figure is used. A whole coding-agent task is many prompts' worth: 150 Wh in one aggregate of estimates, and 269 Wh for one measured on a small server.",
 		basis: [
 			"text-inference-jegham-et-al-arxiv-2505-3",
 			"text-inference-jegham-et-al-arxiv-2505-4",
 			"text-inference-oviedo-et-al-arxiv-2509-2",
 			"text-inference-abderaouf-bahi-arxiv-261-2",
 			"text-inference-abderaouf-bahi-arxiv-261-3",
+			"text-inference-luo-et-al-1",
 			"text-inference-epoch-ai-2",
 		],
 	},
@@ -100,12 +103,14 @@ export const INTERACTION_TYPES = {
 		highWh: 11.5,
 		trainingWh: 0,
 		rationale:
-			"Measured open models: a mean of 2.9 Wh and a median of 1.35 Wh across models, 0.6 to 1.2 Wh for one recent model with overhead, 11.5 Wh for the least efficient. The mean is used. Commercial tools publish nothing.",
+			"Measured open models: a mean of 2.9 Wh and a median of 1.35 Wh across models, 0.6 to 1.2 Wh for one recent model with overhead, 11.5 Wh for the least efficient. The mean is used. Newer open models on newer chips measure 0.1 to 1.9 Wh for the graphics chip alone. Commercial tools publish nothing; the one outside estimate, for Midjourney in 2023, is 4.5 Wh.",
 		basis: [
 			"image-generation-acm-facct-2024-1",
 			"image-generation-acm-facct-2024-2",
 			"image-generation-acm-facct-2024-3",
 			"image-generation-mit-technology-review-2",
+			"image-generation-ml-energy-leaderboard-1",
+			"image-generation-tomlinson-uci-1",
 		],
 	},
 	video: {
@@ -117,7 +122,7 @@ export const INTERACTION_TYPES = {
 		highWh: 1300,
 		trainingWh: 0,
 		rationale:
-			"The least settled figure. An 8-second 720p clip from Sora 2 Pro is estimated at 315 to 534 Wh, and the heaviest open model measured uses 415 Wh; Veo 3 is put at about 30 Wh. The Sora and open-model figures agree and are used. A 12-second 1080p clip is estimated at 1,300 Wh.",
+			"The least settled figure. An 8-second 720p clip from Sora 2 Pro is estimated at 315 to 534 Wh, and the heaviest open model measured uses 415 Wh; Veo 3 is put at about 30 Wh. The Sora and open-model figures agree and are used. A 12-second 1080p clip is estimated at 1,300 Wh. A model of all commercial text-to-video services puts the average at about 100 Wh per video, idle machines and training included.",
 		basis: [
 			"video-generation-arxiv-4",
 			"video-generation-arxiv-2",
@@ -126,6 +131,7 @@ export const INTERACTION_TYPES = {
 			"video-generation-abderaouf-bahi-arxiv-261-1",
 			"video-generation-mit-technology-review-2",
 			"video-generation-arxiv-3",
+			"video-generation-coignion-1",
 		],
 	},
 } as const satisfies Record<
@@ -264,7 +270,8 @@ export const gridKey = (grid: string | null | undefined): GridKey =>
  *
  * On-site: cooling at the data centre. Google's fleet average, the highest
  * of the published figures and one of few on a consumption basis. The US
- * average across all data centres is 0.36 (LBNL); Li et al. use 0.55.
+ * average across all data centres is 0.36 (LBNL) and the EU average 0.58;
+ * Li et al. use 0.55. Amazon reports the lowest, 0.12, counting withdrawal.
  *
  * Electricity: water consumed generating the power, for the places US data
  * centres actually are (LBNL). Older US averages give 2.18 and 3.14. Company
@@ -272,7 +279,7 @@ export const gridKey = (grid: string | null | undefined): GridKey =>
  */
 export const WATER = {
 	onsiteLPerKwh: 1.15,
-	onsiteRange: [0.27, 1.15],
+	onsiteRange: [0.12, 1.15],
 	onsiteBasis: "water-google-2",
 	electricityLPerKwh: 4.52,
 	electricityRange: [2.18, 4.52],

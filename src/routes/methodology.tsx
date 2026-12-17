@@ -121,11 +121,18 @@ const Methodology = () => {
 					those queries. It will fall as a model serves more queries, but it
 					leaves out post-training and the experiments that come before a final
 					run, which for one open model emitted more than the run itself. No
-					comparable figure exists for image or video models, so none is added
-					there.
+					per-image figure exists. For video, one modelling study puts training
+					at about a third of the electricity video services use, but it rests
+					on assumed retraining rates, so nothing is added for images or video.
 				</p>
 				<p className="mt-2">
-					<Basis ids={[TRAINING.basis, "training-jmlr-1"]} />
+					<Basis
+						ids={[
+							TRAINING.basis,
+							"training-jmlr-1",
+							"training-coignion-video-1",
+						]}
+					/>
 				</p>
 			</Section>
 
@@ -163,17 +170,19 @@ const Methodology = () => {
 							<strong>{WATER.onsiteLPerKwh} L</strong> for cooling at the data
 							centre, Google&apos;s fleet average and the highest a company
 							reports (others report from {WATER.onsiteRange[0]}; the US average
-							is 0.36), and <strong>{WATER.electricityLPerKwh} L</strong>{" "}
-							consumed generating the electricity, for the places US data
-							centres are (older US averages give {WATER.electricityRange[0]} to
-							3.14). Company per-prompt figures mostly count only the first
-							part.
+							is 0.36 and the EU average 0.58), and{" "}
+							<strong>{WATER.electricityLPerKwh} L</strong> consumed generating
+							the electricity, for the places US data centres are (older US
+							averages give {WATER.electricityRange[0]} to 3.14). Company
+							per-prompt figures mostly count only the first part.
 						</dd>
 						<dd className="m-0 mt-2">
 							<Basis
 								ids={[
 									WATER.onsiteBasis,
 									"water-lawrence-berkeley-nation-4",
+									"water-european-commission-1",
+									"water-aws-1",
 									WATER.electricityBasis,
 									"water-arxiv-5",
 								]}

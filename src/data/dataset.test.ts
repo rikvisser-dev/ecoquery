@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { DATASET } from "./index";
+import { DATASET, DATASET_COMPILED } from "./index";
 import { formatValue, SOURCE_TYPES, TOPICS, toCsv } from "./schema";
 
 const HTTPS_URL = /^https:\/\//u;
 const PUBLISHED_DATE = /^\d{4}(?:-\d{2}){0,2}$/u;
+const ID_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+const DOUBLE_SPACE = / {2}/u;
+const YEAR_MONTH_LENGTH = "YYYY-MM".length;
+const EARLIEST_YEAR_OF_DATA = 2000;
+const LATEST_YEAR_OF_DATA = 2060;
 const ENTRIES = DATASET.map((d) => [d.id, d] as const);
 
 describe("dataset integrity", () => {
@@ -42,6 +47,46 @@ describe("dataset integrity", () => {
 		expect(d.source.published).toMatch(PUBLISHED_DATE);
 		expect(d.source.title.length).toBeGreaterThan(3);
 		expect(d.verified).toBeTypeOf("boolean");
+	});
+
+	it.each(ENTRIES)("%s has an id that starts with its topic", (id, d) => {
+		expect(id).toMatch(ID_SLUG);
+		expect(id.startsWith(`${d.topic}-`)).toBeTruthy();
+	});
+
+	it.each(ENTRIES)("%s is dated no later than the compilation", (_id, d) => {
+		// A bare year sorts before any month of that year, so it passes
+		expect(
+			d.source.published.slice(0, YEAR_MONTH_LENGTH) <= DATASET_COMPILED
+		).toBeTruthy();
+		expect(d.yearOfData ?? EARLIEST_YEAR_OF_DATA).toBeGreaterThanOrEqual(
+			EARLIEST_YEAR_OF_DATA
+		);
+		expect(d.yearOfData ?? EARLIEST_YEAR_OF_DATA).toBeLessThanOrEqual(
+			LATEST_YEAR_OF_DATA
+		);
+	});
+
+	it.each(ENTRIES)("%s has no stray spaces in its text", (_id, d) => {
+		for (const text of [
+			d.metric,
+			d.subject,
+			d.unit,
+			d.boundary,
+			d.quote,
+			d.caveats,
+			d.source.title,
+			d.source.publisher,
+		]) {
+			expect(text).toBe(text.trim());
+			expect(text).not.toMatch(DOUBLE_SPACE);
+		}
+	});
+
+	it("says why a record was not checked at its source", () => {
+		for (const d of DATASET.filter((row) => !row.verified)) {
+			expect(d.caveats.length).toBeGreaterThan(10);
+		}
 	});
 });
 
