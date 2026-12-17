@@ -140,18 +140,30 @@ export const AuthForm = ({
 				)
 			}
 			intro={
-				isSignup ? (
-					<>
-						{OPERATOR.name}, which runs EcoQuery, keeps your logged usage and
-						imports in your account. It stores counts, never the text of your
-						chats.{" "}
-						<Link className="link text-ink" to="/privacy">
-							What is stored
+				<>
+					<p className="m-0">
+						{isSignup ? (
+							<>
+								{OPERATOR.name}, which runs EcoQuery, keeps your logged usage
+								and imports in your account. It stores counts, never the text of
+								your chats.{" "}
+								<Link className="link text-ink" to="/privacy">
+									What is stored
+								</Link>
+							</>
+						) : (
+							"Continue with GitHub, or use the email and password you signed up with."
+						)}
+					</p>
+					{/* On both pages, above both buttons: GitHub on the sign-in page also opens new accounts */}
+					<p className="mt-3 mb-0">
+						By continuing, you accept the{" "}
+						<Link className="link text-ink" to="/terms">
+							terms of service
 						</Link>
-					</>
-				) : (
-					"Continue with GitHub, or use the email and password you signed up with."
-				)
+						.
+					</p>
+				</>
 			}
 			kicker={isSignup ? "New account" : "Welcome back"}
 			title={isSignup ? "Create an account" : "Sign in"}

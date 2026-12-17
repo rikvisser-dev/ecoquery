@@ -62,6 +62,9 @@ const RootLayout = () => {
 						<Link className="link" to="/privacy">
 							Privacy
 						</Link>
+						<Link className="link" to="/terms">
+							Terms
+						</Link>
 						<Link className="link" to="/methodology">
 							Assumptions and sources →
 						</Link>

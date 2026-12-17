@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
 	absoluteUrl,
+	DATASET_LICENSE,
 	datasetStructuredData,
 	PAGES,
 	seo,
@@ -102,6 +103,11 @@ describe(datasetStructuredData, () => {
 	it("has the description length Google asks for", () => {
 		expect(data.description.length).toBeGreaterThanOrEqual(50);
 		expect(data.description).toContain("120 published figures from 40");
+	});
+
+	it("names the licence the terms give the dataset", () => {
+		expect(data.license).toBe("https://creativecommons.org/licenses/by/4.0/");
+		expect(data.license).toBe(DATASET_LICENSE.url);
 	});
 
 	it("links both downloads", () => {

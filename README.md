@@ -75,7 +75,7 @@ Try it locally with `ECOQUERY_URL=http://localhost:3000 node cli/ecoquery.mjs lo
 
 ## The dataset
 
-`src/data/ai-impact.json` holds 228 published figures on AI's energy, carbon and water use, each with its source, the sentence it came from, what the source counted, and who published it (company self-reports are marked). It is served at `/data`, `/data.json` and `/data.csv`.
+`src/data/ai-impact.json` holds 228 published figures on AI's energy, carbon and water use, each with its source, the sentence it came from, what the source counted, and who published it (company self-reports are marked). It is served at `/data`, `/data.json` and `/data.csv`, under CC BY 4.0 (`DATASET_LICENSE` in `src/lib/site.ts`, stated in the terms, the JSON, the CSV's `Link` header and the dataset's structured data).
 
 The estimation model in `src/lib/impact.ts` cites dataset records by id through `basis` fields, and tests fail if a cited record is missing or a grid or water factor drifts from its source. To add or correct a figure, edit the JSON and run `npm test`.
 
@@ -137,7 +137,7 @@ npm run build
 
 | Area | Files |
 | --- | --- |
-| Public pages | `src/routes/index.tsx` (overview + calculator), `methodology.tsx`, `reduce.tsx` (ways to cut usage), `privacy.tsx` |
+| Public pages | `src/routes/index.tsx` (overview + calculator), `methodology.tsx`, `reduce.tsx` (ways to cut usage), `privacy.tsx`, `terms.tsx` |
 | Auth | `src/lib/auth.ts`, `src/lib/oauth-accounts.ts`, `src/routes/api/auth/$.ts`, `src/routes/{login,signup,forgot-password,reset-password}.tsx`, `src/server/sign-in-methods.ts` |
 | Protected area | `src/routes/_authed.tsx` (redirects to `/login`), `src/routes/_authed/{dashboard,insights,log,history,settings,welcome}.tsx` |
 | Server functions | `src/server/auth.ts` (`getSession`, `requireUser` middleware), `src/server/usage.ts`, `src/server/api-tokens.ts` |

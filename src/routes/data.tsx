@@ -8,7 +8,13 @@ import { ShareBar } from "#/components/share-bar";
 import { DATASET, DATASET_COMPILED, SOURCE_COUNT } from "#/data";
 import type { Datum, SourceType, Topic } from "#/data/schema";
 import { formatAlso, formatValue, SOURCE_TYPES, TOPICS } from "#/data/schema";
-import { datasetStructuredData, jsonLd, OPERATOR, seo } from "#/lib/site";
+import {
+	DATASET_LICENSE,
+	datasetStructuredData,
+	jsonLd,
+	OPERATOR,
+	seo,
+} from "#/lib/site";
 
 const TOPIC_KEYS = Object.keys(TOPICS) as Topic[];
 
@@ -147,7 +153,10 @@ const DataPage = () => {
 							Download CSV
 						</a>
 						<span className="data">
-							Compiled {DATASET_COMPILED} by {OPERATOR.name}
+							Compiled {DATASET_COMPILED} by {OPERATOR.name} ·{" "}
+							<Link className="link" hash="the-dataset" to="/terms">
+								{DATASET_LICENSE.name}
+							</Link>
 						</span>
 					</div>
 					<ShareBar className="mt-6" page="data" />

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { DATASET, DATASET_COMPILED } from "#/data";
-import { OPERATOR } from "#/lib/site";
+import { DATASET_LICENSE, OPERATOR } from "#/lib/site";
 
 export const Route = createFileRoute("/data.json")({
 	server: {
@@ -11,6 +11,7 @@ export const Route = createFileRoute("/data.json")({
 					{
 						compiled: DATASET_COMPILED,
 						compiledBy: { name: OPERATOR.name, url: OPERATOR.url },
+						license: DATASET_LICENSE,
 						count: DATASET.length,
 						records: DATASET,
 					},
