@@ -53,7 +53,7 @@ const STORED = [
 	],
 	[
 		"Contact messages",
-		`If you use the contact form, your name, email address, the topic you pick and your message are emailed through Cloudflare to ${OPERATOR.name}'s inbox, so someone can reply. They are not kept in this site's database.`,
+		`If you use the contact form, your name, email address, the topic you pick and your message go to Supsys, ${OPERATOR.name}'s own support system, so someone can reply. Privacy requests are emailed there through Cloudflare. Your IP address is passed on to check it against a block list of spammers; Supsys keeps only a code derived from it, so a spammer can be blocked. Supsys keeps the conversation until 5 years after its last message, and uses AI to filter spam and to sort and summarise messages for the team. Nothing is kept in this site's database.`,
 	],
 	[
 		"Spam check on the contact form",
@@ -64,8 +64,13 @@ const STORED = [
 const PROCESSORS = [
 	[
 		"Cloudflare",
-		"Hosts the site and its database, sends password-reset email and contact form messages, runs the spam check on the contact form, and counts requests for the limits above. Like any web server it sees your IP address and browser with each request, and it keeps request logs for 7 days to find faults. Cloudflare runs a worldwide network, so a request may be handled outside the EU.",
+		"Hosts the site, its database and RIVI Software's support system, sends password-reset email and contact form messages, runs the spam check on the contact form and the AI spam filter on messages, and counts requests for the limits above. Like any web server it sees your IP address and browser with each request, and it keeps request logs for 7 days to find faults. Cloudflare runs a worldwide network, so a request may be handled outside the EU.",
 		"https://www.cloudflare.com/privacypolicy/",
+	],
+	[
+		"Anthropic",
+		"Its Claude models help sort and summarise contact form messages in Supsys, RIVI Software's support system. They see the message, and the name and email address that come with it.",
+		"https://www.anthropic.com/legal/privacy",
 	],
 	[
 		"PostHog (EU)",

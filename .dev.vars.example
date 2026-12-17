@@ -7,3 +7,5 @@ GITHUB_CLIENT_SECRET=
 # Secret of the "EcoQuery contact form" Turnstile widget (Cloudflare dashboard > Turnstile).
 # Without it the contact form can't send.
 TURNSTILE_SECRET=
+# Supsys's forms API token. Leave empty locally: the contact form then emails messages instead.
+SUPSYS_FORMS_TOKEN=

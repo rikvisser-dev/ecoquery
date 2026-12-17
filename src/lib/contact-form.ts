@@ -7,8 +7,12 @@ import { OPERATOR } from "#/lib/site";
  * server checks again with the schema in src/lib/contact.ts.
  */
 
-/** Where general messages go. The contact page shows it for anyone who'd rather write directly. */
-export const CONTACT_EMAIL = "info@ecoquery.eu";
+/**
+ * RIVI Software's support inbox, which lands in Supsys, its support system.
+ * The contact page shows it for anyone who'd rather write directly, and
+ * messages are emailed there when Supsys's forms API can't take them.
+ */
+export const CONTACT_EMAIL = OPERATOR.supportEmail;
 
 /** In the order the form lists them. */
 export const CONTACT_TOPIC_KEYS = [
@@ -24,36 +28,52 @@ export type ContactTopic = (typeof CONTACT_TOPIC_KEYS)[number];
 export interface ContactTopicInfo {
 	/** Under the message box: what helps answer this kind of message. */
 	hint: string;
-	/** Delivered here, through Cloudflare Email Routing. */
+	/**
+	 * Where the message is emailed: always for a topic that isn't `viaForms`,
+	 * and as the fallback for one that is.
+	 */
 	inbox: string;
 	label: string;
+	/**
+	 * Handed to Supsys's forms API (src/lib/supsys.ts), which opens a
+	 * conversation with the visitor as its contact. The forms API only opens
+	 * conversations on the support inbox, so a topic with a team mailbox of
+	 * its own in Supsys is emailed there instead.
+	 */
+	viaForms: boolean;
 }
 
 export const CONTACT_TOPICS = {
 	question: {
 		label: "A question",
 		inbox: CONTACT_EMAIL,
+		viaForms: true,
 		hint: "About a figure, how the estimates work, or anything else on the site.",
 	},
 	data: {
 		label: "A source or correction for the data",
 		inbox: CONTACT_EMAIL,
+		viaForms: true,
 		hint: "Say which figure, and link the source if you can.",
 	},
 	problem: {
 		label: "Something isn't working",
-		inbox: "support@ecoquery.eu",
+		inbox: CONTACT_EMAIL,
+		viaForms: true,
 		hint: "Say what you did, what you expected, and what happened instead.",
 	},
 	privacy: {
 		label: "My data or privacy",
-		// The address the privacy page gives for using your rights
+		// The address the privacy page gives for using your rights. It is
+		// Supsys's Privacy mailbox, which runs the process for a data request.
 		inbox: OPERATOR.privacyEmail,
+		viaForms: false,
 		hint: "For a copy of your data, a correction or a deletion, use the email address on your account.",
 	},
 	other: {
 		label: "Something else",
 		inbox: CONTACT_EMAIL,
+		viaForms: true,
 		hint: "Press, research, or working together: say who you are.",
 	},
 } as const satisfies Record<ContactTopic, ContactTopicInfo>;

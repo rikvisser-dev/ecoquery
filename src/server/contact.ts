@@ -2,9 +2,19 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
 
-import { contactEmail, contactMessageSchema } from "#/lib/contact";
-import { CONTACT_EMAIL, CONTACT_TURNSTILE } from "#/lib/contact-form";
+import type { ContactMessage } from "#/lib/contact";
+import {
+	contactEmail,
+	contactMessageSchema,
+	supsysSubmission,
+} from "#/lib/contact";
+import {
+	CONTACT_EMAIL,
+	CONTACT_TOPICS,
+	CONTACT_TURNSTILE,
+} from "#/lib/contact-form";
 import { ExpectedError } from "#/lib/expected-error";
+import { sendToSupsys } from "#/lib/supsys";
 import { verifyTurnstile } from "#/lib/turnstile";
 
 import { reportServerError } from "./error-reporting";
@@ -16,12 +26,16 @@ import { limitContactMessages } from "./rate-limit";
  */
 const SITE_HOSTNAME = new URL(env.BETTER_AUTH_URL).hostname;
 
+/** The visitor's IP address, as Cloudflare saw it. */
+const visitorIp = () =>
+	getRequestHeaders().get("cf-connecting-ip") ?? undefined;
+
 /** Throws what the visitor should be told unless the form's Turnstile token checks out. */
 const requireHuman = async (token: string) => {
 	const verdict = await verifyTurnstile({
 		secret: env.TURNSTILE_SECRET,
 		token,
-		remoteIp: getRequestHeaders().get("cf-connecting-ip") ?? undefined,
+		remoteIp: visitorIp(),
 		expected: { action: CONTACT_TURNSTILE.action, hostname: SITE_HOSTNAME },
 	});
 	if (verdict.outcome === "unavailable") {
@@ -36,14 +50,42 @@ const requireHuman = async (token: string) => {
 };
 
 /**
- * Emails a contact form message to the inbox for its topic, once Turnstile
- * has vouched for the visitor. Nothing is kept in the database.
+ * Whether Supsys took the message. False, so it gets emailed instead, for a
+ * topic the forms API doesn't take, without SUPSYS_FORMS_TOKEN (local
+ * development), or when Supsys is down or refuses it.
+ */
+const handedToSupsys = async (message: ContactMessage): Promise<boolean> => {
+	const token = env.SUPSYS_FORMS_TOKEN.trim();
+	if (!(CONTACT_TOPICS[message.topic].viaForms && token)) {
+		return false;
+	}
+	try {
+		await sendToSupsys({
+			token,
+			submission: supsysSubmission(message, visitorIp()),
+		});
+		return true;
+	} catch (error) {
+		// The email below still delivers it; the failure is a fault to look into
+		reportServerError(error);
+		return false;
+	}
+};
+
+/**
+ * Hands a contact form message to Supsys, RIVI Software's support system,
+ * once Turnstile has vouched for the visitor: through its forms API, or by
+ * email to the topic's inbox, which Supsys also receives. Nothing is kept in
+ * this site's database.
  */
 export const sendContactMessage = createServerFn({ method: "POST" })
 	.middleware([limitContactMessages])
 	.validator(contactMessageSchema)
 	.handler(async ({ data }) => {
 		await requireHuman(data.turnstileToken);
+		if (await handedToSupsys(data)) {
+			return;
+		}
 		try {
 			await env.EMAIL.send(contactEmail(data));
 		} catch (error) {
