@@ -1,4 +1,5 @@
 import {
+	createCsrfMiddleware,
 	createIsomorphicFn,
 	createMiddleware,
 	createStart,
@@ -54,6 +55,17 @@ const posthogProxy = createMiddleware().server(async ({ request, next }) => {
 	return next();
 });
 
+/**
+ * Server functions are same-origin RPC endpoints, so requests to them from
+ * other sites are refused (403). The browser's Sec-Fetch-Site header decides,
+ * falling back to Origin, then Referer. Server routes (the API, MCP, auth)
+ * are left alone: they have their own callers and checks. TanStack only adds
+ * this by default when the app has no start instance of its own.
+ */
+const csrf = createCsrfMiddleware({
+	filter: ({ handlerType }) => handlerType === "serverFn",
+});
+
 /** Gives each request its own D1 sessions, so reads can use nearby replicas. */
 const d1Sessions = createMiddleware().server(({ request, next }) =>
 	runWithReadReplicas(request, async () => await next())
@@ -74,6 +86,7 @@ export const startInstance = createStart(() => ({
 	requestMiddleware: [
 		reportUncaught,
 		canonicalHost,
+		csrf,
 		limitRequests,
 		posthogProxy,
 		d1Sessions,
