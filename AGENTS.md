@@ -1,3 +1,78 @@
+# EcoQuery
+
+EcoQuery shows the environmental impact of AI: public explainers, an open dataset, and a signed-in dashboard where people track their own footprint. `README.md` is the source of truth for architecture, production, D1 sharding, analytics and the CLI/MCP. Read its section for an area before changing that area, and update it in the same change when behaviour it describes changes.
+
+## Working on a change
+
+1. **Track it in an issue.** Search for an existing one first, then create one if none fits.
+   - Working for the EcoQuery team (you can reach the Linear team **EcoQuery**, key `ECO`): create a Linear issue there.
+   - External contributors: create a GitHub issue on `rivi-software/ecoquery`.
+2. **Branch** as `<type>/<kebab-summary>`, where type is `feat`, `fix`, `chore`, `ci` or `docs` (e.g. `fix/mobile-horizontal-scroll`).
+3. **Run every CI check** before calling the work done: `npm run check`, `npm run typecheck`, `npm test`, `npm run build`. Done means all four pass.
+4. **Verify UI changes in the running app** (`npm run dev`) at 390px and at desktop width. On phones, check `document.documentElement.scrollWidth` equals `clientWidth`, so nothing scrolls sideways. Done means you have seen every changed page in both widths, signed in where the page needs it.
+5. **Open the PR.** The title is one plain sentence saying what changes for people, in the imperative: "Refuse server function calls from other sites". The body has three parts:
+   - **Summary**: what changed, with a diagram, table or tree when it helps.
+   - **Evidence**: before and after screenshots, or the test output.
+   - **Merge Danger**: one-way or two-way door, and the blast radius.
+
+   The repo is public: signed-in screenshots show fake test accounts only.
+
+## Writing
+
+Write replies, PR bodies, issues and site copy in plain language, about what people see and do: "the privacy link on the sign-up form stays readable on hover", not "fixed `.link` specificity". Name things the way the site names them. Code names go in backticks, after the plain explanation.
+
+## Data and sourcing
+
+The dataset (`src/data/ai-impact.json`, schema in `src/data/schema.ts`) and the estimation model (`src/lib/impact.ts`) aim to be factual and balanced, never vendor marketing.
+
+- Read every figure from the source itself. Each record carries the verbatim `quote`, what the source counted (`boundary`), its limits (`caveats`) and the publisher's `type`. Mark `verified: true` only for figures read at the source.
+- Give ranges: the figure used, with the published low and high. Keep both sides where sources disagree.
+- Company self-reports (`type: "vendor"`) are never the answer on their own: pair them with an independent figure.
+- When sources disagree and it is unclear which is right, use the higher figure for the typical case; the single most extreme setup goes in the high end, not the headline. When unsure whether something belongs in the footprint (training share, water used generating electricity, which grid), count it.
+- Coefficients in `impact.ts` cite dataset record ids through `basis`. Carbon is location-based. Comparisons between kinds use answering energy only (`whPerUnit`); totals use `totalWhPerUnit`.
+- Run `npm test` after any data change: it checks ids, quotes, cited records and the share of self-reports.
+
+## Privacy and security
+
+- **Analytics stays anonymous.** PostHog runs cookieless and never identifies anyone. Anything new that shows someone's own data (names, emails, usage notes, tokens) gets `NO_CAPTURE` from `src/lib/analytics.ts`. Event properties say only that something happened, never what someone typed.
+- **CSRF:** keep `createCsrfMiddleware` in `requestMiddleware` in `src/start.ts`. A custom `createStart` drops TanStack's default check, so removing it opens server functions to other sites.
+- **Rate limits:** new write paths count against `WRITE_LIMITER`; new public forms get their own limiter and Turnstile, like `/contact`. Rate-limit namespace IDs are shared across the whole Cloudflare account: EcoQuery uses `42xx`, and before adding one, check that no other Worker in the account uses it.
+- **Chat exports never pass through a model or the server**: the CLI reads them locally and sends only daily counts per model.
+- Throw `ExpectedError` for errors people should see (rate limits, sign-in, caps), so they aren't reported as bugs.
+
+## Gotchas
+
+Tooling:
+
+- After `npm install`, re-indent `package-lock.json` to 2 spaces (npm copies `package.json`'s tabs and rewrites ~17k lines), then confirm `git diff --stat` shows only the packages you meant: `node -e 'const fs=require("node:fs");fs.writeFileSync("package-lock.json",JSON.stringify(JSON.parse(fs.readFileSync("package-lock.json","utf8")),null,2)+"\n")'`
+- Oxfmt also formats Markdown and `.github/workflows/*.yml`: run `npx oxfmt` on new ones.
+- Review Oxlint's suggested fixes one by one. `toSorted`/`toReversed` need Node 20 and ES2023, but the CLI supports Node 18 and tsconfig targets ES2022: sort a copy (`const xs = [...a]; xs.sort()`). `Math.trunc` in place of `| 0` drops the 32-bit wrap in `src/lib/dither.ts`.
+- Workers types hide the DOM's `append()`: use `appendChild` with an `oxlint-disable-next-line unicorn/prefer-dom-node-append` comment saying why (see `src/components/turnstile.tsx`).
+
+Framework and bundle:
+
+- The browser imports `src/server/*.ts` for their server-function stubs, so every other export there ships to the browser with its imports. Put server-only exports in a module the browser never imports (see `src/server/usage-energy.ts`).
+- Route options load on every page: `validateSearch` uses the plain helpers in `src/lib/search-params.ts`, not zod.
+- After signing in, navigate only. `router.invalidate()` reruns the auth pages' signed-in redirect, which races the navigation.
+
+Local development:
+
+- Sign-in only works on port 3000 (`BETTER_AUTH_URL`). On another port, sign in with `curl` against `/api/auth/sign-in/email` with the header `Origin: http://localhost:3000`, and use the session cookie it returns.
+- `cf d1 query` has no `--local`: read and seed the SQLite files in `.cloudflare/state/v3/d1/miniflare-D1DatabaseObject/` with `sqlite3`. New users land on shards 1–3, so seed a test user's usage into all three.
+
+CSS:
+
+- `space-y-*` loses to `m-0` on children: stack with `grid gap-*`.
+- `sr-only` on a `<table>` still widens the page: put it on a wrapping `div`.
+- The `@font-face` stand-ins in `src/styles.css` were measured: re-measure if a font, its axes or weights change.
+
+Deploys:
+
+- New bindings make Workers Builds abort: run `npm run db:migrate:remote`, then deploy once locally with `cf deploy --force`.
+- Migrations run before code goes live while the old version still serves traffic: add tables and columns, and drop or rename only in a later change.
+
+---
+
 # Ultracite Code Standards
 
 This project uses **Ultracite**, a zero-config preset that enforces strict code quality standards through automated formatting and linting.
