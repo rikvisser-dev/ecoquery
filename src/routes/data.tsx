@@ -145,6 +145,16 @@ const DataPage = () => {
 							How the site uses these
 						</Link>
 					</p>
+					<p className="text-ink-soft mt-4 max-w-[38rem]">
+						Know a source that&apos;s missing, or a figure that&apos;s wrong?{" "}
+						<Link
+							className="link text-ink"
+							search={{ topic: "data" }}
+							to="/contact"
+						>
+							Tell us
+						</Link>
+					</p>
 					<div className="mt-7 flex flex-wrap items-center gap-3">
 						<a className="btn-secondary" href="/data.json">
 							Download JSON

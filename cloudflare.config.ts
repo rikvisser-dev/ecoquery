@@ -52,7 +52,8 @@ export default defineConfig(({ mode }) => ({
 			BETTER_AUTH_URL: bindings.text(
 				mode === "development" ? "http://localhost:3000" : PRODUCTION_URL
 			),
-			// Sends password-reset email through Cloudflare Email Service.
+			// Sends password-reset email and contact form messages through
+			// Cloudflare Email Service.
 			EMAIL: bindings.sendEmail({
 				allowedSenderAddresses: ["no-reply@ecoquery.eu"],
 			}),
@@ -71,12 +72,21 @@ export default defineConfig(({ mode }) => ({
 				namespace: "4202",
 				simple: { limit: 30, period: 60 },
 			}),
+			// Per-IP cap on contact form messages, each of which sends an email.
+			CONTACT_LIMITER: bindings.rateLimit({
+				namespace: "4203",
+				simple: { limit: 3, period: 60 },
+			}),
 			// Set with `cf workers secrets`; locally they come from .dev.vars.
 			BETTER_AUTH_SECRET: bindings.secret(),
 			// Sign in with GitHub, from a GitHub OAuth app (README.md). Production
 			// and local development each have their own app.
 			GITHUB_CLIENT_ID: bindings.secret(),
 			GITHUB_CLIENT_SECRET: bindings.secret(),
+			// Checks the contact form's Turnstile tokens (src/lib/contact-form.ts
+			// has the widget's public sitekey). One widget serves production and
+			// localhost; the server only accepts tokens made on its own hostname.
+			TURNSTILE_SECRET: bindings.secret(),
 		},
 	},
 }));

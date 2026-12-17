@@ -19,6 +19,8 @@ npm run dev                      # http://localhost:3000, running in workerd
 
 Signing in with GitHub locally needs a GitHub OAuth app of its own (GitHub → Settings → Developer settings → OAuth Apps), with homepage `http://localhost:3000` and callback URL `http://localhost:3000/api/auth/callback/github`. Put its client ID and a client secret in `.dev.vars` as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
 
+The contact form needs `TURNSTILE_SECRET` in `.dev.vars`: the secret of the "EcoQuery contact form" Turnstile widget (Cloudflare dashboard → Turnstile), which allows `localhost` as well as the production domain. Cloudflare's always-pass test keys don't work here, because their tokens claim to come from `example.com` and the server checks the hostname.
+
 ## Production
 
 The site runs on Cloudflare Workers with a D1 database (EU jurisdiction), managed with the `cf` CLI. Configuration is in `cloudflare.config.ts`.
@@ -26,14 +28,16 @@ The site runs on Cloudflare Workers with a D1 database (EU jurisdiction), manage
 - **Address:** https://ecoquery.eu. `www.ecoquery.eu`, `ecoquery.nl` and `www.ecoquery.nl` are attached to the same Worker and redirect there (`src/start.ts`).
 - **Deploy:** merging to `main` deploys through Workers Builds, which runs `npx cf build` and then `npm run deploy:prebuilt`. To deploy by hand, sign in with `npx cf login` and run `npm run deploy`. Both apply pending D1 migrations first, so new code never goes live before its tables exist, and nothing is deployed if a migration fails. The Workers Builds API token needs D1 Edit for this (its default permissions don't include D1).
 - **Database changes:** edit `src/db/schema.ts`, run `npm run db:generate`, then `npm run db:migrate:local`. The next deploy applies them to production while the previous version is still live, so add tables and columns rather than dropping or renaming them in the same change. Preview builds (`npx cf previews deploy`) use the production databases and don't migrate, so a preview can't use a table its branch adds until that branch is deployed.
-- **Secrets:** `BETTER_AUTH_SECRET`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are stored on the Worker. Deploys keep them, and refuse to run while one is missing. To rotate the auth secret: `npx cf workers secrets update BETTER_AUTH_SECRET --script-name ecoquery` (this signs everyone out).
+- **Secrets:** `BETTER_AUTH_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `TURNSTILE_SECRET` (the contact form widget's secret) are stored on the Worker. Deploys keep them, and refuse to run while one is missing. To rotate the auth secret: `npx cf workers secrets update BETTER_AUTH_SECRET --script-name ecoquery` (this signs everyone out).
 - **GitHub sign-in:** production uses its own GitHub OAuth app, with homepage `https://ecoquery.eu` and callback URL `https://ecoquery.eu/api/auth/callback/github`. Its keys are the two `GITHUB_` secrets.
 - **Email:** password-reset links are sent from `no-reply@ecoquery.eu` through Cloudflare Email Service (the `EMAIL` binding). In local development the email is written to `.cloudflare/tmp/email/` and its path is printed in the dev server log.
+- **Contact form:** `/contact` emails each message from `no-reply@ecoquery.eu` with the visitor as Reply-To, and stores nothing. Questions, data corrections and anything else go to `info@ecoquery.eu`, problems to `support@ecoquery.eu`, and privacy requests to `privacy@rivi.software` (`src/lib/contact-form.ts`). The `ecoquery.eu` addresses are Cloudflare Email Routing rules on that zone; a topic's inbox must have one, or its messages are dropped. A Cloudflare Turnstile widget ("EcoQuery contact form", managed, shown only when it needs a click) guards the form: the server checks each token with Siteverify and accepts it only for the `contact` action on its own hostname (`localhost` in development, `ecoquery.eu` in production). Turnstile's script loads on `/contact` only.
 - **Rate limiting:**
   - Sign-in and account endpoints: Better Auth counts attempts per IP address in the `rate_limit` table: 10 sign-ins a minute, 5 sign-ups a minute, 3 reset requests per 5 minutes (`src/lib/auth.ts`).
   - Every request: 300 a minute per IP address, answered with `429` past that (`REQUEST_LIMITER`).
   - Writes (logging, imports, deletes, settings), from the dashboard or with an API token: 30 a minute per user (`WRITE_LIMITER`).
-  - The last two use Cloudflare's rate-limit bindings (`cloudflare.config.ts`, `src/server/rate-limit.ts`). They count per Cloudflare location, cost no database writes, and only apply when the `cf-connecting-ip` header is present, so local requests aren't counted by IP.
+  - Contact form messages: 3 a minute per IP address (`CONTACT_LIMITER`).
+  - The last three use Cloudflare's rate-limit bindings (`cloudflare.config.ts`, `src/server/rate-limit.ts`). They count per Cloudflare location, cost no database writes, and only apply when the `cf-connecting-ip` header is present, so local requests aren't counted by IP.
 - **`BETTER_AUTH_URL`** is set in `cloudflare.config.ts`: localhost in development, the production address otherwise.
 
 ### D1 notes

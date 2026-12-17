@@ -30,7 +30,8 @@ export type AnalyticsEvent =
 	| "role_saved"
 	| "api_token_created"
 	| "api_token_revoked"
-	| "github_disconnected";
+	| "github_disconnected"
+	| "contact_message_sent";
 
 /**
  * Class for elements that show who someone is or what they keep here: their
