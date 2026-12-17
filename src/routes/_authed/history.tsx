@@ -5,6 +5,7 @@ import { Trash2 } from "lucide-react";
 import { useCallback } from "react";
 
 import { Select } from "#/components/select";
+import { NO_CAPTURE } from "#/lib/analytics";
 import type { InteractionKind } from "#/lib/impact";
 import {
 	formatCo2,
@@ -126,7 +127,11 @@ const History = () => {
 											e.kind
 										).toLowerCase()}
 										{Boolean(e.note) && (
-											<div className="text-ink-soft text-[11px]">{e.note}</div>
+											<div
+												className={`text-ink-soft text-[11px] ${NO_CAPTURE}`}
+											>
+												{e.note}
+											</div>
 										)}
 									</td>
 									<td className="p-3 text-right whitespace-nowrap tabular-nums">

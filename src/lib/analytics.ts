@@ -32,6 +32,15 @@ export type AnalyticsEvent =
 	| "api_token_revoked"
 	| "github_disconnected";
 
+/**
+ * Class for elements that show who someone is or what they keep here: their
+ * name and email, usage notes, token names, tokens and the prompts that hold
+ * them. PostHog records no clicks, rage clicks or dead clicks on or inside
+ * them. Signed-in tabs already send clicks without any text (setSignedIn), so
+ * this is the second safeguard, and the one that holds if that changes.
+ */
+export const NO_CAPTURE = "ph-no-capture";
+
 let client: Promise<PostHog> | undefined;
 
 /** Whether this tab is signed in, kept up to date by setSignedIn. */
@@ -42,9 +51,16 @@ let audience: Audience = "visitor";
  * from someone signed in or a visitor. The root route calls it whenever the
  * session changes; signing in and out call it straight away, so the page they
  * go to next is counted right.
+ *
+ * Signed in, clicks are sent without the text of what was clicked: signed-in
+ * pages show names, emails, notes and tokens, and a dead click on any of them
+ * would carry it. Links still say where they go.
  */
 export const setSignedIn = (signedIn: boolean): void => {
 	audience = signedIn ? "signed_in" : "visitor";
+	void client?.then((posthog) =>
+		posthog.set_config({ mask_all_text: signedIn })
+	);
 };
 
 /**
@@ -84,6 +100,8 @@ const beforeSend = (event: CaptureResult | null): CaptureResult | null => {
  * - web vitals without attribution, which would name page elements;
  * - visitors are never identified, so events are not tied to an account. They
  *   only say whether the tab was signed in (their `audience` property);
+ * - signed-in tabs send clicks without the clicked element's text, and
+ *   elements marked NO_CAPTURE send nothing at all;
  * - URLs are sent without query strings, which can hold tokens.
  *
  * Runs only on the live site, like the Worker's reports
@@ -118,6 +136,7 @@ export const initAnalytics = (): Promise<PostHog> | undefined => {
 			capture_exceptions: true,
 			capture_performance: { web_vitals: true, web_vitals_attribution: false },
 			capture_dead_clicks: true,
+			mask_all_text: audience === "signed_in",
 			disable_session_recording: true,
 			disable_surveys: true,
 			disable_external_dependency_loading: true,

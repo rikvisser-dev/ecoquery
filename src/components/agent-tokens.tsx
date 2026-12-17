@@ -5,6 +5,7 @@ import { useCallback, useId, useRef, useState } from "react";
 import { CopyBlock } from "#/components/copy-block";
 import { PixelIcon } from "#/components/pixel-icon";
 import { agentSetupPrompt } from "#/lib/agent-setup-prompt";
+import { NO_CAPTURE } from "#/lib/analytics";
 import { focusOnMount } from "#/lib/focus-on-mount";
 import { createApiTokenMutation, revokeApiTokenMutation } from "#/lib/queries";
 import { CLI_PACKAGE } from "#/lib/site";
@@ -174,7 +175,9 @@ const TokenRow = ({ token }: { token: Token }) => {
 		<li className="grid gap-2 border-b-2 px-3 py-2.5 last:border-b-0">
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
 				<span className="min-w-0 flex-1">
-					<span className="block font-bold [overflow-wrap:anywhere]">
+					<span
+						className={`block font-bold [overflow-wrap:anywhere] ${NO_CAPTURE}`}
+					>
 						{token.name}
 					</span>
 					<span className="text-ink-soft block text-[11px] tabular-nums">

@@ -13,7 +13,7 @@ import { BudgetField, GridPicker } from "#/components/estimate-fields";
 import { GitHubButton, useLeaveForGitHub } from "#/components/github-button";
 import { PasswordField } from "#/components/password-field";
 import { useAfterSignOut } from "#/lib/after-sign-out";
-import { track } from "#/lib/analytics";
+import { NO_CAPTURE, track } from "#/lib/analytics";
 import { authClient } from "#/lib/auth-client";
 import { budgetFrom, isValidBudget } from "#/lib/budget";
 import { focusOnMount } from "#/lib/focus-on-mount";
@@ -557,7 +557,13 @@ const GitHubConnection = ({
 
 	return (
 		<div className="grid gap-5 border-t-2 border-dashed pt-7">
-			<SubHeading note={githubNote({ connected, email, password })}>
+			<SubHeading
+				note={
+					<span className={NO_CAPTURE}>
+						{githubNote({ connected, email, password })}
+					</span>
+				}
+			>
 				GitHub
 			</SubHeading>
 			<Actions>
@@ -880,8 +886,10 @@ const DeleteAccount = ({
 					) : (
 						<p className="m-0 text-sm font-bold" id={questionId}>
 							Delete the account for{" "}
-							<span className="[overflow-wrap:anywhere]">{email}</span> and all
-							its usage data? This can&apos;t be undone.
+							<span className={`[overflow-wrap:anywhere] ${NO_CAPTURE}`}>
+								{email}
+							</span>{" "}
+							and all its usage data? This can&apos;t be undone.
 						</p>
 					)}
 					<Actions>
@@ -920,7 +928,7 @@ const Settings = () => {
 
 	return (
 		<div>
-			<div className="kicker">{user.email}</div>
+			<div className={`kicker ${NO_CAPTURE}`}>{user.email}</div>
 			<h1 className="display mt-3 mb-10 text-5xl sm:text-6xl">Settings</h1>
 
 			<div className="grid items-start gap-8 lg:grid-cols-[11rem_minmax(0,48rem)] lg:gap-12">
@@ -959,7 +967,9 @@ const Settings = () => {
 						description={
 							<>
 								You sign in with{" "}
-								<strong className="text-ink [overflow-wrap:anywhere]">
+								<strong
+									className={`text-ink [overflow-wrap:anywhere] ${NO_CAPTURE}`}
+								>
 									{user.email}
 								</strong>
 								.

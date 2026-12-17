@@ -6,7 +6,7 @@ import { useCallback, useId, useRef, useState } from "react";
 import { PixelIcon } from "#/components/pixel-icon";
 import { useDismiss } from "#/components/use-popover";
 import { useAfterSignOut } from "#/lib/after-sign-out";
-import { track } from "#/lib/analytics";
+import { NO_CAPTURE, track } from "#/lib/analytics";
 import { initials } from "#/lib/initials";
 
 /** Signed-in pages. Matched on the address so it flips in step with the other links. */
@@ -157,7 +157,7 @@ const AccountMenu = ({ user }: { user: User }) => {
 			<button
 				aria-controls={panelId}
 				aria-expanded={open}
-				className="account-trigger"
+				className={`account-trigger ${NO_CAPTURE}`}
 				onClick={toggle}
 				ref={triggerRef}
 				type="button"
@@ -178,7 +178,7 @@ const AccountMenu = ({ user }: { user: User }) => {
 					id={panelId}
 				>
 					<div className="account-panel">
-						<div className="border-b-2 px-3.5 py-3">
+						<div className={`border-b-2 px-3.5 py-3 ${NO_CAPTURE}`}>
 							<p className="m-0 truncate font-bold">{user.name}</p>
 							<p className="text-ink-soft m-0 truncate text-[11px]">
 								{user.email}
@@ -241,7 +241,7 @@ const MenuAccount = ({
 	}
 	return (
 		<div className="grid gap-4">
-			<div className="flex items-center gap-3">
+			<div className={`flex items-center gap-3 ${NO_CAPTURE}`}>
 				<span aria-hidden className="avatar avatar-lg">
 					{initials(user.name, user.email)}
 				</span>

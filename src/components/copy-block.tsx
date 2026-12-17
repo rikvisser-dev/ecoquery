@@ -1,5 +1,7 @@
 import { useCallback, useState } from "react";
 
+import { NO_CAPTURE } from "#/lib/analytics";
+
 /** Text to copy, such as a command or a prompt, with a Copy button. */
 export const CopyBlock = ({
 	label,
@@ -35,7 +37,7 @@ export const CopyBlock = ({
 				<p className="text-ink-soft m-0 text-[11px]">{hint}</p>
 			)}
 			<pre
-				className={`bg-shade m-0 border-2 p-3 text-[11px] leading-relaxed ${layout}`}
+				className={`bg-shade m-0 border-2 p-3 text-[11px] leading-relaxed ${layout} ${NO_CAPTURE}`}
 			>
 				{text}
 			</pre>
