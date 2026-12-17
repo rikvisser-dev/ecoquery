@@ -97,7 +97,7 @@ export const PAGES = {
 		path: "/privacy",
 		title: "Privacy · EcoQuery",
 		description:
-			"What EcoQuery stores and why. The public pages set no cookies, the text of your chats is never stored, and analytics are kept in the EU.",
+			"What EcoQuery stores and why. The site sets no cookies on its public pages, the text of your chats is never stored, and analytics are kept in the EU.",
 		shareText: "What EcoQuery stores about you, and what it doesn't.",
 		og: "home",
 	},
@@ -107,6 +107,14 @@ export const PAGES = {
 		description:
 			"The terms for using EcoQuery: estimates, not measurements; your account and what you log; fair use; and the dataset's CC BY 4.0 licence.",
 		shareText: "The terms for using EcoQuery.",
+		og: "home",
+	},
+	contact: {
+		path: "/contact",
+		title: "Contact · EcoQuery",
+		description:
+			"Ask a question, suggest a source or correction for the data, or report a problem. Messages go to RIVI Software, which runs EcoQuery.",
+		shareText: "Get in touch with the people behind EcoQuery.",
 		og: "home",
 	},
 } satisfies Record<string, PageMeta>;

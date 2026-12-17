@@ -45,18 +45,26 @@ const STORED = [
 	],
 	[
 		"Anonymous analytics",
-		"Which pages are visited and how quickly they load, clicks, the browser, an approximate location from the IP address, whether the visitor was signed in, and errors the site runs into. On signed-in pages, also that something was done, such as logging usage or making a token, but never what was logged. From agents using the EcoQuery MCP server: the agent app's name and version, which tools it calls, how long each call takes and whether it fails, but never what it sends or gets back. Sent through this site to PostHog in the EU without cookies, and never linked to your account or the usage you log.",
+		"Which pages are visited and how quickly they load, clicks, the browser, an approximate location from the IP address, whether the visitor was signed in, and errors the site runs into. Also that something was done, such as logging usage, making a token or sending a contact message, but never what was logged or written. From agents using the EcoQuery MCP server: the agent app's name and version, which tools it calls, how long each call takes and whether it fails, but never what it sends or gets back. Sent through this site to PostHog in the EU without cookies, and never linked to your account or the usage you log.",
 	],
 	[
 		"Password resets",
 		"If you ask for one, a single-use link is emailed to you through Cloudflare and expires after an hour.",
+	],
+	[
+		"Contact messages",
+		`If you use the contact form, your name, email address, the topic you pick and your message are emailed through Cloudflare to ${OPERATOR.name}'s inbox, so someone can reply. They are not kept in this site's database.`,
+	],
+	[
+		"Spam check on the contact form",
+		"The contact page loads Cloudflare Turnstile, which reads signals from your browser, such as your IP address and browser details, to tell people from bots. Most people never see it. When you send a message, this site asks Cloudflare whether the check passed, passing on your IP address. Cloudflare may set a strictly necessary cookie for the check. Nothing from it is kept on this site.",
 	],
 ];
 
 const PROCESSORS = [
 	[
 		"Cloudflare",
-		"Hosts the site and its database, sends password-reset email and counts requests for the limits above. Like any web server it sees your IP address and browser with each request, and it keeps request logs for 7 days to find faults. Cloudflare runs a worldwide network, so a request may be handled outside the EU.",
+		"Hosts the site and its database, sends password-reset email and contact form messages, runs the spam check on the contact form, and counts requests for the limits above. Like any web server it sees your IP address and browser with each request, and it keeps request logs for 7 days to find faults. Cloudflare runs a worldwide network, so a request may be handled outside the EU.",
 		"https://www.cloudflare.com/privacypolicy/",
 	],
 	[
@@ -68,7 +76,7 @@ const PROCESSORS = [
 
 const NOT_STORED = [
 	"The text of your chats. The ecoquery CLI reads export files on your own computer and sends only counts.",
-	"Advertising trackers or cookies for analytics. This site loads no third-party scripts or fonts.",
+	"Advertising trackers or cookies for analytics. Apart from Cloudflare's spam check on the contact page, this site loads no third-party scripts or fonts.",
 	"Payment details. There is nothing to pay for.",
 	"Anything from the share buttons. They are plain links: no social network hears about your visit unless you click one.",
 ];
@@ -87,8 +95,9 @@ const Privacy = () => (
 				, which is responsible for everything described on this page.
 			</p>
 			<p className="text-ink-soft mt-3 max-w-[38rem] text-[15px]">
-				The public pages need no account and set no cookies. They only send
-				anonymous visit and error statistics. If you sign up to track your own
+				The public pages need no account, and the site sets no cookies on them.
+				They only send anonymous visit and error statistics, and the contact
+				form runs a spam check by Cloudflare. If you sign up to track your own
 				usage, this is everything that is kept.
 			</p>
 		</header>
@@ -166,6 +175,19 @@ const Privacy = () => (
 					</a>
 					, not on {OPERATOR.name}&apos;s behalf.
 				</p>
+				<p className="text-ink-soft m-0 mt-4">
+					Cloudflare describes what its spam check reads, and what it uses it
+					for, in the{" "}
+					<a
+						className="link"
+						href="https://www.cloudflare.com/turnstile-privacy-policy/"
+						rel="noopener"
+					>
+						Turnstile privacy notice
+					</a>
+					: only to detect bots and improve Turnstile, not to identify or
+					profile anyone.
+				</p>
 			</div>
 		</section>
 
@@ -212,6 +234,10 @@ const Privacy = () => (
 					<a className="link" href={`mailto:${OPERATOR.privacyEmail}`}>
 						{OPERATOR.privacyEmail}
 					</a>
+					. For anything else, use the{" "}
+					<Link className="link" to="/contact">
+						contact form
+					</Link>
 					.
 				</p>
 			</div>

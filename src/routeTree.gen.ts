@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as CliDotmjsRouteImport } from './routes/cli[.]mjs'
+import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DataRouteImport } from './routes/data'
 import { Route as DataDotcsvRouteImport } from './routes/data[.]csv'
 import { Route as DataDotjsonRouteImport } from './routes/data[.]json'
@@ -50,6 +51,11 @@ const AuthedRoute = AuthedRouteImport.update({
 const CliDotmjsRoute = CliDotmjsRouteImport.update({
   id: '/cli.mjs',
   path: '/cli.mjs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DataRoute = DataRouteImport.update({
@@ -181,6 +187,7 @@ const ApiV1UsageRoute = ApiV1UsageRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/cli.mjs': typeof CliDotmjsRoute
+  '/contact': typeof ContactRoute
   '/data': typeof DataRoute
   '/data.csv': typeof DataDotcsvRoute
   '/data.json': typeof DataDotjsonRoute
@@ -210,6 +217,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cli.mjs': typeof CliDotmjsRoute
+  '/contact': typeof ContactRoute
   '/data': typeof DataRoute
   '/data.csv': typeof DataDotcsvRoute
   '/data.json': typeof DataDotjsonRoute
@@ -241,6 +249,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authed': typeof AuthedRouteWithChildren
   '/cli.mjs': typeof CliDotmjsRoute
+  '/contact': typeof ContactRoute
   '/data': typeof DataRoute
   '/data.csv': typeof DataDotcsvRoute
   '/data.json': typeof DataDotjsonRoute
@@ -272,6 +281,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/cli.mjs'
+    | '/contact'
     | '/data'
     | '/data.csv'
     | '/data.json'
@@ -301,6 +311,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/cli.mjs'
+    | '/contact'
     | '/data'
     | '/data.csv'
     | '/data.json'
@@ -331,6 +342,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authed'
     | '/cli.mjs'
+    | '/contact'
     | '/data'
     | '/data.csv'
     | '/data.json'
@@ -362,6 +374,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthedRoute: typeof AuthedRouteWithChildren
   CliDotmjsRoute: typeof CliDotmjsRoute
+  ContactRoute: typeof ContactRoute
   DataRoute: typeof DataRoute
   DataDotcsvRoute: typeof DataDotcsvRoute
   DataDotjsonRoute: typeof DataDotjsonRoute
@@ -404,6 +417,13 @@ declare module '@tanstack/react-router' {
       path: '/cli.mjs'
       fullPath: '/cli.mjs'
       preLoaderRoute: typeof CliDotmjsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/data': {
@@ -609,6 +629,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthedRoute: AuthedRouteWithChildren,
   CliDotmjsRoute: CliDotmjsRoute,
+  ContactRoute: ContactRoute,
   DataRoute: DataRoute,
   DataDotcsvRoute: DataDotcsvRoute,
   DataDotjsonRoute: DataDotjsonRoute,

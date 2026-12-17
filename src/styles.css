@@ -827,7 +827,8 @@
     text-transform: uppercase;
   }
   .field input:not([type="range"]),
-  .field select {
+  .field select,
+  .field textarea {
     font: 400 13px/1.4 var(--font-mono);
     font-stretch: 87.5%;
     letter-spacing: 0;
@@ -840,9 +841,15 @@
     min-width: 0;
   }
   .field input:focus-visible,
-  .field select:focus-visible {
+  .field select:focus-visible,
+  .field textarea:focus-visible {
     outline: 3px solid var(--color-stamp);
     outline-offset: 0;
+  }
+  .field textarea {
+    min-height: 12rem;
+    resize: vertical;
+    line-height: 1.6;
   }
   .field-hint {
     color: var(--color-ink-soft);

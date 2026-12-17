@@ -13,6 +13,7 @@ import {
 	listApiTokens,
 	revokeApiToken,
 } from "#/server/api-tokens";
+import { sendContactMessage } from "#/server/contact";
 import { disconnectGitHub, getSignInMethods } from "#/server/sign-in-methods";
 import {
 	addManualEntry,
@@ -162,6 +163,13 @@ export const deleteEntryMutation = mutationOptions({
 export const deleteMyUsageMutation = mutationOptions({
 	mutationFn: () => deleteMyUsage(),
 	meta: { invalidates: [USAGE], event: "usage_cleared" },
+});
+
+/** Changes no data on the site: the message is emailed. */
+export const sendContactMessageMutation = mutationOptions({
+	mutationFn: (message: DataOf<typeof sendContactMessage>) =>
+		sendContactMessage({ data: message }),
+	meta: { event: "contact_message_sent" },
 });
 
 /** Only carbon depends on the grid, and pages work that out from settings. */

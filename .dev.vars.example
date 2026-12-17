@@ -4,3 +4,6 @@ BETTER_AUTH_SECRET= # npx -y @better-auth/cli secret
 # From a GitHub OAuth app whose callback URL is http://localhost:3000/api/auth/callback/github (see README.md)
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
+# Secret of the "EcoQuery contact form" Turnstile widget (Cloudflare dashboard > Turnstile).
+# Without it the contact form can't send.
+TURNSTILE_SECRET=

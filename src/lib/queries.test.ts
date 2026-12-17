@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type * as ApiTokens from "#/server/api-tokens";
 import { listApiTokens } from "#/server/api-tokens";
+import type * as Contact from "#/server/contact";
 import type * as SignInMethods from "#/server/sign-in-methods";
 import { getSignInMethods } from "#/server/sign-in-methods";
 import {
@@ -35,6 +36,7 @@ import {
 	revokeApiTokenMutation,
 	saveRoleMutation,
 	saveSettingsMutation,
+	sendContactMessageMutation,
 	settingsQuery,
 	signInMethodsQuery,
 } from "./queries";
@@ -65,6 +67,9 @@ vi.mock<Stubbed<typeof ApiTokens>>(import("#/server/api-tokens"), () => ({
 	createApiToken: answersEmpty(),
 	listApiTokens: answersEmpty(),
 	revokeApiToken: answersEmpty(),
+}));
+vi.mock<Stubbed<typeof Contact>>(import("#/server/contact"), () => ({
+	sendContactMessage: answersEmpty(),
 }));
 vi.mock<Stubbed<typeof SignInMethods>>(
 	import("#/server/sign-in-methods"),
@@ -205,6 +210,19 @@ const WRITES: {
 		save: (client) => mutate(client, disconnectGitHubMutation, undefined),
 		changes: ["signInMethods"],
 		event: "github_disconnected",
+	},
+	{
+		write: "sending a contact message",
+		save: (client) =>
+			mutate(client, sendContactMessageMutation, {
+				name: "Ada",
+				email: "ada@example.com",
+				topic: "question",
+				message: "Hello",
+				turnstileToken: "0.token",
+			}),
+		changes: [],
+		event: "contact_message_sent",
 	},
 ];
 

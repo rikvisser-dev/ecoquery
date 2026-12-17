@@ -74,6 +74,9 @@ const RootLayout = () => {
 						</span>
 					</span>
 					<span className="flex flex-wrap gap-x-6 gap-y-2">
+						<Link className="link" to="/contact">
+							Contact
+						</Link>
 						<Link className="link" to="/privacy">
 							Privacy
 						</Link>
