@@ -41,6 +41,30 @@ export interface McpTools {
 	log: (input: unknown) => Promise<string>;
 }
 
+/** One tool call, as told to an McpObserver. */
+export interface ToolCallReport {
+	durationMs: number;
+	/** Set when the tool failed: what it threw, and the message the agent got back. */
+	failure?: { error: unknown; message: string };
+	name: string;
+}
+
+/**
+ * Hears what the server did with each message, for analytics. Told only what
+ * happened, never the tools' arguments or results, which hold the user's data.
+ */
+export interface McpObserver {
+	calledTool?: (call: ToolCallReport) => void;
+	/** A call to a tool this server doesn't have. */
+	calledUnknownTool?: (name: string) => void;
+	/** An initialize handshake: the client as it named itself, and the version agreed on. */
+	initialized?: (handshake: {
+		client: { name?: string; version?: string };
+		protocolVersion: string;
+	}) => void;
+	listedTools?: (names: string[]) => void;
+}
+
 const TOOLS = [
 	{
 		name: "log_usage",
@@ -206,37 +230,78 @@ const errorText = (error: unknown): string => {
 	return error instanceof Error ? error.message : "Something went wrong.";
 };
 
+type ToolRunner = (
+	tools: McpTools,
+	args: unknown
+) => Promise<string | string[]>;
+
+/** Each tool's work. Throws for bad arguments, like the tools themselves. */
+const RUNNERS = new Map<string, ToolRunner>([
+	["log_usage", async (tools, args) => await tools.log(args)],
+	[
+		"get_footprint",
+		async (tools, args) => await tools.footprint(footprintSchema.parse(args)),
+	],
+	[
+		"export_usage",
+		async (tools, args) => await tools.export(exportToolSchema.parse(args)),
+	],
+	["list_kinds", () => Promise.resolve(describeKinds())],
+]);
+
+/** Runs a tool. Returns null for one this server doesn't have. */
 const callTool = async (
 	tools: McpTools,
 	name: unknown,
-	args: unknown
+	args: unknown,
+	observer: McpObserver
 ): Promise<ReturnType<typeof text> | null> => {
-	try {
-		if (name === "log_usage") {
-			return text(await tools.log(args ?? {}));
-		}
-		if (name === "get_footprint") {
-			return text(await tools.footprint(footprintSchema.parse(args ?? {})));
-		}
-		if (name === "export_usage") {
-			return text(await tools.export(exportToolSchema.parse(args ?? {})));
-		}
-		if (name === "list_kinds") {
-			return text(describeKinds());
-		}
+	if (typeof name !== "string") {
 		return null;
+	}
+	const run = RUNNERS.get(name);
+	if (!run) {
+		observer.calledUnknownTool?.(name);
+		return null;
+	}
+	const start = Date.now();
+	try {
+		const result = text(await run(tools, args ?? {}));
+		observer.calledTool?.({ name, durationMs: Date.now() - start });
+		return result;
 	} catch (error) {
 		// Tool errors go back as results, so the agent can read and fix them.
-		return text(errorText(error), true);
+		const message = errorText(error);
+		observer.calledTool?.({
+			name,
+			durationMs: Date.now() - start,
+			failure: { error, message },
+		});
+		return text(message, true);
 	}
 };
 
-const initialize = (params: Record<string, unknown> | undefined) => {
+/** A string from the client, or undefined for anything else. */
+const stringOrUndefined = (value: unknown): string | undefined =>
+	typeof value === "string" ? value : undefined;
+
+const initialize = (
+	params: Record<string, unknown> | undefined,
+	observer: McpObserver
+) => {
 	const asked = params?.protocolVersion;
 	const protocolVersion =
 		typeof asked === "string" && SUPPORTED_VERSIONS.includes(asked)
 			? asked
 			: SUPPORTED_VERSIONS[0];
+	const clientInfo = isObject(params?.clientInfo) ? params.clientInfo : {};
+	observer.initialized?.({
+		client: {
+			name: stringOrUndefined(clientInfo.name),
+			version: stringOrUndefined(clientInfo.version),
+		},
+		protocolVersion,
+	});
 	return {
 		protocolVersion,
 		capabilities: { tools: { listChanged: false } },
@@ -251,7 +316,8 @@ const initialize = (params: Record<string, unknown> | undefined) => {
  */
 export const handleMcpMessage = async (
 	message: unknown,
-	tools: McpTools
+	tools: McpTools,
+	observer: McpObserver = {}
 ): Promise<JsonRpcResponse | null> => {
 	if (!isRequest(message)) {
 		const isClientResponse =
@@ -265,16 +331,22 @@ export const handleMcpMessage = async (
 		return null;
 	}
 	if (method === "initialize") {
-		return ok(id, initialize(params));
+		return ok(id, initialize(params, observer));
 	}
 	if (method === "ping") {
 		return ok(id, {});
 	}
 	if (method === "tools/list") {
+		observer.listedTools?.(TOOLS.map((tool) => tool.name));
 		return ok(id, { tools: TOOLS });
 	}
 	if (method === "tools/call") {
-		const result = await callTool(tools, params?.name, params?.arguments);
+		const result = await callTool(
+			tools,
+			params?.name,
+			params?.arguments,
+			observer
+		);
 		return result
 			? ok(id, result)
 			: fail(id, ERROR.invalidParams, `Unknown tool: ${String(params?.name)}`);

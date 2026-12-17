@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { describeEntry, describeFootprint } from "#/lib/agent-log";
+import type { McpTools } from "#/lib/mcp";
 import { handleMcpMessage, parseMcpBody } from "#/lib/mcp";
 import {
 	describeExport,
@@ -15,6 +16,7 @@ import {
 	logAgentUsage,
 	userGridIntensity,
 } from "#/server/agent";
+import { mcpAnalytics } from "#/server/mcp-analytics";
 
 const ALLOW = { allow: "POST" };
 
@@ -22,6 +24,8 @@ const ALLOW = { allow: "POST" };
  * The MCP endpoint (Streamable HTTP, stateless, JSON replies only). Clients
  * send an API token as a bearer token. GET would open a server-sent event
  * stream, which this server doesn't offer, so it gets 405 as the spec says.
+ * The Mcp-Session-Id it hands out at initialize is only for analytics
+ * (src/server/mcp-analytics.ts): requests work the same without it.
  */
 export const Route = createFileRoute("/mcp")({
 	server: {
@@ -35,7 +39,7 @@ export const Route = createFileRoute("/mcp")({
 					if ("error" in parsed) {
 						return Response.json(parsed.error, { status: 400 });
 					}
-					const reply = await handleMcpMessage(parsed.message, {
+					const tools: McpTools = {
 						log: async (input) => {
 							const [entry, gPerKwh] = await Promise.all([
 								logAgentUsage(agentUser, input),
@@ -53,9 +57,15 @@ export const Route = createFileRoute("/mcp")({
 							});
 							return [describeExport(data), formatExport(data, format)];
 						},
-					});
+					};
+					const analytics = mcpAnalytics(request);
+					const reply = await handleMcpMessage(
+						parsed.message,
+						tools,
+						analytics.observer
+					);
 					return reply
-						? Response.json(reply)
+						? Response.json(reply, { headers: await analytics.replyHeaders() })
 						: new Response(null, { status: 202 });
 				} catch (error) {
 					return errorResponse(error);
