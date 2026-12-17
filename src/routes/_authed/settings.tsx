@@ -8,10 +8,12 @@ import type { FormEvent, MouseEvent, ReactNode } from "react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { AgentTokens } from "#/components/agent-tokens";
+import { Checkbox } from "#/components/checkbox";
 import { CopyBlock } from "#/components/copy-block";
 import { BudgetField, GridPicker } from "#/components/estimate-fields";
 import { GitHubButton, useLeaveForGitHub } from "#/components/github-button";
 import { PasswordField } from "#/components/password-field";
+import { RecordingsSwitch } from "#/components/recordings-banner";
 import { useAfterSignOut } from "#/lib/after-sign-out";
 import { NO_CAPTURE, track } from "#/lib/analytics";
 import { authClient } from "#/lib/auth-client";
@@ -37,6 +39,7 @@ const SECTIONS = [
 	{ id: "estimates", label: "Estimates" },
 	{ id: "agents", label: "Agents" },
 	{ id: "your-data", label: "Your data" },
+	{ id: "privacy", label: "Privacy" },
 	{ id: "account", label: "Account" },
 	{ id: "danger-zone", label: "Danger zone" },
 ] as const;
@@ -392,6 +395,65 @@ const ProfileForm = ({
 				<StatusLine status={status} />
 			</Actions>
 		</form>
+	);
+};
+
+/**
+ * Whether PostHog is told who this is. Saved as soon as it's ticked; the
+ * session reloads, and the root route then forgets or identifies the person
+ * in PostHog (setPerson in src/lib/analytics.ts).
+ */
+const AnalyticsAnonymity = ({
+	anonymous,
+	onSaved,
+}: {
+	anonymous: boolean;
+	onSaved: () => Promise<void>;
+}) => {
+	const [checked, setChecked] = useState(anonymous);
+	const [status, setStatus] = useState<Status>(null);
+	const [pending, setPending] = useState(false);
+
+	const onChange = useCallback(
+		async (next: boolean) => {
+			setChecked(next);
+			setPending(true);
+			setStatus(null);
+			const { error } = await authClient
+				.updateUser({ analyticsAnonymous: next })
+				.finally(() => setPending(false));
+			if (error) {
+				setChecked(!next);
+				setStatus({ ok: false, text: error.message ?? "Could not save." });
+				return;
+			}
+			await onSaved();
+			track("analytics_anonymity_saved", { anonymous: next });
+			setStatus({ ok: true, text: "Saved ✓" });
+		},
+		[onSaved]
+	);
+
+	return (
+		<div className="grid gap-3">
+			<SubHeading note="Signed in, your visits are tied to your account in our analytics, with your name and email, so we can see how people use EcoQuery over time. Tick this to keep them anonymous instead: we'll still count them, but not know they're yours.">
+				Analytics
+			</SubHeading>
+			<Actions>
+				<Checkbox
+					checked={checked}
+					name="analytics-anonymous"
+					onChange={(next) => {
+						if (!pending) {
+							void onChange(next);
+						}
+					}}
+				>
+					Keep my analytics anonymous
+				</Checkbox>
+				<StatusLine status={status} />
+			</Actions>
+		</div>
 	);
 };
 
@@ -961,6 +1023,20 @@ const Settings = () => {
 					>
 						<UsageImport />
 						<UsageExport />
+					</Panel>
+
+					<Panel
+						description="What our analytics learns about you. Your notes, tokens and anything else you type are never part of it."
+						id="privacy"
+						title="Privacy"
+					>
+						<AnalyticsAnonymity
+							anonymous={user.analyticsAnonymous}
+							onSaved={reloadSession}
+						/>
+						<RecordingsSwitch
+							heading={<SubHeading>Session recordings</SubHeading>}
+						/>
 					</Panel>
 
 					<Panel

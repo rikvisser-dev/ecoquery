@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { describeEntry, describeFootprint } from "#/lib/agent-log";
 import type { McpTools } from "#/lib/mcp";
 import { handleMcpMessage, parseMcpBody } from "#/lib/mcp";
+import { usageEventProperties } from "#/lib/usage-event";
 import {
 	describeExport,
 	formatExport,
@@ -17,6 +18,7 @@ import {
 	userGridIntensity,
 } from "#/server/agent";
 import { mcpAnalytics } from "#/server/mcp-analytics";
+import { capturePersonEvent } from "#/server/person-analytics";
 
 const ALLOW = { allow: "POST" };
 
@@ -45,6 +47,10 @@ export const Route = createFileRoute("/mcp")({
 								logAgentUsage(agentUser, input),
 								userGridIntensity(agentUser),
 							]);
+							capturePersonEvent(request, agentUser, "usage_logged", {
+								...usageEventProperties({ ...entry, source: "agent" }),
+								via: "mcp",
+							});
 							return describeEntry(entry, gPerKwh);
 						},
 						footprint: async ({ days }) =>
@@ -58,7 +64,7 @@ export const Route = createFileRoute("/mcp")({
 							return [describeExport(data), formatExport(data, format)];
 						},
 					};
-					const analytics = mcpAnalytics(request);
+					const analytics = mcpAnalytics(request, agentUser);
 					const reply = await handleMcpMessage(
 						parsed.message,
 						tools,

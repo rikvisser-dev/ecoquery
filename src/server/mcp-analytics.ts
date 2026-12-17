@@ -3,8 +3,9 @@
  * call, how long calls take and why they fail, and which agent apps connect.
  * https://posthog.com/docs/mcp-analytics
  *
- * As anonymous as the site's other analytics (src/lib/analytics.ts):
- * - no person or account: events have no distinct id, so no person profile;
+ * Like the site's other analytics (src/lib/analytics.ts):
+ * - tied to the token's owner by account id, unless they keep their
+ *   analytics anonymous: then events have no distinct id and no person;
  * - never the tools' arguments or results, which hold the user's usage;
  * - the tools are listed as they are. The SDK's extra arguments (context,
  *   llm_model, conversation_id) are left out: they would ask the agent what
@@ -22,6 +23,7 @@ import { POSTHOG_KEY } from "#/lib/analytics";
 import { ExpectedError } from "#/lib/expected-error";
 import type { McpObserver } from "#/lib/mcp";
 import { SERVER_INFO } from "#/lib/mcp";
+import type { AgentUser } from "#/server/agent";
 import { ApiError } from "#/server/agent";
 import { reportServerError } from "#/server/error-reporting";
 import { POSTHOG_API_HOST } from "#/server/posthog-proxy";
@@ -97,9 +99,19 @@ export interface McpAnalytics {
 	replyHeaders: () => Promise<Record<string, string> | undefined>;
 }
 
-/** Analytics for one request to /mcp. */
-export const mcpAnalytics = (request: Request): McpAnalytics => {
+/**
+ * Analytics for one request to /mcp, tied to the token's owner unless they
+ * keep their analytics anonymous (src/server/person-analytics.ts).
+ */
+export const mcpAnalytics = (
+	request: Request,
+	agentUser: AgentUser
+): McpAnalytics => {
 	const { headers } = request;
+	// Without a distinct id the SDK sends personless events, as before
+	const distinctId = agentUser.analyticsAnonymous
+		? undefined
+		: agentUser.userId;
 	const token = headers.get(SESSION_HEADER) ?? undefined;
 	const agentApp = {
 		clientUserAgent: headers.get("user-agent") ?? undefined,
@@ -125,6 +137,7 @@ export const mcpAnalytics = (request: Request): McpAnalytics => {
 		return {
 			...agentApp,
 			...posthog.resolveSession({ sessionId: token }),
+			distinctId,
 			protocolVersion:
 				headers.get("mcp-protocol-version") ?? decoded?.protocolVersion,
 			properties: { ...serverProperties, ...client },
@@ -141,6 +154,7 @@ export const mcpAnalytics = (request: Request): McpAnalytics => {
 				send((posthog) =>
 					posthog.captureInitialize({
 						...agentApp,
+						distinctId,
 						properties: serverProperties,
 						sessionId,
 						sessionSource: "transport",

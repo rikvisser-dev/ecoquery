@@ -1,0 +1,1 @@
+ALTER TABLE `user` ADD `analytics_anonymous` integer DEFAULT false NOT NULL;

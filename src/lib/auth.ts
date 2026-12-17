@@ -83,6 +83,14 @@ export const auth = betterAuth({
 		additionalFields: {
 			// Set on sign-up below; users can't choose it.
 			shard: { type: "number", required: false, input: false },
+			// Settings → Privacy: keeps this person's analytics anonymous
+			// (src/lib/analytics.ts). Changed with updateUser.
+			analyticsAnonymous: {
+				type: "boolean",
+				required: false,
+				defaultValue: false,
+				input: true,
+			},
 		},
 		// Lets signed-in users delete their own account from Settings
 		deleteUser: {

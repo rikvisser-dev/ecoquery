@@ -6,8 +6,9 @@ import {
 	queryOptions,
 } from "@tanstack/react-query";
 
-import type { AnalyticsEvent } from "#/lib/analytics";
+import type { AnalyticsEvent, EventProperties } from "#/lib/analytics";
 import { captureError, track } from "#/lib/analytics";
+import { usageEventProperties } from "#/lib/usage-event";
 import {
 	createApiToken,
 	listApiTokens,
@@ -40,6 +41,8 @@ declare module "@tanstack/react-query" {
 			invalidates?: readonly QueryKey[];
 			/** Sent to analytics once the write has succeeded. */
 			event?: AnalyticsEvent;
+			/** What the event says about the write, from its variables. */
+			eventProperties?: (variables: unknown) => EventProperties;
 		};
 	}
 }
@@ -64,10 +67,14 @@ export const createQueryClient = (): QueryClient =>
 			// Queries a write changed refetch if a page shows them, and the
 			// mutation stays pending until they have. Pages not on screen drop
 			// their copy instead, so none can show data from before the write.
-			onSuccess: (_data, _variables, _onMutateResult, mutation, { client }) => {
-				const { event, invalidates = [] } = mutation.meta ?? {};
+			onSuccess: (_data, variables, _onMutateResult, mutation, { client }) => {
+				const {
+					event,
+					eventProperties,
+					invalidates = [],
+				} = mutation.meta ?? {};
 				if (event) {
-					track(event);
+					track(event, eventProperties?.(variables));
 				}
 				return Promise.all(
 					invalidates.map((queryKey) => {
@@ -152,7 +159,15 @@ type DataOf<TServerFn> = TServerFn extends (options: {
 export const addManualEntryMutation = mutationOptions({
 	mutationFn: (entry: DataOf<typeof addManualEntry>) =>
 		addManualEntry({ data: entry }),
-	meta: { invalidates: [USAGE], event: "usage_logged" },
+	meta: {
+		invalidates: [USAGE],
+		event: "usage_logged",
+		eventProperties: (entry) =>
+			usageEventProperties({
+				...(entry as DataOf<typeof addManualEntry>),
+				source: "form",
+			}),
+	},
 });
 
 export const deleteEntryMutation = mutationOptions({
@@ -183,7 +198,11 @@ export const saveSettingsMutation = mutationOptions({
 export const saveRoleMutation = mutationOptions({
 	mutationFn: (role: DataOf<typeof saveRole>["role"]) =>
 		saveRole({ data: { role } }),
-	meta: { invalidates: [SETTINGS], event: "role_saved" },
+	meta: {
+		invalidates: [SETTINGS],
+		event: "role_saved",
+		eventProperties: (role) => ({ role: String(role ?? "none") }),
+	},
 });
 
 export const createApiTokenMutation = mutationOptions({

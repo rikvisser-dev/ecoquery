@@ -58,6 +58,8 @@ const primary = drizzle(env.DB, { schema });
 
 /** Whose usage a request is about, and which database holds it. */
 export interface AgentUser {
+	/** Settings → Privacy: analytics about them stays anonymous */
+	analyticsAnonymous: boolean;
 	shard: number;
 	userId: string;
 }
@@ -79,6 +81,7 @@ const findToken = (client: typeof db, tokenHash: string) =>
 			userId: apiToken.userId,
 			lastUsedAt: apiToken.lastUsedAt,
 			shard: user.shard,
+			analyticsAnonymous: user.analyticsAnonymous,
 		})
 		.from(apiToken)
 		.innerJoin(user, eq(user.id, apiToken.userId))
@@ -113,7 +116,11 @@ export const authenticate = async (request: Request): Promise<AgentUser> => {
 				.run()
 		);
 	}
-	return { userId: row.userId, shard: toShard(row.shard) };
+	return {
+		userId: row.userId,
+		shard: toShard(row.shard),
+		analyticsAnonymous: row.analyticsAnonymous,
+	};
 };
 
 const limitWrite = async (userId: string): Promise<void> => {

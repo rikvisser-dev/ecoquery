@@ -8,6 +8,7 @@ import { ShareBar } from "#/components/share-bar";
 import { DATASET, DATASET_COMPILED, SOURCE_COUNT } from "#/data";
 import type { Datum, SourceType, Topic } from "#/data/schema";
 import { formatAlso, formatValue, SOURCE_TYPES, TOPICS } from "#/data/schema";
+import { track } from "#/lib/analytics";
 import {
 	DATASET_LICENSE,
 	datasetStructuredData,
@@ -156,10 +157,18 @@ const DataPage = () => {
 						</Link>
 					</p>
 					<div className="mt-7 flex flex-wrap items-center gap-3">
-						<a className="btn-secondary" href="/data.json">
+						<a
+							className="btn-secondary"
+							href="/data.json"
+							onClick={() => track("dataset_downloaded", { format: "json" })}
+						>
 							Download JSON
 						</a>
-						<a className="btn-secondary" href="/data.csv">
+						<a
+							className="btn-secondary"
+							href="/data.csv"
+							onClick={() => track("dataset_downloaded", { format: "csv" })}
+						>
 							Download CSV
 						</a>
 						<span className="data">

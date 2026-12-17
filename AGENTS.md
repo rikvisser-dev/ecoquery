@@ -34,7 +34,7 @@ The dataset (`src/data/ai-impact.json`, schema in `src/data/schema.ts`) and the 
 
 ## Privacy and security
 
-- **Analytics stays anonymous.** PostHog runs cookieless and never identifies anyone. Anything new that shows someone's own data (names, emails, usage notes, tokens) gets `NO_CAPTURE` from `src/lib/analytics.ts`. Event properties say only that something happened, never what someone typed.
+- **Analytics identifies signed-in people, never what they type.** PostHog gets the account id, name and email of signed-in people unless they tick **Keep my analytics anonymous** in Settings → Privacy; visitors stay anonymous, and the site stays cookieless until someone allows session recordings. Anything new that shows someone's own data (names, emails, usage notes, tokens) gets `NO_CAPTURE` from `src/lib/analytics.ts`. Event properties are picked values and counts, never typed text: pass free text from agents through `usageEventProperties` or leave it out. Update the privacy page (`src/routes/privacy.tsx`) when analytics starts collecting something new.
 - **CSRF:** keep `createCsrfMiddleware` in `requestMiddleware` in `src/start.ts`. A custom `createStart` drops TanStack's default check, so removing it opens server functions to other sites.
 - **Rate limits:** new write paths count against `WRITE_LIMITER`; new public forms get their own limiter and Turnstile, like `/contact`. Rate-limit namespace IDs are shared across the whole Cloudflare account: EcoQuery uses `42xx`, and before adding one, check that no other Worker in the account uses it.
 - **Chat exports never pass through a model or the server**: the CLI reads them locally and sends only daily counts per model.
