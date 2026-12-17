@@ -223,7 +223,7 @@ const ContactAside = () => (
 				<a className="link" href={OPERATOR.url} rel="noopener">
 					{OPERATOR.name}
 				</a>
-				. Messages are emailed to its inbox and not stored on this site.{" "}
+				. Messages go to its support system, not this site&rsquo;s database.{" "}
 				<Link className="link" to="/privacy">
 					Privacy
 				</Link>

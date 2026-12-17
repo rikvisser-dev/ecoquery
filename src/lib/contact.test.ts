@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import type { ContactMessageInput } from "#/lib/contact";
-import { contactEmail, contactMessageSchema } from "#/lib/contact";
+import {
+	contactEmail,
+	contactMessageSchema,
+	supsysSubmission,
+} from "#/lib/contact";
 import {
 	CONTACT_LIMITS,
+	CONTACT_TOPIC_KEYS,
+	CONTACT_TOPICS,
 	contactFormProblem,
 	topicParam,
 } from "#/lib/contact-form";
@@ -108,12 +114,60 @@ describe(contactEmail, () => {
 		expect(text).toContain(MESSAGE.message);
 	});
 
-	it("sends each topic to the inbox that handles it", () => {
-		expect(emailFor({ topic: "question" }).to).toBe("info@ecoquery.eu");
-		expect(emailFor({ topic: "data" }).to).toBe("info@ecoquery.eu");
-		expect(emailFor({ topic: "problem" }).to).toBe("support@ecoquery.eu");
+	it("sends each topic to the Supsys inbox that handles it", () => {
+		expect(emailFor({ topic: "question" }).to).toBe("support@rivi.software");
+		expect(emailFor({ topic: "data" }).to).toBe("support@rivi.software");
+		expect(emailFor({ topic: "problem" }).to).toBe("support@rivi.software");
+		expect(emailFor({ topic: "other" }).to).toBe("support@rivi.software");
 		// The address the privacy page gives for using your rights
 		expect(emailFor({ topic: "privacy" }).to).toBe("privacy@rivi.software");
+	});
+});
+
+const submissionFor = (overrides: Partial<ContactMessageInput>, ip?: string) =>
+	supsysSubmission(
+		contactMessageSchema.parse({ ...MESSAGE, ...overrides }),
+		ip
+	);
+
+describe(supsysSubmission, () => {
+	it("makes the visitor the conversation's contact", () => {
+		expect(submissionFor({})).toMatchObject({
+			email: "ada@example.com",
+			name: "Ada Lovelace",
+			message: MESSAGE.message,
+			form: "EcoQuery",
+		});
+	});
+
+	it("names the topic in the subject and above the message", () => {
+		const submission = submissionFor({ topic: "data" });
+		expect(submission.subject).toBe(
+			"A source or correction for the data, from Ada Lovelace"
+		);
+		expect(submission.details).toStrictEqual([
+			{ label: "Topic", value: "A source or correction for the data" },
+		]);
+	});
+
+	it("passes the visitor's IP address on for the block list, when there is one", () => {
+		expect(submissionFor({}, "203.0.113.7").ip).toBe("203.0.113.7");
+		expect(submissionFor({})).not.toHaveProperty("ip");
+	});
+
+	it("never carries the Turnstile token", () => {
+		expect(JSON.stringify(submissionFor({}))).not.toContain(
+			MESSAGE.turnstileToken
+		);
+	});
+});
+
+describe("which topics go through Supsys's forms API", () => {
+	it("emails privacy requests to Supsys's Privacy mailbox, and hands it everything else", () => {
+		const viaForms = CONTACT_TOPIC_KEYS.filter(
+			(topic) => CONTACT_TOPICS[topic].viaForms
+		);
+		expect(viaForms).toStrictEqual(["question", "data", "problem", "other"]);
 	});
 });
 

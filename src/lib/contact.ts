@@ -6,6 +6,8 @@ import {
 	CONTACT_TOPICS,
 } from "#/lib/contact-form";
 import { SITE_URL } from "#/lib/site";
+import type { SupsysSubmission } from "#/lib/supsys";
+import { SUPSYS_FORM_NAME } from "#/lib/supsys";
 import { MAX_TURNSTILE_TOKEN_LENGTH } from "#/lib/turnstile";
 
 /**
@@ -39,22 +41,39 @@ export type ContactMessage = z.output<typeof contactMessageSchema>;
 /** Sent from the address password resets come from. */
 const FROM = { name: "EcoQuery contact form", email: "no-reply@ecoquery.eu" };
 
+const subjectFor = ({ name, topic }: ContactMessage) =>
+	`${CONTACT_TOPICS[topic].label}, from ${name}`;
+
 /**
- * The email a message becomes. Plain text only, so nothing a visitor types
+ * The message as Supsys's forms API takes it: the visitor becomes the
+ * conversation's contact, with the topic written above the message.
+ */
+export const supsysSubmission = (
+	message: ContactMessage,
+	ip: string | undefined
+): SupsysSubmission => ({
+	email: message.email,
+	name: message.name,
+	subject: subjectFor(message),
+	message: message.message,
+	details: [{ label: "Topic", value: CONTACT_TOPICS[message.topic].label }],
+	form: SUPSYS_FORM_NAME,
+	...(ip ? { ip } : {}),
+});
+
+/**
+ * The email a message becomes, for a topic Supsys's forms API doesn't take,
+ * or when it is down. Plain text only, so nothing a visitor types
  * can turn into markup. Replying answers the visitor.
  */
-export const contactEmail = ({
-	name,
-	email,
-	topic,
-	message,
-}: ContactMessage) => {
+export const contactEmail = (contact: ContactMessage) => {
+	const { name, email, topic, message } = contact;
 	const { label, inbox } = CONTACT_TOPICS[topic];
 	return {
 		from: FROM,
 		to: inbox,
 		replyTo: { name, email },
-		subject: `${label}, from ${name}`,
+		subject: subjectFor(contact),
 		text: [
 			`From: ${name} <${email}>`,
 			`Topic: ${label}`,

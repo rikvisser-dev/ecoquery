@@ -87,6 +87,10 @@ export default defineConfig(({ mode }) => ({
 			// has the widget's public sitekey). One widget serves production and
 			// localhost; the server only accepts tokens made on its own hostname.
 			TURNSTILE_SECRET: bindings.secret(),
+			// Hands contact form messages to Supsys (src/lib/supsys.ts): the same
+			// value as Supsys's FORMS_API_TOKEN. Empty locally, where messages
+			// are emailed instead.
+			SUPSYS_FORMS_TOKEN: bindings.secret(),
 		},
 	},
 }));
