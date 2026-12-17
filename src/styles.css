@@ -232,10 +232,7 @@
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
   }
-  .link:hover {
-    background: var(--color-ink);
-    color: var(--color-paper);
-  }
+  /* .link:hover is at the end of the file, outside the layers. */
 
   .panel {
     background: var(--color-card);
@@ -1830,4 +1827,10 @@
   ::view-transition-new(*) {
     animation: none !important;
   }
+}
+
+/* Unlayered so it beats text-* utilities on the same link. */
+.link:hover {
+  background: var(--color-ink);
+  color: var(--color-paper);
 }
