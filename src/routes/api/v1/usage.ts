@@ -41,9 +41,6 @@ export const Route = createFileRoute("/api/v1/usage")({
 							{ status: 400 }
 						);
 					}
-					if (error instanceof Error && error.message.includes("future")) {
-						return Response.json({ error: error.message }, { status: 400 });
-					}
 					return errorResponse(error);
 				}
 			},

@@ -3,7 +3,7 @@
  * entry. Shared by the HTTP API, the MCP server and their tests, so it must
  * not import anything that only runs on Cloudflare.
  */
-import { z } from "zod";
+import { ZodError, z } from "zod";
 
 import type { InteractionKind } from "./impact";
 import {
@@ -98,14 +98,16 @@ const DAY_MS = 86_400_000;
 
 /**
  * Validates an agent's report and works out the entry to store. Throws a
- * ZodError for bad input and an Error for a date more than a day ahead
- * (a day of slack covers agents in time zones ahead of UTC).
+ * ZodError for bad input, including a date more than a day ahead (a day of
+ * slack covers agents in time zones ahead of UTC).
  */
 export const toAgentEntry = (raw: unknown, now: Date): AgentEntry => {
 	const input = agentLogSchema.parse(raw);
 	const date = input.date ?? isoDay(now);
 	if (date > isoDay(new Date(now.getTime() + DAY_MS))) {
-		throw new Error(`The date ${date} is in the future.`);
+		throw new ZodError([
+			{ code: "custom", path: ["date"], message: "can't be in the future." },
+		]);
 	}
 	const model = input.model ? normaliseModelId(input.model) || null : null;
 	const kind = agentKind(input.kind, model);
