@@ -22,3 +22,17 @@ export const choiceParam = <T extends string>(
 	choices: readonly T[],
 	fallback: T
 ): T => choices.find((choice) => choice === value) ?? fallback;
+
+/**
+ * What someone searched for. The router reads a hand-typed `?q=2025` as the
+ * number 2025 and `?q=true` as a boolean, so those come back as text.
+ */
+export const queryParam = (value: unknown): string | undefined => {
+	if (typeof value === "string") {
+		return value;
+	}
+	if (typeof value === "number" || typeof value === "boolean") {
+		return String(value);
+	}
+	return undefined;
+};
