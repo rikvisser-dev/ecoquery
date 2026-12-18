@@ -245,9 +245,34 @@ describe("writes", () => {
 		"after $write, analytics counts it as $event",
 		async ({ save, event }) => {
 			await save(createQueryClient());
-			expect(track).toHaveBeenCalledExactlyOnceWith(event);
+			expect(track).toHaveBeenCalledOnce();
+			expect(vi.mocked(track).mock.lastCall?.[0]).toBe(event);
 		}
 	);
+
+	it("say where logged usage came from, its kind and tool, but never the note", async () => {
+		await mutate(createQueryClient(), addManualEntryMutation, {
+			date: "2026-12-15",
+			tool: "Claude",
+			kind: "text-standard",
+			count: 3,
+			note: "a private note",
+		});
+		expect(track).toHaveBeenCalledExactlyOnceWith("usage_logged", {
+			source: "form",
+			kind: "text-standard",
+			count: 3,
+			tool: "Claude",
+			model: "none",
+		});
+	});
+
+	it("say which role was chosen", async () => {
+		await mutate(createQueryClient(), saveRoleMutation, "coding");
+		expect(track).toHaveBeenCalledExactlyOnceWith("role_saved", {
+			role: "coding",
+		});
+	});
 
 	it("refetch the page on screen before they finish", async () => {
 		const client = createQueryClient();

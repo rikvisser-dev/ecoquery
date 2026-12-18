@@ -1,17 +1,20 @@
 import { useCallback, useState } from "react";
 
-import { NO_CAPTURE } from "#/lib/analytics";
+import { NO_CAPTURE, track } from "#/lib/analytics";
 
 /** Text to copy, such as a command or a prompt, with a Copy button. */
 export const CopyBlock = ({
 	label,
 	text,
 	hint,
+	trackAs,
 	wrap = false,
 }: {
 	label: string;
 	text: string;
 	hint?: React.ReactNode;
+	/** Sends `setup_copied` with this as `what` when copied, never the text. */
+	trackAs?: string;
 	/** Wrap long lines and cap the height, for prose such as a prompt. */
 	wrap?: boolean;
 }) => {
@@ -19,7 +22,10 @@ export const CopyBlock = ({
 	const copy = useCallback(async () => {
 		await navigator.clipboard.writeText(text);
 		setCopied(true);
-	}, [text]);
+		if (trackAs) {
+			track("setup_copied", { what: trackAs });
+		}
+	}, [text, trackAs]);
 	const layout = wrap
 		? "max-h-72 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]"
 		: "overflow-x-auto whitespace-pre";

@@ -12,8 +12,14 @@ import {
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect } from "react";
 
+import { RecordingsBanner } from "#/components/recordings-banner";
 import { SiteHeader } from "#/components/site-header";
-import { initAnalytics, setSignedIn, track } from "#/lib/analytics";
+import {
+	analyticsPerson,
+	initAnalytics,
+	setPerson,
+	track,
+} from "#/lib/analytics";
 import { takeGitHubSignInEvent } from "#/lib/github-sign-in-event";
 import { OPERATOR, SITE_META, SITE_NAME } from "#/lib/site";
 import { getSession } from "#/server/auth";
@@ -37,12 +43,18 @@ interface RouterContext {
 const RootLayout = () => {
 	const { session } = Route.useRouteContext();
 	const router = useRouter();
-	const signedIn = Boolean(session);
+	const user = session?.user;
+	const signedIn = Boolean(user);
+	const { id, name, email, createdAt, analyticsAnonymous } = user ?? {};
 	// Before PostHog starts, so its first pageview is already counted right
 	useEffect(() => {
-		setSignedIn(signedIn);
+		setPerson(
+			id && name !== undefined && email && createdAt
+				? analyticsPerson({ id, name, email, createdAt, analyticsAnonymous })
+				: null
+		);
 		initAnalytics();
-	}, [signedIn]);
+	}, [id, name, email, createdAt, analyticsAnonymous]);
 	// A GitHub sign-in comes back marked with its event (src/lib/github-sign-in-event.ts).
 	// It is sent once and taken off the address, so reloading doesn't repeat it.
 	useEffect(() => {
@@ -61,6 +73,7 @@ const RootLayout = () => {
 			<main className="flex-1" id="main">
 				<Outlet />
 			</main>
+			<RecordingsBanner />
 			<footer className="border-t-2">
 				<div className="page-wrap caption flex flex-wrap justify-between gap-x-8 gap-y-2 py-4 pb-12">
 					<span className="flex flex-col gap-y-2">

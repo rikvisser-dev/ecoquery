@@ -2,12 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ZodError } from "zod";
 
 import { describeEntry } from "#/lib/agent-log";
+import { usageEventProperties } from "#/lib/usage-event";
 import {
 	authenticate,
 	errorResponse,
 	logAgentUsage,
 	userGridIntensity,
 } from "#/server/agent";
+import { capturePersonEvent } from "#/server/person-analytics";
 
 /**
  * POST /api/v1/usage logs usage for the token's owner. The body is
@@ -30,6 +32,10 @@ export const Route = createFileRoute("/api/v1/usage")({
 						logAgentUsage(agentUser, body),
 						userGridIntensity(agentUser),
 					]);
+					capturePersonEvent(request, agentUser, "usage_logged", {
+						...usageEventProperties({ ...entry, source: "agent" }),
+						via: "api",
+					});
 					return Response.json(
 						{ entry, message: describeEntry(entry, gPerKwh) },
 						{ status: 201 }

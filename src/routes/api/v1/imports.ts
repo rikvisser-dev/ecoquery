@@ -14,6 +14,7 @@ import {
 	saveChatImport,
 	userGridIntensity,
 } from "#/server/agent";
+import { capturePersonEvent } from "#/server/person-analytics";
 
 /**
  * Chat imports for the token's owner. The ecoquery CLI reads a ChatGPT or
@@ -52,6 +53,12 @@ export const Route = createFileRoute("/api/v1/imports")({
 						userGridIntensity(agentUser),
 					]);
 					const { rows: _rows, ...summary } = saved;
+					capturePersonEvent(request, agentUser, "chat_imported", {
+						provider: saved.provider,
+						conversations: saved.conversations,
+						responses: saved.responses,
+						replaced: saved.replaced,
+					});
 					return Response.json(
 						{ import: summary, message: describeImport(saved, gPerKwh) },
 						{ status: 201 }
@@ -76,6 +83,9 @@ export const Route = createFileRoute("/api/v1/imports")({
 						);
 					}
 					const removed = await removeChatImport(agentUser, provider.data);
+					capturePersonEvent(request, agentUser, "chat_import_removed", {
+						provider: provider.data,
+					});
 					return Response.json({ removed, message: describeRemoved(removed) });
 				} catch (error) {
 					return errorResponse(error);

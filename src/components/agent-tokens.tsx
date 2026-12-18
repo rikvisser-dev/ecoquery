@@ -48,6 +48,7 @@ const ManualSetup = ({ origin, token }: { origin: string; token: string }) => {
 			<CopyBlock
 				hint="Claude Code logs every reply through a hook."
 				label="Claude Code: log every reply automatically"
+				trackAs="claude-code-hooks"
 				text={[
 					`npm install -g ${CLI_PACKAGE}`,
 					"ecoquery login        # paste the token when asked",
@@ -57,14 +58,17 @@ const ManualSetup = ({ origin, token }: { origin: string; token: string }) => {
 			<CopyBlock
 				hint="Claude logs its own work through the EcoQuery MCP server, in every project. Use this or the commands above, not both, or each reply counts twice."
 				label="Claude Code over MCP, instead of the hooks"
+				trackAs="claude-code-mcp"
 				text={`claude mcp add --transport http --scope user ecoquery ${origin}/mcp --header "Authorization: Bearer ${token}"`}
 			/>
 			<CopyBlock
 				label="Cursor, Windsurf and others: mcp.json"
+				trackAs="mcp-json"
 				text={mcpConfig}
 			/>
 			<CopyBlock
 				label="Anything else: HTTP"
+				trackAs="http"
 				text={`curl -X POST ${origin}/api/v1/usage \\\n  -H "Authorization: Bearer ${token}" \\\n  -H "content-type: application/json" \\\n  -d '{"model": "gpt-5", "tool": "My agent"}'`}
 			/>
 		</div>
@@ -80,10 +84,11 @@ export const AgentSetup = ({ token }: { token: string }) => {
 	const { origin } = window.location;
 	return (
 		<>
-			<CopyBlock label="Your token" text={token} />
+			<CopyBlock label="Your token" text={token} trackAs="token" />
 			<CopyBlock
 				hint="Paste it into Claude Code, Codex, Cursor or another agent that can run commands or change its own settings. The agent sets itself up and tells you what it changed. The prompt holds your token, so only give it to your own agent."
 				label="Easiest: paste this prompt into your agent"
+				trackAs="agent-prompt"
 				text={agentSetupPrompt({ origin, token })}
 				wrap
 			/>

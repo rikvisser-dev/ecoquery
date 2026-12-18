@@ -12,18 +12,11 @@ import type { InteractionKind } from "#/lib/impact";
 import { comparison, estimateEnergyWh, INTERACTION_TYPES } from "#/lib/impact";
 import { modelInfo, modelsForTool } from "#/lib/models";
 import { addManualEntryMutation } from "#/lib/queries";
+import { LOG_TOOLS } from "#/lib/usage-event";
 
 import { useGridIntensity } from "../_authed";
 
-const TOOLS = [
-	"ChatGPT",
-	"Claude",
-	"Gemini",
-	"Copilot",
-	"Perplexity",
-	"Midjourney",
-	"Other",
-].map((tool) => ({ label: tool, value: tool }));
+const TOOLS = LOG_TOOLS.map((tool) => ({ label: tool, value: tool }));
 
 const MAX_COUNT = 100_000;
 

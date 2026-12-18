@@ -17,6 +17,7 @@ import { AgentSetup } from "#/components/agent-tokens";
 import { CopyBlock } from "#/components/copy-block";
 import { BudgetField, GridPicker } from "#/components/estimate-fields";
 import { PixelIcon } from "#/components/pixel-icon";
+import { track } from "#/lib/analytics";
 import { budgetFrom, isValidBudget } from "#/lib/budget";
 import type { InteractionKind } from "#/lib/impact";
 import { formatEnergy, GRIDS, gridKey, INTERACTION_TYPES } from "#/lib/impact";
@@ -691,6 +692,12 @@ const Welcome = () => {
 	// A new step moves focus to its heading, so screen readers announce it and
 	// the keyboard starts from the top. Not on arrival, to leave the page's
 	// first focus alone.
+	// Each step is its own page, but pageviews lose the ?step= (analytics
+	// strips query strings), so the step is sent on its own.
+	useEffect(() => {
+		track("setup_step_viewed", { step });
+	}, [step]);
+
 	useEffect(() => {
 		if (shownStep.current === step) {
 			return;

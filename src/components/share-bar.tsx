@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
+import { track } from "#/lib/analytics";
 import type { PageKey } from "#/lib/site";
 import { absoluteUrl, PAGES } from "#/lib/site";
 
@@ -54,20 +55,22 @@ export const ShareBar = ({
 		try {
 			await navigator.clipboard.writeText(url);
 			setCopied(true);
+			track("shared", { page, via: "copy" });
 		} catch {
 			// Clipboard blocked (insecure origin or denied): fall back to a prompt.
 			// oxlint-disable-next-line no-alert -- the only way left to hand over the link
 			window.prompt("Copy this link", url);
 		}
-	}, [url]);
+	}, [page, url]);
 
 	const nativeShare = useCallback(async () => {
 		try {
 			await navigator.share({ title, text: shareText, url });
+			track("shared", { page, via: "device" });
 		} catch {
 			// Dismissed by the user: nothing to do.
 		}
-	}, [title, shareText, url]);
+	}, [page, title, shareText, url]);
 
 	const item =
 		"data border-2 px-2.5 py-0.5 hover:bg-ink hover:text-paper cursor-pointer bg-transparent text-ink";
@@ -88,6 +91,7 @@ export const ShareBar = ({
 					className={item}
 					href={href}
 					key={name}
+					onClick={() => track("shared", { page, via: name })}
 					rel="noopener noreferrer"
 					target={name === "Email" ? undefined : "_blank"}
 				>
