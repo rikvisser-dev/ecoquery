@@ -79,7 +79,9 @@ Try it locally with `ECOQUERY_URL=http://localhost:3000 node cli/ecoquery.mjs lo
 
 ## The dataset
 
-`src/data/ai-impact.json` holds 228 published figures on AI's energy, carbon and water use, each with its source, the sentence it came from, what the source counted, and who published it (company self-reports are marked). It is served at `/data`, `/data.json` and `/data.csv`, under CC BY 4.0 (`DATASET_LICENSE` in `src/lib/site.ts`, stated in the terms, the JSON, the CSV's `Link` header and the dataset's structured data).
+`src/data/ai-impact.json` holds 369 published figures from 224 documents on AI's energy, carbon and water use, each with its source, the sentence it came from, what the source counted, and who published it (company self-reports are marked). It is served at `/data`, `/data.json` and `/data.csv`, under CC BY 4.0 (`DATASET_LICENSE` in `src/lib/site.ts`, stated in the terms, the JSON, the CSV's `Link` header and the dataset's structured data).
+
+On `/data`, visitors can search the figures (every word must appear in the metric, subject, quote, publisher, source title, topic or kind of publisher, accents ignored), narrow them to one topic, and hide company self-reports. The choices go into the address (`?q=…&topic=…&selfReports=hidden`, replacing the history entry rather than adding one), so a filtered view can be shared; the canonical link stays `/data`. The filtering is in `src/lib/dataset-filter.ts`. Wide screens list the topics beside the figures, with counts that follow the search; phones use a topic menu instead.
 
 The estimation model in `src/lib/impact.ts` cites dataset records by id through `basis` fields, and tests fail if a cited record is missing or a grid or water factor drifts from its source. To add or correct a figure, edit the JSON and run `npm test`.
 

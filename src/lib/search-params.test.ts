@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { choiceParam, pageParam, textParam } from "./search-params";
+import { choiceParam, pageParam, queryParam, textParam } from "./search-params";
 
 describe(textParam, () => {
 	it("keeps text", () => {
@@ -43,5 +43,23 @@ describe(choiceParam, () => {
 		expect(choiceParam("Large", SIZES, "small")).toBe("small");
 		expect(choiceParam(["large"], SIZES, "small")).toBe("small");
 		expect(choiceParam(1, SIZES, "small")).toBe("small");
+	});
+});
+
+describe(queryParam, () => {
+	it("keeps text", () => {
+		expect(queryParam("gemini water")).toBe("gemini water");
+	});
+
+	it("turns numbers and booleans the router parsed back into text", () => {
+		expect(queryParam(2025)).toBe("2025");
+		expect(queryParam(0.24)).toBe("0.24");
+		expect(queryParam(true)).toBe("true");
+	});
+
+	it("drops anything else", () => {
+		expect(queryParam(undefined)).toBeUndefined();
+		expect(queryParam(null)).toBeUndefined();
+		expect(queryParam(["a"])).toBeUndefined();
 	});
 });
