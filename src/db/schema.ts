@@ -27,6 +27,13 @@ export const user = sqliteTable("user", {
 	image: text("image"),
 	/** Database that holds this user's usage data (src/db/shard-routing.ts) */
 	shard: integer("shard").notNull().default(0),
+	/**
+	 * Keeps this person's analytics anonymous: PostHog never learns who they
+	 * are (src/lib/analytics.ts). Switched in Settings → Privacy.
+	 */
+	analyticsAnonymous: integer("analytics_anonymous", { mode: "boolean" })
+		.notNull()
+		.default(false),
 	...timestamps,
 });
 

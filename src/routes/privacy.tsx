@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { RecordingsSwitch } from "#/components/recordings-banner";
 import { OPERATOR, seo } from "#/lib/site";
 
 const STORED = [
@@ -44,8 +45,16 @@ const STORED = [
 		"Your carbon assumption and monthly budget, and what you mainly use AI for if you choose to say. That choice only changes how your insights are worded.",
 	],
 	[
-		"Anonymous analytics",
-		"Which pages are visited and how quickly they load, clicks, the browser, an approximate location from the IP address, whether the visitor was signed in, and errors the site runs into. Also that something was done, such as logging usage, making a token or sending a contact message, but never what was logged or written. From agents using the EcoQuery MCP server: the agent app's name and version, which tools it calls, how long each call takes and whether it fails, but never what it sends or gets back. Sent through this site to PostHog in the EU without cookies, and never linked to your account or the usage you log.",
+		"Analytics",
+		"Which pages are visited and how quickly they load, clicks, where on a page people click and scroll, the browser, an approximate location from the IP address, whether the visitor was signed in, and errors the site runs into. Also what was done, such as logging usage (with its kind, count, tool and model if picked from the site's lists, and whether it came from the form, an import or an agent), importing chat history (with the number of conversations), going through the setup steps, making a token or sending a contact message, but never a note, a token or anything else you type. From agents using the EcoQuery MCP server: the agent app's name and version, which tools it calls, how long each call takes and whether it fails, but never what it sends or gets back. Sent through this site to PostHog in the EU.",
+	],
+	[
+		"Analytics tied to your account",
+		"While you're signed in, analytics is tied to your account: PostHog gets your account ID, name, email address and the date you signed up, so we can see how people use EcoQuery over time and help when something goes wrong. The same goes for what your agents and the ecoquery CLI do with your API tokens. We do this because we have a legitimate interest in improving EcoQuery, and you can object at any time: tick \"Keep my analytics anonymous\" in Settings → Privacy, and from then on your visits are counted without knowing they're yours. Visitors who aren't signed in are never identified.",
+	],
+	[
+		"Session recordings",
+		"Only if you allow them, when the site asks: a recording of how you move through the site, so we can see where people get stuck. Everything typed into a form is hidden, and once you're signed in, so is all text on the page. Allowing them stores a PostHog cookie and an ID in your browser's local storage, kept for a year. Saying no, or not answering, keeps the site cookieless; saying no stores only that answer, in local storage. You can change your answer at the bottom of this page or in Settings.",
 	],
 	[
 		"Password resets",
@@ -74,14 +83,14 @@ const PROCESSORS = [
 	],
 	[
 		"PostHog (EU)",
-		"Receives the anonymous analytics and error reports, stored in PostHog's EU region. Events are sent to this site first and forwarded from here, so your browser never connects to PostHog.",
+		"Receives the analytics, session recordings and error reports, stored in PostHog's EU region. Events are sent to this site first and forwarded from here, so your browser never connects to PostHog.",
 		"https://posthog.com/privacy",
 	],
 ];
 
 const NOT_STORED = [
 	"The text of your chats. The ecoquery CLI reads export files on your own computer and sends only counts.",
-	"Advertising trackers or cookies for analytics. Apart from Cloudflare's spam check on the contact page, this site loads no third-party scripts or fonts.",
+	"Advertising trackers. Analytics sets a cookie only if you allow session recordings. Apart from Cloudflare's spam check on the contact page, this site loads no third-party scripts or fonts.",
 	"Payment details. There is nothing to pay for.",
 	"Anything from the share buttons. They are plain links: no social network hears about your visit unless you click one.",
 ];
@@ -100,10 +109,10 @@ const Privacy = () => (
 				, which is responsible for everything described on this page.
 			</p>
 			<p className="text-ink-soft mt-3 max-w-[38rem] text-[15px]">
-				The public pages need no account, and the site sets no cookies on them.
-				They only send anonymous visit and error statistics, and the contact
-				form runs a spam check by Cloudflare. If you sign up to track your own
-				usage, this is everything that is kept.
+				The public pages need no account, and the site sets no cookies on them
+				unless you allow session recordings. They send visit and error
+				statistics, and the contact form runs a spam check by Cloudflare. If you
+				sign up to track your own usage, this is everything that is kept.
 			</p>
 		</header>
 
@@ -124,10 +133,10 @@ const Privacy = () => (
 			<div className="max-w-[38rem] space-y-3">
 				<p className="m-0">
 					{OPERATOR.name} combines the usage people log and import, and the
-					anonymous analytics, into totals and averages across many accounts.
-					For example: how often people use AI tools each month, or how that
-					changes over time. These figures are used for research and insights
-					and may be published.
+					analytics, into totals and averages across many accounts. For example:
+					how often people use AI tools each month, or how that changes over
+					time. These figures are used for research and insights and may be
+					published.
 				</p>
 				<p className="m-0">
 					Only combined figures ever leave the database. They never include your
@@ -216,12 +225,19 @@ const Privacy = () => (
 					<Link className="link" to="/settings">
 						Settings
 					</Link>{" "}
-					you can clear all usage data, revoke API tokens, disconnect GitHub, or
-					delete your account. Deleting the account removes all of the above
-					straight away. With an API token, the ecoquery CLI (
-					<code>ecoquery export</code>) or the EcoQuery MCP server exports
-					everything stored about your usage as JSON or CSV.
+					you can keep your analytics anonymous, allow or stop session
+					recordings, clear all usage data, revoke API tokens, disconnect
+					GitHub, or delete your account. Deleting the account removes
+					everything above from this site straight away. To have your analytics
+					and recordings removed from PostHog too, email{" "}
+					<a className="link" href={`mailto:${OPERATOR.privacyEmail}`}>
+						{OPERATOR.privacyEmail}
+					</a>
+					. With an API token, the ecoquery CLI (<code>ecoquery export</code>)
+					or the EcoQuery MCP server exports everything stored about your usage
+					as JSON or CSV.
 				</p>
+				<RecordingsSwitch />
 			</div>
 		</section>
 

@@ -17,6 +17,10 @@ export const getSession = createServerFn({ method: "GET" }).handler(
 				id: session.user.id,
 				name: session.user.name,
 				email: session.user.email,
+				/** When the account was made, sent to PostHog as signed_up_at */
+				createdAt: session.user.createdAt.toISOString(),
+				/** Settings → Privacy: PostHog isn't told who this is */
+				analyticsAnonymous: session.user.analyticsAnonymous === true,
 			},
 		};
 	}
