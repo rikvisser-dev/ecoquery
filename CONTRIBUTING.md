@@ -85,6 +85,8 @@ People trust EcoQuery with their usage data, so changes must keep it safe:
 
 By contributing, you agree that your contribution is released under the licence of the part you changed: the [GNU Affero General Public License 3.0](LICENSE) for the site, the [MIT License](cli/LICENSE) for the CLI in `cli/`, and CC BY 4.0 for the dataset.
 
+Before we merge your first pull request, you sign our [Contributor Licence Agreement](CLA.md): post the sentence it gives as a comment on your pull request. You keep your copyright; the agreement gives RIVI Software a licence to use your work, including under other licences. A check named CLA shows who still has to sign.
+
 ## Conduct
 
 Be kind and assume good faith. Disagree about ideas and sources, not people. We may remove comments, issues or pull requests that are hostile, and block those who post them.
