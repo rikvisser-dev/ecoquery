@@ -8,6 +8,10 @@ EcoQuery is created and operated by [RIVI Software](https://rivi.software). The 
 
 Built with TanStack Start on Cloudflare Workers, D1 (via Drizzle ORM), Better Auth (email and password, or GitHub), and Tailwind. Live at https://ecoquery.eu.
 
+## Contributing
+
+Fixes, sources and ideas are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) for how to report a bug, correct a figure or open a pull request.
+
 ## Local development
 
 ```bash
