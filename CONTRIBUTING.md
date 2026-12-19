@@ -88,3 +88,5 @@ By contributing, you agree that your contribution is released under the licence 
 ## Conduct
 
 Be kind and assume good faith. Disagree about ideas and sources, not people. We may remove comments, issues or pull requests that are hostile, and block those who post them.
+
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md) (Contributor Covenant 3.0). To report a problem, email support@rivi.software.

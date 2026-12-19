@@ -170,6 +170,10 @@ npm run build
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md): it says how to report privately (GitHub's private vulnerability reporting, or cybersecurity@rivi.software), what's in scope, and what we promise in return. The site serves the same contacts at `/.well-known/security.txt` (`public/.well-known/security.txt`). Its `Expires` date must be renewed every year: `npm test` fails from a month before it runs out.
 
+## Code of conduct
+
+Everyone who takes part in EcoQuery's issues, pull requests and discussions agrees to the [Contributor Covenant 3.0](CODE_OF_CONDUCT.md). To report a problem, email support@rivi.software.
+
 ## License
 
 The site's code is under the [GNU Affero General Public License 3.0](LICENSE) (`AGPL-3.0-only`). You may use, change and share it for any purpose, including running your own copy. If you run a changed copy as a website, you must offer its source code to the people who use it, under the same licence.
