@@ -179,3 +179,16 @@ The CLI in `cli/` is under the [MIT License](cli/LICENSE), so it can be built in
 The dataset is under CC BY 4.0 (see [The dataset](#the-dataset)).
 
 Copyright 2026 RIVI Software.
+
+### Contributor Licence Agreement
+
+Before we merge someone's first pull request, they sign the [Contributor Licence Agreement](CLA.md) by posting the sentence it gives as a comment on the pull request. Contributors keep their copyright and give RIVI Software a licence that includes the right to relicense their work, for example under a commercial licence. Everything already published under AGPL-3.0 or MIT stays available under it.
+
+The `CLA` workflow (`.github/workflows/cla.yml`, logic in `scripts/cla.mjs`) checks every pull request to `main`:
+
+- Everyone who wrote a commit must have signed, matched by GitHub account id, so a renamed account stays signed. Bots and the accounts in `TEAM_LOGINS` are exempt. A commit whose author email isn't linked to a GitHub account fails the check, because nobody can be matched to it.
+- The result is a commit status named `CLA`, and one comment on the pull request that asks whoever still has to sign, and is updated as people do. Commenting `recheck` runs it again. In the merge queue it passes, since each pull request was already checked.
+- Signatures go to `signatures.json` on the `cla-signatures` branch, which has no shared history with `main` and is created at the first signature. Don't protect that branch: the workflow commits to it with its own token.
+- The workflow runs on `pull_request_target`, which has a token that can write even for pull requests from forks. It only ever runs `scripts/cla.mjs` from `main`: never check out or run the pull request's code in it.
+
+The agreement's version is `CLA_VERSION` in `scripts/cla.mjs`. Each signature records the version signed. A new version only covers contributions made after someone signs it.
