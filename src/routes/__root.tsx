@@ -12,6 +12,7 @@ import {
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect } from "react";
 
+import { GitHubMark } from "#/components/github-button";
 import { RecordingsBanner } from "#/components/recordings-banner";
 import { SiteHeader } from "#/components/site-header";
 import {
@@ -21,7 +22,7 @@ import {
 	track,
 } from "#/lib/analytics";
 import { takeGitHubSignInEvent } from "#/lib/github-sign-in-event";
-import { OPERATOR, SITE_META, SITE_NAME } from "#/lib/site";
+import { OPERATOR, SITE_META, SITE_NAME, SOURCE_REPO } from "#/lib/site";
 import { getSession } from "#/server/auth";
 
 import appCss from "../styles.css?url";
@@ -96,6 +97,10 @@ const RootLayout = () => {
 						<Link className="link" to="/terms">
 							Terms
 						</Link>
+						<a className="link" href={SOURCE_REPO.url} rel="noopener">
+							<GitHubMark className="mr-1.5 inline size-3.5 align-[-3px]" />
+							Source code
+						</a>
 						<Link className="link" to="/methodology">
 							Assumptions and sources →
 						</Link>

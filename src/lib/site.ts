@@ -29,6 +29,12 @@ export const OPERATOR = {
 	schemaId: "https://rivi.software/#organization",
 } as const;
 
+/** Where EcoQuery's source code is published. */
+export const SOURCE_REPO = {
+	name: "rivi-software/ecoquery",
+	url: "https://github.com/rivi-software/ecoquery",
+} as const;
+
 /** The licence the dataset at /data is published under. */
 export const DATASET_LICENSE = {
 	name: "CC BY 4.0",

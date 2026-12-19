@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { Checkbox } from "#/components/checkbox";
+import { GitHubMark } from "#/components/github-button";
 import { PixelIcon } from "#/components/pixel-icon";
 import type { SelectOption } from "#/components/select";
 import { Select } from "#/components/select";
@@ -26,6 +27,7 @@ import {
 import { queryParam, textParam } from "#/lib/search-params";
 import {
 	DATASET_LICENSE,
+	SOURCE_REPO,
 	datasetStructuredData,
 	jsonLd,
 	OPERATOR,
@@ -361,6 +363,14 @@ const DataPage = () => {
 							onClick={() => track("dataset_downloaded", { format: "csv" })}
 						>
 							Download CSV
+						</a>
+						<a
+							className="btn-secondary"
+							href={`${SOURCE_REPO.url}/blob/main/src/data/ai-impact.json`}
+							rel="noopener"
+						>
+							<GitHubMark />
+							View on GitHub
 						</a>
 					</div>
 					<p className="data mt-3 mb-0">
