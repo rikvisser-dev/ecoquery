@@ -1,0 +1,8 @@
+# How to report a security problem in EcoQuery (RFC 9116).
+# The full policy, with scope and testing rules, is in SECURITY.md.
+Contact: https://github.com/rivi-software/ecoquery/security/advisories/new
+Contact: mailto:cybersecurity@rivi.software
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en, nl
+Canonical: https://ecoquery.eu/.well-known/security.txt
+Policy: https://github.com/rivi-software/ecoquery/blob/main/SECURITY.md

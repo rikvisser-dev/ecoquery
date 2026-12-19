@@ -162,6 +162,10 @@ npm run build
 | Schema | `src/db/schema.ts`, migrations in `drizzle/` |
 | Cloudflare config | `cloudflare.config.ts` (domains, D1 binding `DB`, variables), `src/start.ts` (redirect to the canonical host) |
 
+## Security
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md): it says how to report privately (GitHub's private vulnerability reporting, or cybersecurity@rivi.software), what's in scope, and what we promise in return. The site serves the same contacts at `/.well-known/security.txt` (`public/.well-known/security.txt`). Its `Expires` date must be renewed every year: `npm test` fails from a month before it runs out.
+
 ## License
 
 The site's code is under the [GNU Affero General Public License 3.0](LICENSE) (`AGPL-3.0-only`). You may use, change and share it for any purpose, including running your own copy. If you run a changed copy as a website, you must offer its source code to the people who use it, under the same licence.
