@@ -24,6 +24,7 @@
 		"lint": "oxlint",
 		"og": "tsx scripts/og.tsx",
 		"preview": "vite preview",
+		"readme-art": "tsx scripts/readme-art.ts",
 		"test": "vitest run",
 		"typecheck": "cf workers types && tsc --noEmit"
 	},
