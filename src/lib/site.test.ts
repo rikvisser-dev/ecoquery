@@ -93,6 +93,38 @@ describe("robots.txt", () => {
 	});
 });
 
+describe("security.txt", () => {
+	const fields = readFileSync("public/.well-known/security.txt", "utf-8")
+		.split("\n")
+		.filter((line) => line && !line.startsWith("#"))
+		.map((line) => {
+			const [name, ...value] = line.split(": ");
+			return { name, value: value.join(": ") };
+		});
+	const values = (name: string) =>
+		fields.filter((f) => f.name === name).map((f) => f.value);
+	const DAY_MS = 86_400_000;
+	// RFC 9116 recommends an Expires less than a year away.
+	const MAX_DAYS_VALID = 366;
+	// Renewing a month early keeps the file from ever lapsing in production.
+	const RENEW_DAYS_BEFORE = 30;
+
+	it("names where to report and where the policy is", () => {
+		expect(values("Contact").length).toBeGreaterThan(0);
+		expect(values("Policy")).toHaveLength(1);
+		expect(values("Canonical")).toStrictEqual([
+			absoluteUrl("/.well-known/security.txt"),
+		]);
+	});
+
+	it("has an Expires date a month to a year away: renew it when this fails", () => {
+		const [expires] = values("Expires");
+		const days = (Date.parse(expires ?? "") - Date.now()) / DAY_MS;
+		expect(days).toBeGreaterThan(RENEW_DAYS_BEFORE);
+		expect(days).toBeLessThan(MAX_DAYS_VALID);
+	});
+});
+
 describe(datasetStructuredData, () => {
 	const data = datasetStructuredData({
 		compiled: "2026-12",
