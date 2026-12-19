@@ -3,11 +3,13 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useCallback, useId, useRef, useState } from "react";
 
+import { GitHubMark } from "#/components/github-button";
 import { PixelIcon } from "#/components/pixel-icon";
 import { useDismiss } from "#/components/use-popover";
 import { useAfterSignOut } from "#/lib/after-sign-out";
 import { NO_CAPTURE, track } from "#/lib/analytics";
 import { initials } from "#/lib/initials";
+import { SOURCE_REPO } from "#/lib/site";
 
 /** Signed-in pages. Matched on the address so it flips in step with the other links. */
 const FOOTPRINT_PATHS = new Set([
@@ -326,6 +328,17 @@ const MobileMenu = ({
 									)}
 								</ul>
 							</nav>
+							<a
+								className="menu-link"
+								href={SOURCE_REPO.url}
+								onClick={close}
+								rel="noopener"
+							>
+								{/* ml-0 undoes the menu row pushing its icon to the right */}
+								<GitHubMark className="ml-0 size-4" />
+								Source code on GitHub
+								<PixelIcon name="chevron-right" />
+							</a>
 							<div className="mt-6">
 								<MenuAccount onSelect={close} user={user} />
 							</div>
@@ -377,6 +390,15 @@ export const SiteHeader = ({ user }: Props) => {
 						)}
 					</nav>
 					<div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap min-[360px]:gap-3 md:gap-5">
+						<a
+							aria-label="Source code on GitHub"
+							className="nav-link max-md:hidden"
+							href={SOURCE_REPO.url}
+							rel="noopener"
+							title="Source code on GitHub"
+						>
+							<GitHubMark className="size-[18px]" />
+						</a>
 						{user ? (
 							<AccountMenu user={user} />
 						) : (

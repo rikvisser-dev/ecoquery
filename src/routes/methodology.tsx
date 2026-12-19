@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { Basis } from "#/components/basis";
 import { StatStrip } from "#/components/charts";
+import { GitHubMark } from "#/components/github-button";
 import { PixelIcon } from "#/components/pixel-icon";
 import type { PageSection } from "#/components/section-nav";
 import { SectionNav } from "#/components/section-nav";
@@ -22,7 +23,7 @@ import {
 	totalWhPerUnit,
 	WATER,
 } from "#/lib/impact";
-import { seo } from "#/lib/site";
+import { seo, SOURCE_REPO } from "#/lib/site";
 
 const SECTIONS: readonly PageSection[] = [
 	{ id: "energy", label: "Energy per use" },
@@ -631,10 +632,18 @@ const Methodology = () => {
 							tools, and a sample was re-checked against the original documents,
 							so errors are possible: every record links to its source.
 						</p>
-						<p className="mt-6">
+						<p className="mt-6 flex flex-wrap gap-3">
 							<Link className="btn-secondary" to="/data">
 								Browse or download the dataset
 							</Link>
+							<a
+								className="btn-secondary"
+								href={`${SOURCE_REPO.url}/blob/main/src/lib/impact.ts`}
+								rel="noopener"
+							>
+								<GitHubMark />
+								See the code behind the estimates
+							</a>
 						</p>
 					</Section>
 				</div>

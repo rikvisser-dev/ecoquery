@@ -2,10 +2,14 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
 
 /** GitHub's mark, from Primer Octicons (MIT). */
-const GitHubMark = () => (
+export const GitHubMark = ({
+	className = "size-4",
+}: {
+	className?: string;
+}) => (
 	<svg
 		aria-hidden
-		className="size-4 shrink-0"
+		className={`shrink-0 ${className}`}
 		fill="currentColor"
 		viewBox="0 0 16 16"
 	>
