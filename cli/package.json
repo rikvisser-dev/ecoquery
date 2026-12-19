@@ -13,7 +13,7 @@
 	],
 	"homepage": "https://ecoquery.eu",
 	"bugs": "https://github.com/rivi-software/ecoquery/issues",
-	"license": "PolyForm-Shield-1.0.0",
+	"license": "MIT",
 	"author": "RIVI Software (https://rivi.software)",
 	"repository": {
 		"type": "git",
@@ -26,7 +26,7 @@
 	"files": [
 		"ecoquery.mjs",
 		"README.md",
-		"LICENSE.md"
+		"LICENSE"
 	],
 	"type": "module",
 	"publishConfig": {

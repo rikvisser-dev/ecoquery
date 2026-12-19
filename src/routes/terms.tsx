@@ -3,11 +3,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { absoluteUrl, DATASET_LICENSE, OPERATOR, PAGES, seo } from "#/lib/site";
 
 /** Change this whenever the terms below change. */
-const LAST_UPDATED = "17 December 2026";
+const LAST_UPDATED = "19 December 2026";
 
 const DATASET_URL = absoluteUrl(PAGES.data.path);
 const REPO_URL = "https://github.com/rivi-software/ecoquery";
-const CODE_LICENSE_URL = "https://polyformproject.org/licenses/shield/1.0.0";
+const SITE_LICENSE_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
+const CLI_LICENSE_URL = "https://opensource.org/license/mit";
 
 const FAIR_USE = [
 	"Don't try to get into accounts or data that aren't yours, or get around the site's request limits or security.",
@@ -171,14 +172,19 @@ const Terms = () => (
 				The code of this site and of the ecoquery CLI is{" "}
 				<a className="link" href={REPO_URL} rel="noopener">
 					published on GitHub
-				</a>{" "}
-				under the{" "}
-				<a className="link" href={CODE_LICENSE_URL} rel="noopener">
-					PolyForm Shield License 1.0.0
 				</a>
-				. In short, you may use and change it for anything except a product that
-				competes with EcoQuery or another {OPERATOR.name} product. The licence
-				text is what counts.
+				. The site is under the{" "}
+				<a className="link" href={SITE_LICENSE_URL} rel="noopener">
+					GNU Affero General Public License 3.0
+				</a>
+				: you may use, change and share it for anything, and if you run a
+				changed copy as a website, you must offer its source code to the people
+				who use it. The CLI is under the{" "}
+				<a className="link" href={CLI_LICENSE_URL} rel="noopener">
+					MIT License
+				</a>
+				, so you may use it in anything, open or closed. The licence texts are
+				what counts.
 			</p>
 			<p className="text-ink-soft m-0">
 				The EcoQuery name belongs to {OPERATOR.name}. Don&apos;t use it in a way

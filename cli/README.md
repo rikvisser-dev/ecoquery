@@ -103,4 +103,4 @@ Estimates come from published figures, with ranges. See [how they are worked out
 
 ## License
 
-[PolyForm Shield 1.0.0](LICENSE.md). Copyright 2026 RIVI Software.
+[MIT](LICENSE). Copyright 2026 RIVI Software.
