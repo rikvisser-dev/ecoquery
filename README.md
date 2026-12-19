@@ -164,4 +164,10 @@ npm run build
 
 ## License
 
-[PolyForm Shield 1.0.0](LICENSE.md). You may use, change and share this code for any purpose except offering a product that competes with it.
+The site's code is under the [GNU Affero General Public License 3.0](LICENSE) (`AGPL-3.0-only`). You may use, change and share it for any purpose, including running your own copy. If you run a changed copy as a website, you must offer its source code to the people who use it, under the same licence.
+
+The CLI in `cli/` is under the [MIT License](cli/LICENSE), so it can be built into other tools, open or closed.
+
+The dataset is under CC BY 4.0 (see [The dataset](#the-dataset)).
+
+Copyright 2026 RIVI Software.
