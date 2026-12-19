@@ -1,16 +1,87 @@
-# EcoQuery
+<p align="center">
+  <a href="https://ecoquery.eu"><img src=".github/readme/globe.gif" width="190" height="190" alt="A dithered Earth turning, with a satellite in orbit"></a>
+</p>
 
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/rivi-software/ecoquery/badge)](https://scorecard.dev/viewer/?uri=github.com/rivi-software/ecoquery)
+<h1 align="center">EcoQuery</h1>
 
-The environmental impact of AI: public explainers, plus a signed-in dashboard for tracking your own footprint.
+<p align="center">
+  <strong>What does a prompt cost the planet?</strong><br>
+  The energy, carbon and water behind AI, with ranges and sources.
+</p>
+
+<p align="center">
+  <a href="https://ecoquery.eu"><strong>ecoquery.eu</strong></a> ·
+  <a href="https://ecoquery.eu/methodology">Methodology</a> ·
+  <a href="https://ecoquery.eu/data">Data</a> ·
+  <a href="https://ecoquery.eu/reduce">Using less</a> ·
+  <a href="https://www.npmjs.com/package/@rivi-software/ecoquery">CLI</a>
+</p>
+
+<p align="center">
+  <a href="https://scorecard.dev/viewer/?uri=github.com/rivi-software/ecoquery"><img src="https://api.scorecard.dev/projects/github.com/rivi-software/ecoquery/badge" alt="OpenSSF Scorecard"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/code-AGPL--3.0-0e3b2e?labelColor=f1efe4" alt="Code licence: AGPL-3.0"></a>
+  <a href="#the-dataset"><img src="https://img.shields.io/badge/dataset-CC_BY_4.0-0e3b2e?labelColor=f1efe4" alt="Dataset licence: CC BY 4.0"></a>
+  <a href="https://www.npmjs.com/package/@rivi-software/ecoquery"><img src="https://img.shields.io/npm/v/@rivi-software/ecoquery?label=cli&color=0e3b2e&labelColor=f1efe4" alt="CLI version on npm"></a>
+</p>
+
+## What you can do with it
+
+|  |  |
+| --- | --- |
+| **See the bill** | [The home page](https://ecoquery.eu) works out what a short prompt, a chat, a long reasoning prompt, an image or a video costs in energy, carbon and water, with the published low and high beside every estimate. |
+| **Check the working** | [Methodology](https://ecoquery.eu/methodology) shows every assumption and the source behind it. |
+| **Use the data** | [Data](https://ecoquery.eu/data) lists 369 published figures from 224 documents, each with the sentence it came from. Search it, filter it, or download it as JSON or CSV under CC BY 4.0. |
+| **Use less** | [Using less](https://ecoquery.eu/reduce) ranks the habits that save the most, biggest saving first. |
+| **Track your own footprint** | Sign in to log your usage, connect an AI agent so it logs its own work, and import your ChatGPT or Claude history. The dashboard shows your footprint over time, with tips worked out from what you actually use. |
+
+Your chat history stays yours: the [CLI](#agents-the-cli-and-mcp) reads an export on your own computer and sends only counts per day and model. No conversation passes through the server or a model.
+
+## How the numbers are made
+
+- **Read at the source.** Every figure in the dataset carries the exact sentence it came from, what the source counted, and what it leaves out.
+- **Ranges, not single numbers.** Each estimate shows the figure used with the published low and high. Where sources disagree, both sides stay.
+- **Company figures need company.** Self-reports from AI companies are marked, and never stand alone: each is paired with an independent figure.
+- **When unsure, count it.** Where it's unclear which source is right, the typical case uses the higher figure, and the most extreme setup goes in the high end. Training and the water used to make electricity both count, and carbon follows the grid where the electricity is used.
+
+Read more on [the methodology page](https://ecoquery.eu/methodology), or in [The dataset](#the-dataset) below.
+
+## How it fits together
+
+<p align="center">
+  <img src=".github/readme/data-centre.gif" width="100%" alt="A data centre at night, with blinking server lights and steam rising from cooling towers">
+</p>
+
+EcoQuery is one [TanStack Start](https://tanstack.com/start) app on Cloudflare Workers, with D1 databases in the EU (via Drizzle ORM), Better Auth (email and password, or GitHub) and Tailwind. People reach it from a browser; agents reach it through MCP, the HTTP API or the CLI.
+
+```mermaid
+flowchart LR
+  browser["Browser"] --> worker
+  agent["AI agent"] -- "MCP" --> worker
+  cli["ecoquery CLI"] -- "HTTP API" --> worker
+  export[("Chat export")] -. "read locally, daily counts only" .-> cli
+  worker["Cloudflare Worker<br/>TanStack Start"] --> primary[("D1 primary<br/>accounts, tokens")]
+  worker --> shards[("D1 shards 1–3<br/>usage")]
+  worker -- "/ingest" --> posthog["PostHog"]
+  worker -- "contact form" --> supsys["Supsys"]
+```
 
 EcoQuery is created and operated by [RIVI Software](https://rivi.software). The name and contact details shown on the site live in `OPERATOR` in `src/lib/site.ts`.
 
-Built with TanStack Start on Cloudflare Workers, D1 (via Drizzle ORM), Better Auth (email and password, or GitHub), and Tailwind. Live at https://ecoquery.eu.
+## Contents
+
+- [Contributing](#contributing)
+- [Local development](#local-development) and [Checks](#checks)
+- [Production](#production) and [D1 notes](#d1-notes)
+- [Agents, the CLI and MCP](#agents-the-cli-and-mcp)
+- [The dataset](#the-dataset)
+- [Data on signed-in pages](#data-on-signed-in-pages), [Signing in with GitHub](#signing-in-with-github), [Setup wizard](#setup-wizard)
+- [Analytics](#analytics)
+- [Structure](#structure)
+- [Security](#security), [Code of conduct](#code-of-conduct), [License](#license)
 
 ## Contributing
 
-Fixes, sources and ideas are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) for how to report a bug, correct a figure or open a pull request.
+Fixes, sources and ideas are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) for how to report a bug, correct a figure or open a pull request. Good places to start are issues labelled [`good first issue`](https://github.com/rivi-software/ecoquery/labels/good%20first%20issue) and [`help wanted`](https://github.com/rivi-software/ecoquery/labels/help%20wanted).
 
 ## Local development
 
@@ -161,8 +232,8 @@ npm run build
 | Data fetching | `src/lib/queries.ts`: query keys, query and mutation options and the query client, wired to the router in `src/router.tsx` |
 | Estimation model | `src/lib/impact.ts`: every coefficient and source lives here |
 | Chat imports | `cli/ecoquery.mjs` reads exports on the user's computer; only daily counts per model reach the server (`src/routes/api/v1/imports.ts`, `src/lib/chat-import.ts`) |
-| Design system | `src/styles.css`: carbon-copy palette (indigo ink on cream, canary and pink), Fraunces for the hero (it gets heavier as the receipt grows), Bricolage Grotesque for text, Martian Mono for data. `src/components/receipt.tsx`, `src/components/pixel-icon.tsx` |
-| Dithered illustrations | `src/lib/dither.ts` (Bayer dithering, noise), `src/components/dither-scene.tsx` (globe, data centre, wind turbines) |
+| Design system | `src/styles.css`: deep green ink on paper, with a lime highlight, an orange wash and a red stamp for warnings; everything square. Fraunces for the hero (it gets heavier as the receipt grows), Bricolage Grotesque for text, Martian Mono for data. `src/components/receipt.tsx`, `src/components/pixel-icon.tsx` |
+| Dithered illustrations | `src/lib/dither.ts` (Bayer dithering, noise), `src/lib/dither-scenes.ts` (the frames of the globe, data centre and wind turbines), `src/components/dither-scene.tsx` (draws them on the page). `npm run readme-art` renders the same frames as the GIFs in `.github/readme/` for this README: run it after changing a scene |
 | Schema | `src/db/schema.ts`, migrations in `drizzle/` |
 | Cloudflare config | `cloudflare.config.ts` (domains, D1 binding `DB`, variables), `src/start.ts` (redirect to the canonical host) |
 
@@ -196,3 +267,7 @@ The `CLA` workflow (`.github/workflows/cla.yml`, logic in `scripts/cla.mjs`) che
 - The workflow runs on `pull_request_target`, which has a token that can write even for pull requests from forks. It only ever runs `scripts/cla.mjs` from `main`: never check out or run the pull request's code in it.
 
 The agreement's version is `CLA_VERSION` in `scripts/cla.mjs`. Each signature records the version signed. A new version only covers contributions made after someone signs it.
+
+<p align="center">
+  <img src=".github/readme/wind-turbines.gif" width="100%" alt="Wind turbines turning on hills in front of a rising sun">
+</p>
