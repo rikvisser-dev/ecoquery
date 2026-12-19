@@ -164,7 +164,7 @@ npm run build
 
 ## Security
 
-To report a vulnerability, see [SECURITY.md](SECURITY.md): it says how to report privately (GitHub's private vulnerability reporting, or support@rivi.software), what's in scope, and what we promise in return. The site serves the same contacts at `/.well-known/security.txt` (`public/.well-known/security.txt`). Its `Expires` date must be renewed every year: `npm test` fails from a month before it runs out.
+To report a vulnerability, see [SECURITY.md](SECURITY.md): it says how to report privately (GitHub's private vulnerability reporting, or cybersecurity@rivi.software), what's in scope, and what we promise in return. The site serves the same contacts at `/.well-known/security.txt` (`public/.well-known/security.txt`). Its `Expires` date must be renewed every year: `npm test` fails from a month before it runs out.
 
 ## License
 

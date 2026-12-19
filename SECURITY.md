@@ -7,7 +7,7 @@ If you find a security problem in EcoQuery, please tell us privately first, so w
 Use either:
 
 - **GitHub:** [report a vulnerability](https://github.com/rivi-software/ecoquery/security/advisories/new) privately on this repository. This is the quickest way, and lets us work on the fix with you.
-- **Email:** support@rivi.software, with "Security" in the subject.
+- **Email:** cybersecurity@rivi.software.
 
 Please don't open a public issue, pull request or discussion about a vulnerability, and don't send it through the contact form on the site.
 
@@ -59,4 +59,4 @@ While looking for problems, please:
 
 ## Safe harbour
 
-If you follow this policy, we consider your research authorised, we won't take legal action against you or report you to the police for it, and if someone else does, we'll make clear that you acted with our permission. If you're unsure whether something is allowed, ask us first at support@rivi.software.
+If you follow this policy, we consider your research authorised, we won't take legal action against you or report you to the police for it, and if someone else does, we'll make clear that you acted with our permission. If you're unsure whether something is allowed, ask us first at cybersecurity@rivi.software.
